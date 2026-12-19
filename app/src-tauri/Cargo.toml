@@ -1,0 +1,16 @@
+[package]
+name = "poe2lab-app"
+version.workspace = true
+edition.workspace = true
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+poe2lab-core = { path = "../../crates/core" }
+tauri = { version = "2.13", features = ["custom-protocol"] }
+tauri-plugin-opener = "2"
+tauri-plugin-updater = "2"
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }

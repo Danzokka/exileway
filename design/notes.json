@@ -1,0 +1,80 @@
+{
+  "caveats": {
+    "Hit and Run": "só depois de andar uma distância; o PoB conta sempre",
+    "Garukhan's Resolve": "precisa de Combo; o PoB conta sempre",
+    "Inexorable Critical": "o PoB assume 10 s sem crítico; real ≈ +3,5%",
+    "Avowed Inexorable Critical": "mesma ressalva do Inexorable Critical",
+    "Minion Pact I": "só funciona com um minion com vida sobrando para drenar; o PoB conta sempre",
+    "Minion Pact II": "só funciona com um minion com vida sobrando para drenar; o PoB conta sempre"
+  },
+  "actions": [
+    {
+      "title": "Engastar o Blade of Night e abrir os packs com ele",
+      "why": "Ele aplica Engulfed in Darkness: cada Impale do Whirling Blades nesses alvos gera Darkness, que carrega o Eclipse. E é ele que extrai os Impales (quem aplica Impale não extrai). O PoB não calcula isso.",
+      "cost": "1 gema",
+      "effects": [
+        [
+          "Eclipse",
+          "carrega pelo Impale"
+        ],
+        [
+          "Impale",
+          "passa a ser extraído"
+        ]
+      ],
+      "go": "#gemas",
+      "until": {
+        "gem": "Blade of Night"
+      },
+      "skill": "Whirling Blades"
+    },
+    {
+      "title": "Duas maces de Glory no set II",
+      "why": "Só para o Eclipse: as duas somam mais de 100% de retenção de Glory.",
+      "cost": "~12c",
+      "effects": [
+        [
+          "Glory",
+          "retida sempre"
+        ]
+      ],
+      "links": [
+        [
+          "Maces",
+          "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/H4sIAAAAAAACA3WQwQqDMAyGX2XkLAPH1NXrLnuHIdK1EQrVupqKQ3z3RTfFw9ZT--fLn_wdoSNJoYN8BNeScQ3k0KEKXj4swhQtdS7fR6BXi1xVLjQEEfTSBpz7asNNMaOVsYT-AxvNKA6tNcrQcTYpT9lZJCJJkxP7fgnlZUWo_wMaeRsvfzLFVOyGjuDxWe6eu6vt7bKpHCDP0iWV3wQhWNA4bMJlDmM45CrEcTrxidYvuLqGDYKiw03WNXqY3hAHetZIAQAA"
+        ]
+      ],
+      "until": {
+        "gear": "of Glory on use"
+      },
+      "skill": "Whirling Blades"
+    },
+    {
+      "title": "Pegar o notável Chakra of Rhythm",
+      "why": "A 1 ponto do seu caminho: 6% de velocidade de ataque.",
+      "cost": "1 ponto",
+      "effects": [],
+      "go": "#arvore",
+      "until": {
+        "node": 28963
+      },
+      "skill": "Whirling Blades"
+    }
+  ],
+  "keep": {
+    "Grim Bargain": {
+      "until_gem": "Blade of Night",
+      "why": "Sem o Blade of Night, ele é a sua única fonte de Darkness. Desligue só depois de engastar o Blade of Night."
+    }
+  },
+  "swap": {
+    "Dominus' Grasp": "Troca de chefe: o Dominus' Grasp só dobra os chains, então não soma em alvo único, mas ajuda a limpar pack. O Close Combat rende o máximo colado no alvo e some a partir de 3,5 m."
+  },
+  "utility": [
+    "Chain III",
+    "Retreat III"
+  ],
+  "unique_bases": {
+    "The Honoured Dead": "Closed Helm"
+  }
+}

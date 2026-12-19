@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>poe2-lab</title>
+<meta name="theme-color" content="#0f0d0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#view">Pular para o conteúdo</a>
+<div class="shell">
+  <aside class="rail">
+    <a class="brand" href="#personagem"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31M14 9.3V1.99M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0M5.52 16h12.96"/></svg><span>poe2-lab</span></a>
+    <nav id="nav" aria-label="Telas"></nav>
+    <div class="rail-foot"><span class="engine" id="engine"><i></i><span>Motor local desligado</span></span><br><span translate="no">PoB 0.26.0</span> <span id="league"></span><button type="button" class="btn sm primary" id="update" hidden></button></div>
+  </aside>
+  <div class="main">
+    <div class="bar-top">
+      <div class="crumbs" id="crumbs"></div>
+      <div class="acts">
+        <select id="stage-pick" aria-label="Etapa da build seguida"></select>
+        <button class="btn primary" id="btn-calc" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Recalcular</button>
+      </div>
+    </div>
+    <main id="view" tabindex="-1"><p class="loading">Carregando o personagem…</p></main>
+  </div>
+  <aside class="hud" id="hud" aria-label="Ficha do personagem"></aside>
+</div>
+<div id="tip" role="tooltip" hidden></div>
+<script src="tree.js"></script>
+<script src="app.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

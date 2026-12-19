@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+	<Build level="60" targetVersion="0_1" characterLevelAutoMode="false" className="Monk" ascendClassName="None" mainSocketGroup="1" viewMode="TREE"/>
+	<Skills activeSkillSet="1">
+		<SkillSet id="1">
+			<Skill enabled="true" mainActiveSkill="1">
+				<Gem nameSpec="Ice Strike" level="10" quality="0" enabled="true" count="1"/>
+			</Skill>
+		</SkillSet>
+	</Skills>
+	<Tree activeSpec="1">
+		<Spec title="Default" treeVersion="1_0" classId="10" ascendClassId="0" nodes=""/>
+	</Tree>
+	<Items activeItemSet="1">
+		<ItemSet id="1"/>
+	</Items>
+</PathOfBuilding2>

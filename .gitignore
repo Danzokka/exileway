@@ -1,0 +1,26 @@
+/target/
+/vendor/
+/app/src-tauri/gen/
+__pycache__/
+.playwright-mcp/
+
+# dados de quem usa
+/builds/
+/cache/
+/settings.json
+/design/data.json
+/design/img/gems/
+/design/img/items/
+
+# laboratório local
+/.agents/
+/.claude/
+/.mcp.json
+/skills-lock.json
+/items/
+/reports/
+/web/
+/*.py
+/engine/*.py
+!/engine/variant.py
+node_modules/
