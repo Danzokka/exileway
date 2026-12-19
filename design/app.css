@@ -68,7 +68,7 @@ nav a[aria-current=page] svg{color:var(--accent-ink)}
 /* ficha do personagem */
 .hud{grid-area:hud;position:sticky;top:0;height:100vh;overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--line);background:linear-gradient(180deg,#191510,#0f0d0b 40%);padding:16px;display:flex;flex-direction:column;gap:16px}
 .hud-id{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center}
-.hud-id img,.hud-id .face{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--panel2)}
+.hud-id .face{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--panel2)}
 .hud-id b{display:block;font:600 16px var(--display)}
 .hud-id span{color:var(--ink2);font-size:13px}
 .hud-dps{display:flex;flex-direction:column;gap:2px}
@@ -468,7 +468,7 @@ td.n,th.n{text-align:right}
   .shell{grid-template-columns:200px minmax(0,1fr);grid-template-areas:"rail hud" "rail main";grid-template-rows:auto 1fr}
   .hud{position:sticky;top:0;z-index:4;height:auto;border-left:0;border-bottom:1px solid var(--line);background:var(--bg);flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:8px clamp(16px,3vw,32px)}
   .hud .hide-c,.hud h3{display:none}
-  .hud-id{grid-template-columns:40px auto}.hud-id img{width:40px;height:40px}
+  .hud-id{grid-template-columns:40px auto}.hud-id .face{width:40px;height:40px}
   .hud-dps .v{font-size:30px}
   .hud-rows{display:flex;flex-wrap:wrap;gap:4px 18px}
   .hud-rows div{display:flex;gap:6px;align-items:baseline}

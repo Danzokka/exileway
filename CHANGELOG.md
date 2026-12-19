@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.2.1
+
+- O retrato não encosta mais no nome em janelas estreitas.
+- `poe2lab --version`.
+
 ## 0.2.0
 
 - Serve para qualquer personagem: escolha o build do Path of Building e a build que você segue.

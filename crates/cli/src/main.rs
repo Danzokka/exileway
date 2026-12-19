@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::{fs, io};
 
 #[derive(Parser)]
-#[command(name = "poe2lab", about = "Laboratório de builds de Path of Exile 2 sobre o motor do Path of Building")]
+#[command(name = "poe2lab", version, about = "Laboratório de builds de Path of Exile 2 sobre o motor do Path of Building")]
 struct Cli {
     /// Nome do build salvo no PoB; sem ele, o escolhido em `use` ou o mais recente
     #[arg(long, global = true)]
