@@ -39,6 +39,14 @@ fn tools_answer_from_the_engine() {
     let more = tools.call("simulate", &json!({ "mods": ["+100 to maximum Life"] })).unwrap();
     assert!(more["changes"]["Life"]["after"].as_f64().unwrap() >= life + 100.0);
 
+    let mut fire_resist = |line: &str| {
+        let belt = format!("Rarity: RARE\nTest\nMail Belt\nImplicits: 0\n{line}");
+        let mods = json!(["-30% to Fire Resistance while on Low Life"]);
+        let args = json!({ "mods": mods, "items": [{ "slot": "Belt", "text": belt }] });
+        tools.call("simulate", &args).unwrap()["changes"]["FireResist"].clone()
+    };
+    assert_ne!(fire_resist("You count as on Low Life"), fire_resist("+1 to maximum Life"));
+
     let boots = |life: u32| format!("Rarity: RARE\nTest\nWrapped Sandals\nImplicits: 0\n+{life} to maximum Life");
     let rated = tools.call("rate_items", &json!({ "items": [boots(10), boots(90), "junk"] })).unwrap();
     assert_eq!(rated["items"][0]["index"], 1);

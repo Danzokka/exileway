@@ -17,6 +17,12 @@ if jobs.fix_whirling then
   flags.attack, flags.projectile = true, true
 end
 
+-- Path of Building 0.26.0 only reads this line when it depends on Vulnerability
+local low_life = "You count as on Low Life"
+if not modLib.parseModCache[low_life][1] then
+  modLib.parseModCache[low_life] = { { modLib.createMod("Condition:LowLife", "FLAG", true, "") } }
+end
+
 local KEYS = { "CombinedDPS", "TotalDPS", "AverageDamage", "Speed", "CritChance", "Life", "EnergyShield",
   "Mana", "FireResist", "ColdResist", "LightningResist", "ChaosResist", "Str", "Dex", "Int", "ReqStr", "ReqDex",
   "ReqInt", "Spirit", "SpiritUnreserved", "Evasion", "Armour", "TotalEHP", "ManaLeechGainRate", "LifeLeechGainRate",
