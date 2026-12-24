@@ -53,6 +53,10 @@ fn tools_answer_from_the_engine() {
     assert_eq!(rated["items"][0]["slot"], "Boots");
     assert_eq!(rated["items"][2]["error"]["code"], "unknown_item");
     assert!(rated["dps"].is_number());
+    let ring = "Rarity: RARE\nTest\nSapphire Ring\nImplicits: 0\n+1 to maximum Life";
+    let rated = tools.call("rate_items", &json!({ "items": [ring] })).unwrap();
+    assert_ne!(rated["items"][0]["slot"], "Ring 3");
+    assert!(rated["items"][0]["now"]["Life"].as_f64().unwrap() > 0.0);
 
     let found = tools.call("find_upgrades", &json!({ "slot": "Boots", "goal": "defence", "base": "Wrapped Sandals" })).unwrap();
     assert!(found["link"].as_str().unwrap().starts_with("https://www.pathofexile.com/trade2/search/poe2/"));

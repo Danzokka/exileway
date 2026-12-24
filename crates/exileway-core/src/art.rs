@@ -41,6 +41,12 @@ pub fn resolve(ui: &Path, wanted: &Wanted) -> Value {
     json!({ "gems": gems, "items": items })
 }
 
+/// File of an item icon that was already downloaded.
+pub fn cached_item(ui: &Path, name: &str) -> Option<String> {
+    let file = format!("img/items/{}.webp", slug(name));
+    ui.join(&file).exists().then_some(file)
+}
+
 fn download(agent: &ureq::Agent, page: &str, art: &Regex, path: &Path) -> Option<()> {
     let url = format!("{PAGES}{}", encode(&page.replace(' ', "_")));
     let html = agent.get(&url).call().ok()?.body_mut().read_to_string().ok()?;

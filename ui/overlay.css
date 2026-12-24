@@ -1,14 +1,39 @@
 html,body.over{background:transparent;overflow:hidden;scrollbar-gutter:auto}
-.over .card{margin:6px;padding:14px 16px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:0 4px 6px rgb(0 0 0 / .5)}
-.over header{display:flex;align-items:flex-start;gap:12px}
-.over header div{flex:1}
-.over header b{display:block;font:600 15px/20px var(--display)}
-.over .close{width:28px;height:28px;margin:-4px -6px 0 0;border:0;border-radius:var(--r-sm);background:none;color:var(--ink2);cursor:pointer}
-.over .close:hover{background:var(--raise);color:var(--ink)}
-.over .lead{margin:10px 0;font:600 28px/32px var(--display)}
-.over .lead small{font:500 13px/18px var(--sans)}
-.over dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px;margin:0}
-.over dt{color:var(--ink2);font-size:12px;line-height:16px}
-.over dd{margin:0;font-weight:600}
-.over .up{color:var(--gain)}.over .down{color:var(--loss)}.over .same{color:var(--ink2)}
-.over .short{margin-top:10px;color:var(--loss);font-size:13px}
+.over{--glow:127 178 255;--out:cubic-bezier(.23,1,.32,1);font-size:15px;line-height:21px}
+.over .card{position:relative;margin:4px;overflow:hidden;background:linear-gradient(#141b2b,#0d1220);border:1px solid #33415f;border-radius:18px}
+.over p,.over h1,.over ul{margin:0;padding:0}
+.over .scene{position:relative;height:166px;background:radial-gradient(ellipse 60% 90% at 27% 78%,rgb(var(--glow) / .2),transparent 70%),linear-gradient(#1a2338,#131a2a)}
+.over .rare{--glow:242 228 107}.over .unique{--glow:224 138 74}.over .magic{--glow:143 143 255}.over .normal{--glow:189 184 173}
+.over .arch{position:absolute;bottom:0;display:grid;place-items:center;border-radius:999px 999px 0 0}
+.over .arch img{position:absolute;inset:14% 8% 6%;width:84%;height:80%;object-fit:contain;filter:drop-shadow(0 7px 7px rgb(0 0 0 / .7))}
+.over .found{left:22px;width:126px;height:148px;background:radial-gradient(ellipse at 50% 90%,rgb(var(--glow) / .34),rgb(127 178 255 / .1) 60%,rgb(127 178 255 / .05)),#141c2e;box-shadow:inset 0 0 0 1.5px rgb(var(--glow) / .5)}
+.over .worn{left:118px;width:76px;height:96px;background:#111828;box-shadow:inset 0 0 0 1px #33415f}
+.over .worn img{opacity:.55}
+.over .arch svg{position:absolute;inset:0;width:100%;height:100%}
+.over .trace{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:70 330;opacity:0}
+.over .busy .trace{opacity:1;animation:trace .8s linear infinite}
+@keyframes trace{to{stroke-dashoffset:-400}}
+.over .who{position:absolute;left:206px;right:14px;bottom:16px;color:#c4d0e2;line-height:19px}
+.over .who h1{margin-bottom:3px;font:600 20px/23px var(--display);color:rgb(var(--glow));overflow-wrap:anywhere}
+.over .close{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:10px;background:none;color:var(--ink2);cursor:pointer}
+.over .close:hover{background:#25304a;color:var(--ink)}
+.over .close svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.over .pad{padding:16px 22px 18px}
+.over .verdict{display:flex;align-items:flex-end;gap:10px;min-height:48px;color:#d3deee}
+.over .verdict b{font:600 54px/48px var(--display);letter-spacing:-.035em}
+.over .verdict:has(.still){min-height:0}
+.over .verdict .still{font-size:28px;line-height:34px;letter-spacing:-.02em}
+.over .up{color:#6fd69a}.over .down{color:#ff8f7d}
+.over .bars{display:grid;gap:6px;margin-top:16px;list-style:none}
+.over .bars li{display:grid;grid-template-columns:92px 1fr 54px;align-items:center;gap:10px}
+.over .bars b{text-align:right;font-weight:600}
+.over .beam{position:relative;height:9px}
+.over .beam::before{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:1px;background:#43547a}
+.over .beam i{position:absolute;top:0;bottom:0;animation:grow .42s var(--out) both}
+.over .beam .up{left:50%;background:#6fd69a;transform-origin:0 50%;border-radius:0 9px 9px 0}
+.over .beam .down{right:50%;background:#ff8f7d;transform-origin:100% 50%;border-radius:9px 0 0 9px}
+@keyframes grow{from{transform:scaleX(0)}}
+.over .rest{margin-top:12px;color:#c4d0e2}
+.over .lack{margin-top:14px;padding:9px 12px;border-radius:11px;background:rgb(242 193 78 / .12);color:#ffe2a0}
+.over .failed{padding-right:50px}.over .failed .close{top:11px}
+@media (prefers-reduced-motion:reduce){.over *{animation:none!important}.over .busy .trace{opacity:1}}

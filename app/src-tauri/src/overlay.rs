@@ -1,11 +1,11 @@
 use crate::error::CommandError;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::sync::{Mutex, PoisonError};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LABEL: &str = "overlay";
-const WIDTH: f64 = 380.0;
+const WIDTH: f64 = 400.0;
 const MIN_HEIGHT: f64 = 40.0;
 const MAX_HEIGHT: f64 = 700.0;
 /// Distance between the cursor and the card.
@@ -21,7 +21,7 @@ pub(crate) struct Anchor(Mutex<Option<PhysicalPosition<f64>>>);
 pub(crate) enum Measurement {
     Busy,
     Failed { error: CommandError },
-    Rated { item: Value },
+    Rated { item: Value, icons: Value },
 }
 
 /// Creates the hidden window. It never takes focus, so the game keeps the keyboard.
@@ -49,6 +49,11 @@ pub(crate) fn anchor_to_cursor(app: &AppHandle) {
 /// Sends the content; the page draws it and calls [`fit_overlay`], which shows the window.
 pub(crate) fn show(app: &AppHandle, measurement: Measurement) {
     let _ = app.emit_to(LABEL, "measurement", measurement);
+}
+
+/// Icons that arrived after the card; the title tells the page whether that card is still open.
+pub(crate) fn show_icons(app: &AppHandle, item: &Value, icons: Value) {
+    let _ = app.emit_to(LABEL, "icons", json!({ "title": item["title"], "icons": icons }));
 }
 
 /// Start of the card on one axis: after the cursor, or before it when there is no room.
@@ -185,7 +190,6 @@ mod native {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn card_stays_on_the_screen() {

@@ -1,6 +1,6 @@
 use crate::error::{CommandError, Result};
 use exileway_assistant::{self as assistant, Question, Running};
-use exileway_core::{collect, Root, Tools};
+use exileway_core::{art, collect, Root, Tools};
 use serde_json::{json, Value};
 use std::env::{self, consts::EXE_SUFFIX};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -48,6 +48,20 @@ impl Lab {
         let mut item = rated["items"][0].take();
         item["dps"] = rated["dps"].take();
         Ok(item)
+    }
+
+    /// Icons of a rated item and of the one it replaces; only `download` waits for the network.
+    pub(crate) fn icons(&self, item: &Value, download: bool) -> Value {
+        let ui = self.root.ui();
+        let icon = |piece: &Value, unique: bool| {
+            let (title, base) = (piece["title"].as_str()?, piece["base"].as_str()?);
+            let page = if unique { title } else { base };
+            art::cached_item(&ui, title).or_else(|| art::cached_item(&ui, page)).or_else(|| {
+                let wanted = art::Wanted { items: [(page.to_string(), page.to_string())].into(), ..art::Wanted::default() };
+                download.then(|| art::resolve(&ui, &wanted)["items"][page].as_str().map(str::to_string)).flatten()
+            })
+        };
+        json!({ "item": icon(item, item["rarity"] == "UNIQUE"), "worn": icon(&item["worn"], false) })
     }
 
     pub(crate) fn collect(&self, app: &AppHandle) -> Result<()> {

@@ -338,6 +338,17 @@ local function added_shortfall(out, base, attribute)
   return lacking(out) > lacking(base) and lacking(out) or 0
 end
 
+-- Path of Building accepts items in slots that the character has not unlocked
+local function can_wear(item, name)
+  local slot = build.itemsTab.slots[name]
+  return slot and slot:IsShown() and build.itemsTab:IsItemValidForSlot(item, name)
+end
+
+local function worn_in(slot)
+  local item = build.itemsTab.items[build.itemsTab.slots[slot].selItemId]
+  return item and { title = item.title or item.name, base = item.baseName } or nil
+end
+
 -- Items copied from the game or from the trade site, each one in the best slot it fits
 local function rate(xml, ask)
   if clean ~= xml then loadBuildFromXML(xml, "lab") end
@@ -348,19 +359,20 @@ local function rate(xml, ask)
     local ok, entry = pcall(function()
       local item, best = item_from(text)
       for _, slot in ipairs(EQUIPPED) do
-        if build.itemsTab.slots[slot] and build.itemsTab:IsItemValidForSlot(item, slot) and (not ask.slot or ask.slot == slot) then
+        if can_wear(item, slot) and (not ask.slot or ask.slot == slot) then
           local out = calc({ repSlotName = slot, repItem = item })
           -- the balanced score breaks ties: by defence alone, a weapon is worth the same in both hands
           local value, tie = score(out, base), overall(out, base)
           if not best or value > best.score or (value == best.score and tie > best.tie) then
-            best = { slot = slot, score = value, tie = tie, delta = {}, missing = {} }
-            for _, k in ipairs(RATED) do best.delta[k] = (out[k] or 0) - (base[k] or 0) end
+            best = { slot = slot, score = value, tie = tie, delta = {}, now = {}, missing = {}, worn = worn_in(slot) }
+            for _, k in ipairs(RATED) do best.now[k], best.delta[k] = base[k] or 0, (out[k] or 0) - (base[k] or 0) end
             for _, a in ipairs(ATTRS) do best.missing[a] = added_shortfall(out, base, a) end
           end
         end
       end
       if not best then refuse("does_not_fit", "this item fits no slot of the character") end
       best.title, best.base, best.level = item.title or item.name, item.baseName, item.requirements and item.requirements.level or 0
+      best.rarity = item.rarity
       return best
     end)
     res.items[i] = ok and entry or { error = failure(entry) }

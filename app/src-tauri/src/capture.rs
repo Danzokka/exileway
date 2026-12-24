@@ -4,9 +4,12 @@ use crate::overlay::{self, Measurement};
 use crate::state::Lab;
 use crate::MAIN_WINDOW;
 use serde_json::json;
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 use std::thread;
+use std::time::{Duration, Instant};
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_global_shortcut::{Builder, GlobalShortcutExt, Shortcut, ShortcutState};
@@ -32,14 +35,36 @@ pub(crate) fn plugin() -> TauriPlugin<Wry> {
 fn measure(app: &AppHandle) {
     overlay::dismiss(app);
     overlay::anchor_to_cursor(app);
-    let text = match game::copy_item() {
+    let started = Instant::now();
+    let copied = game::copy_item();
+    log_copy(app, copied.as_ref().err(), started.elapsed());
+    let text = match copied {
         Ok(text) => text,
         Err(error) => return overlay::show(app, Measurement::Failed { error: error.into() }),
     };
     overlay::show(app, Measurement::Busy);
+    let lab = app.state::<Arc<Lab>>();
     let _ = app.emit_to(MAIN_WINDOW, "item-captured", json!({ "text": text }));
-    let measured = app.state::<Arc<Lab>>().rate(&text);
-    overlay::show(app, measured.map_or_else(|error| Measurement::Failed { error }, |item| Measurement::Rated { item }));
+    let item = match lab.rate(&text) {
+        Ok(item) => item,
+        Err(error) => return overlay::show(app, Measurement::Failed { error }),
+    };
+    let icons = lab.icons(&item, false);
+    let missing = icons["item"].is_null();
+    overlay::show(app, Measurement::Rated { item: item.clone(), icons });
+    if missing {
+        let (app, lab) = (app.clone(), Arc::clone(&lab));
+        thread::spawn(move || overlay::show_icons(&app, &item, lab.icons(&item, true)));
+    }
+}
+
+/// Leaves a trace of each press, without the item, to explain a shortcut that failed inside the game.
+fn log_copy(app: &AppHandle, error: Option<&CopyError>, took: Duration) {
+    let path = app.state::<Arc<Lab>>().root().as_path().join("cache").join("shortcut.log");
+    let outcome = error.map_or_else(|| "copied".to_string(), |e| format!("{e:?}"));
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(file, "{} {outcome} in {} ms", env!("CARGO_PKG_VERSION"), took.as_millis());
+    }
 }
 
 impl From<CopyError> for CommandError {

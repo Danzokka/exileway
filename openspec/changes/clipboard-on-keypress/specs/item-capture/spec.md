@@ -33,9 +33,22 @@ A pessoa SHALL poder trocar ou desligar o atalho, e a escolha SHALL valer ao rea
 - **WHEN** a pessoa desliga o atalho
 - **THEN** a combinação volta a ficar livre para os outros programas
 
-#### Scenario: Vários itens com a tecla segurada
-- **WHEN** a pessoa mantém o Alt e aperta X em outro item
+#### Scenario: Vários itens seguidos
+- **WHEN** a pessoa solta o atalho e o aperta de novo sobre outro item
 - **THEN** o app mede o novo item
+
+#### Scenario: Atalho que não copiou
+- **WHEN** o jogo não copia o item
+- **THEN** o app registra o motivo e o tempo da tentativa, sem o conteúdo do item
+
+#### Scenario: Cartão com a troca
+- **WHEN** a medição termina
+- **THEN** o cartão mostra o item no lugar do que está equipado, a mudança de DPS e só os atributos que mudam
+- **AND** a arte que ainda não foi baixada entra depois, sem atrasar os números
+
+#### Scenario: Espaço que o personagem não tem
+- **WHEN** o item é um anel e o personagem só tem dois espaços de anel
+- **THEN** o app compara com os anéis equipados
 
 #### Scenario: Área de transferência ocupada
 - **WHEN** outro programa está com a área de transferência aberta
