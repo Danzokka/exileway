@@ -1,11 +1,14 @@
-//! The only contact with the game: one copy and one clipboard read for each key press, as GGG allows.
+//! The only contact with the game: one copy and one read of the item for each key press, as GGG allows.
 
+use crate::clipboard::{self, Saved};
 use exileway_pob::Item;
-use std::thread::sleep;
-use std::time::Duration;
 
-const OPEN_ATTEMPTS: u32 = 10;
-const OPEN_PAUSE: Duration = Duration::from_millis(30);
+/// Text of an item, and whether the app was the one that copied it.
+#[derive(Debug)]
+pub(crate) struct Copied {
+    pub(crate) text: String,
+    pub(crate) by_app: bool,
+}
 
 /// Why there is no item to measure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,29 +21,27 @@ pub(crate) enum CopyError {
     ClipboardBusy,
 }
 
-/// Copies the item under the cursor. Outside the game nothing is typed, and what the player already copied counts.
-pub(crate) fn copy_item() -> Result<String, CopyError> {
-    if input::is_game_in_front() && !input::copy() {
+/// Copies the item under the cursor and gives the clipboard back. Outside the game nothing is typed, and what the
+/// player already copied counts.
+pub(crate) fn copy_item() -> Result<Copied, CopyError> {
+    if !input::is_game_in_front() {
+        return read_item().map(|text| Copied { text, by_app: false });
+    }
+    let saved = Saved::take();
+    if !input::copy() {
         return Err(CopyError::NoItem);
     }
-    let text = read_clipboard()?;
-    if Item::is_copied(&text) {
-        Ok(text)
-    } else {
-        Err(CopyError::NotAnItem)
-    }
+    let text = read_item();
+    saved.restore();
+    text.map(|text| Copied { text, by_app: true })
 }
 
-/// One read. It only repeats when the clipboard could not be opened, because other overlays open it at the same moment.
-fn read_clipboard() -> Result<String, CopyError> {
-    for _ in 0..OPEN_ATTEMPTS {
-        match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.get_text()) {
-            Ok(text) => return Ok(text),
-            Err(arboard::Error::ClipboardOccupied) => sleep(OPEN_PAUSE),
-            Err(_) => return Err(CopyError::NotAnItem),
-        }
+fn read_item() -> Result<String, CopyError> {
+    match clipboard::retry(arboard::Clipboard::get_text) {
+        Ok(text) if Item::is_copied(&text) => Ok(text),
+        Err(arboard::Error::ClipboardOccupied) => Err(CopyError::ClipboardBusy),
+        _ => Err(CopyError::NotAnItem),
     }
-    Err(CopyError::ClipboardBusy)
 }
 
 #[cfg(windows)]

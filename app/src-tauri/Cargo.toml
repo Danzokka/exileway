@@ -15,7 +15,7 @@ tauri-build = "2"
 
 [dependencies]
 anyhow.workspace = true
-arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+arboard = { version = "3", default-features = false, features = ["image-data", "wayland-data-control"] }
 dirs = "7"
 exileway-assistant.workspace = true
 exileway-core.workspace = true
@@ -28,4 +28,5 @@ tauri-plugin-opener = "2"
 tauri-plugin-updater = "2"
 
 [target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["ApplicationModel_DataTransfer", "Foundation_Collections"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }

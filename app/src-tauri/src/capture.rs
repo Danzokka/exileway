@@ -1,3 +1,4 @@
+use crate::clipboard;
 use crate::error::{CommandError, Result};
 use crate::game::{self, CopyError};
 use crate::overlay::{self, Measurement};
@@ -9,7 +10,7 @@ use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_global_shortcut::{Builder, GlobalShortcutExt, Shortcut, ShortcutState};
@@ -37,9 +38,16 @@ fn measure(app: &AppHandle) {
     overlay::anchor_to_cursor(app);
     let started = Instant::now();
     let copied = game::copy_item();
-    log_copy(app, copied.as_ref().err(), started.elapsed());
+    let outcome = copied.as_ref().map_or_else(|e| format!("{e:?}"), |_| "copied".into());
+    log(app, &format!("{outcome} in {} ms", started.elapsed().as_millis()));
     let text = match copied {
-        Ok(text) => text,
+        Ok(copied) => {
+            if copied.by_app {
+                let (app, text) = (app.clone(), copied.text.clone());
+                thread::spawn(move || log(&app, clipboard::forget(&text)));
+            }
+            copied.text
+        }
         Err(error) => return overlay::show(app, Measurement::Failed { error: error.into() }),
     };
     overlay::show(app, Measurement::Busy);
@@ -59,11 +67,10 @@ fn measure(app: &AppHandle) {
 }
 
 /// Leaves a trace of each press, without the item, to explain a shortcut that failed inside the game.
-fn log_copy(app: &AppHandle, error: Option<&CopyError>, took: Duration) {
+fn log(app: &AppHandle, line: &str) {
     let path = app.state::<Arc<Lab>>().root().as_path().join("cache").join("shortcut.log");
-    let outcome = error.map_or_else(|| "copied".to_string(), |e| format!("{e:?}"));
     if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(file, "{} {outcome} in {} ms", env!("CARGO_PKG_VERSION"), took.as_millis());
+        let _ = writeln!(file, "{} {line}", env!("CARGO_PKG_VERSION"));
     }
 }
 

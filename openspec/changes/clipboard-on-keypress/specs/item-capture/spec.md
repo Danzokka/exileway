@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Uma leitura por tecla
-O app SHALL ler a área de transferência no máximo uma vez a cada vez que a pessoa aperta o atalho ou cola num campo. O app MUST NOT ler a área de transferência por temporizador, foco da janela ou mudança de conteúdo.
+O app SHALL ler o item da área de transferência no máximo uma vez a cada vez que a pessoa aperta o atalho ou cola num campo. O app MUST NOT ler a área de transferência por temporizador, foco da janela ou mudança de conteúdo.
 
 #### Scenario: Item copiado
 - **WHEN** a pessoa passa o mouse num item do jogo e aperta o atalho
@@ -14,6 +14,17 @@ O app SHALL ler a área de transferência no máximo uma vez a cada vez que a pe
 #### Scenario: Copiar sem apertar o atalho
 - **WHEN** a pessoa copia um item e não aperta o atalho
 - **THEN** o app não lê a área de transferência
+
+### Requirement: Área de transferência devolvida
+Quando o app copia o item, ele SHALL devolver o texto, a imagem ou os arquivos que a pessoa tinha copiado antes e SHALL pedir ao Windows para tirar o item do histórico (Win+V). O conteúdo guardado MUST NOT ser gravado nem enviado à tela.
+
+#### Scenario: Texto copiado antes do atalho
+- **WHEN** a pessoa tem um texto copiado e mede um item
+- **THEN** Ctrl+V continua colando aquele texto
+
+#### Scenario: Histórico ligado
+- **WHEN** o histórico do Windows está ligado e o item entrou nele
+- **THEN** o app apaga só a entrada daquele item
 
 ### Requirement: Só texto de item
 O app SHALL descartar no Rust o texto que não for de item, sem enviá-lo à tela nem registrá-lo.

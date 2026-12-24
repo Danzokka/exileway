@@ -4,6 +4,7 @@
 
 mod art;
 mod capture;
+mod clipboard;
 mod commands;
 mod error;
 mod game;
