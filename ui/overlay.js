@@ -8,11 +8,8 @@ const isResist = key => key.endsWith('Resist');
 const tone = v => v > 0 ? 'up' : 'down';
 const icon = src => src ? `<img src="${esc(core.convertFileSrc(src, 'art'))}" alt="">` : '';
 const CLOSE = '<button type="button" class="close" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
-const TRACE = '<svg viewBox="0 0 126 148" preserveAspectRatio="none" aria-hidden="true"><path class="trace" pathLength="400" d="M1.5 148V63a61.5 61.500 0 0 1 123 0V148"/></svg>';
-
 const scene = (name, sub, icons = {}, rarity = '') => `<div class="scene ${esc(rarity.toLowerCase())}">
-  <div class="arch worn">${icon(icons.worn)}</div><div class="arch found">${icon(icons.item)}${TRACE}</div>
-  <div class="who"><h1>${esc(name)}</h1><p>${sub}</p></div>${CLOSE}</div>`;
+  <div class="found">${icon(icons.item)}</div><div class="who"><h1>${esc(name)}</h1><div class="sub">${icon(icons.worn)}<p>${sub}</p></div></div>${CLOSE}</div>`;
 
 /* the longest bar is 10% of what the character has, or the biggest change when it is more than that */
 function bars({ delta, now }) {
