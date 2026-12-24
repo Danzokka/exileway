@@ -86,6 +86,17 @@ end
 
 -- XML of the build in memory while no scenario is applied to it
 local clean
+-- Path of Building keeps the calculator of the last scenario until the next rebuild
+local stale = false
+
+local function open_clean(xml)
+  if clean ~= xml then
+    loadBuildFromXML(xml, "lab")
+  elseif stale then
+    rebuild()
+  end
+  clean, stale = xml, false
+end
 
 -- The pasted text has no room for the part of the skill, or the minion, that the player chose
 local PART = { "statSet", "skillPart", "skillStageCount", "skillMinion", "skillMinionItemSet", "skillMinionSkill",
@@ -97,12 +108,26 @@ local function keep_part(from, to)
   end
 end
 
+-- Lines that Path of Building would skip without a word
+local function unread_lines(mods)
+  local unread = {}
+  for line in mods:gmatch("[^\r\n]+") do
+    local text = line:match("^%s*(.-)%s*$")
+    if text ~= "" then
+      local found, extra = modLib.parseMod(text)
+      if not found or extra then unread[#unread + 1] = text end
+    end
+  end
+  return unread
+end
+
 local function run(xml, job)
   if job.passives or job.nodes then xml = with_nodes(xml, job) end
   if clean ~= xml then loadBuildFromXML(xml, "lab") end
   clean = nil
   local groups, input = build.skillsTab.socketGroupList, build.configTab.input
   local selected, level, auto, mods = build.mainSocketGroup, build.characterLevel, build.characterLevelAutoMode, input.customMods
+  local misfits = {}
   for slot, text in pairs(job.items or {}) do
     local target = slot_named(slot)
     if text == "" then
@@ -111,6 +136,7 @@ local function run(xml, job)
       local item = item_from(text, slot)
       build.itemsTab:AddItem(item, true)
       target:SetSelItemId(item.id)
+      if not build.itemsTab:IsItemValidForSlot(item, slot) then misfits[#misfits + 1] = slot end
     end
   end
   for key, value in pairs(job.config or {}) do input[key] = value end
@@ -137,7 +163,11 @@ local function run(xml, job)
     build.mainSocketGroup = #groups
   end
   rebuild()
+  stale = true
   local out, res = with_minion(build.calcsTab.mainOutput), { name = job.name }
+  if #misfits > 0 then res.misfits = misfits end
+  local unread = unread_lines(job.mods or "")
+  if #unread > 0 then res.unread = unread end
   for _, k in ipairs(KEYS) do
     if type(out[k]) == "number" then res[k] = out[k] end
   end
@@ -183,8 +213,7 @@ end
 
 -- Every gem, and the quest rewards that are not marked in the build
 local function catalog(xml)
-  if clean ~= xml then loadBuildFromXML(xml, "lab") end
-  clean = xml
+  open_clean(xml)
   local res = { name = "catalog", gems = {}, quests = {} }
   for _, gem in pairs(data.gems) do
     local color, top = "White", 0
@@ -307,7 +336,7 @@ local function affixes_of(item, line, lines)
         end
         if ranges and whole then
           local tier, of = tier_of(mod, pool, item)
-          found[#found + 1] = { affix = mod.type, name = mod.affix, tier = tier, of = of, ranges = ranges }
+          found[#found + 1] = { affix = mod.type, name = mod.affix, tier = tier, of = of, ranges = ranges, mod = mod }
         end
       end
     end
@@ -377,8 +406,7 @@ local function detail_of(item)
 end
 
 local function inspect(xml)
-  if clean ~= xml then loadBuildFromXML(xml, "lab") end
-  clean = xml
+  open_clean(xml)
   local res = { name = "inspect", items = setmetatable({}, { __jsontype = "object" }) }
   for name, slot in pairs(build.itemsTab.slots) do
     local item = build.itemsTab.items[slot.selItemId]
@@ -459,8 +487,7 @@ end
 
 -- What each unit of every possible mod of the slot is worth for this character, on a blank item of the same base
 local function weigh(xml, ask)
-  if clean ~= xml then loadBuildFromXML(xml, "lab") end
-  clean = xml
+  open_clean(xml)
   local slot = slot_named(ask.slot)
   local current = build.itemsTab.items[slot.selItemId]
   if not (current or ask.base) then refuse("empty_slot", "nothing in " .. ask.slot .. ": give the item base", { slot = ask.slot }) end
@@ -517,8 +544,7 @@ end
 
 -- Items copied from the game or from the trade site, each one in the best slot it fits
 local function rate(xml, ask)
-  if clean ~= xml then loadBuildFromXML(xml, "lab") end
-  clean = xml
+  open_clean(xml)
   local calc, base = build.calcsTab:GetMiscCalculator()
   local score, overall, res = scorer(ask.goal, base), scorer("balanced", base), { name = "rate", items = {}, dps = base.CombinedDPS or 0 }
   for i, text in ipairs(ask.items) do
@@ -547,6 +573,133 @@ local function rate(xml, ask)
   return res
 end
 
+-- The line of a mod in the middle of its ranges
+local function middle(template)
+  return (template:gsub("%((%-?[%d%.]+)%-(%-?[%d%.]+)%)", function(from, to)
+    local value = (tonumber(from) + tonumber(to)) / 2
+    return tostring((from .. to):find(".", 1, true) and math.floor(value * 100 + 0.5) / 100 or math.ceil(value))
+  end))
+end
+
+-- Prefixes and suffixes on the item; the detailed copy of the game names them, the plain one leaves them to the lines
+local function affix_count(item, text)
+  local count, exact = { Prefix = 0, Suffix = 0 }, false
+  for side in text:gmatch("{[^\n]-(%a+) Modifier") do
+    if count[side] then count[side], exact = count[side] + 1, true end
+  end
+  if exact then return count, true end
+  local lines, counted = item.explicitModLines, {}
+  for _, line in ipairs(lines) do
+    local found = affixes_of(item, line.line, lines)
+    local affix, hybrid = only_affix(found), found[1] and #found[1].mod > 1 and found[1].mod
+    if not affix then return nil, false, #lines end
+    if not (hybrid and counted[hybrid]) then count[affix] = count[affix] + 1 end
+    if hybrid then counted[hybrid] = true end
+  end
+  return count, false
+end
+
+-- What a rune adds to this kind of item
+local function rune_lines(rune, item)
+  local general, specific = item:GetSocketedAugmentTypes()
+  local mods = specific and rune[specific] or rune[general]
+  return mods and (mods.type or "Rune") == "Rune" and mods
+end
+
+-- What the item can still receive, and how much each addition is worth on this character
+local function craft(xml, ask)
+  open_clean(xml)
+  local item, calc, base = item_from(ask.text), build.calcsTab:GetMiscCalculator()
+  if item.rarity == "UNIQUE" then refuse("craft_unique", "unique items do not take new mods") end
+  local score, slot, with = scorer("balanced", base), nil, nil
+  for _, name in ipairs(EQUIPPED) do
+    if can_wear(item, name) then
+      local out = calc({ repSlotName = name, repItem = item })
+      if not with or score(out, base) > score(with, base) then slot, with = name, out end
+    end
+  end
+  if not slot or not item.affixes then refuse("does_not_fit", "this item fits no slot of the character") end
+  local function percent(out, from, key) return ((out[key] or 0) - (from[key] or 0)) / math.max(base[key] or 0, 1) * 100 end
+  local function gain(out, from) return { dps = percent(out, from, "CombinedDPS"), ehp = percent(out, from, "TotalEHP") } end
+
+  local detail, count, exact, lines = detail_of(item), affix_count(item, ask.text)
+  local rarity, title, taken = item.rarity, item.title or item.name, {}
+  for _, line in ipairs(item.explicitModLines) do
+    for _, option in ipairs(affixes_of(item, line.line, item.explicitModLines)) do taken[option.mod.group] = true end
+  end
+  item.rarity, item.title = "RARE", item.title or "Item"
+  local raw = item:BuildRaw()
+  local function plus(added)
+    local list = {}
+    for _, line in ipairs(added) do list[#list + 1] = middle(line) end
+    local out = calc({ repSlotName = slot, repItem = item_from(raw .. "\n" .. table.concat(list, "\n")) })
+    return gain(out, with), table.concat(list, "\n")
+  end
+
+  for i, mod in ipairs(detail.mods) do
+    local rest = item_from(raw)
+    if rest.explicitModLines[i] then
+      table.remove(rest.explicitModLines, i)
+      rest:BuildAndParseRaw()
+      mod.keeps = gain(with, calc({ repSlotName = slot, repItem = rest }))
+    end
+  end
+
+  local top, level = {}, item.itemLevel or 100
+  for _, mod in pairs(item.affixes) do
+    if (mod.type == "Prefix" or mod.type == "Suffix") and mod.weightKey and mod.level <= level and not taken[mod.group]
+      and item:GetModSpawnWeight(mod) > 0 then
+      local key = mod.group .. "|" .. mod.type .. "|" .. shape(mod)
+      if not top[key] or top[key].level < mod.level then top[key] = mod end
+    end
+  end
+  local res = { name = "craft", title = title, base = item.baseName, rarity = rarity, level = item.itemLevel, slot = slot,
+    worn = worn_in(slot), corrupted = item.corrupted or item.mirrored or false, now = gain(with, base), mods = detail.mods, count = count,
+    exact = exact, lines = lines, limit = (item.type == "Jewel" and 2 or 3), possible = { Prefix = 0, Suffix = 0 }, additions = {},
+    essences = {}, runes = {}, free_sockets = 0 }
+  for _, mod in pairs(top) do
+    res.possible[mod.type] = res.possible[mod.type] + 1
+    local worth, line = plus(mod)
+    local tier, of = tier_of(mod, item.affixes, item)
+    if worth.dps + worth.ehp > 0.05 then
+      res.additions[#res.additions + 1] = { line = line, affix = mod.type, tier = tier, of = of, level = mod.level, gain = worth }
+    end
+  end
+  local seen = {}
+  for _, essence in pairs(data.essences) do
+    local mod = item.affixes[essence.mods[item.type]]
+    if mod and mod.type and not taken[mod.group] then
+      seen[mod] = seen[mod] or { plus(mod) }
+      local worth, line = unpack(seen[mod])
+      if worth.dps + worth.ehp > 0.05 then
+        res.essences[#res.essences + 1] = { name = essence.name, line = line, affix = mod.type, gain = worth,
+          -- the perfect and the corrupted ones work on rare items, in place of a random mod
+          swaps = essence.tierLevel == 1 or essence.name:find("^Perfect") ~= nil }
+      end
+    end
+  end
+  for _, name in ipairs(item.runes or {}) do
+    if data.itemMods.Runes[name] then res.free_sockets = res.free_sockets - 1 end
+  end
+  res.free_sockets = math.max(0, res.free_sockets + (item.itemSocketCount or 0))
+  if res.free_sockets > 0 then
+    for name, rune in pairs(data.itemMods.Runes) do
+      local mods = rune_lines(rune, item)
+      if mods and (mods.levelReq or 0) <= build.characterLevel then
+        local worth, line = plus(mods)
+        if worth.dps + worth.ehp > 0.05 then res.runes[#res.runes + 1] = { name = name, line = line, gain = worth } end
+      end
+    end
+  end
+  for _, list in ipairs({ res.additions, res.essences, res.runes }) do
+    table.sort(list, function(a, b)
+      local x, y = a.gain.dps + a.gain.ehp, b.gain.dps + b.gain.ehp
+      return x > y or (x == y and (a.name or a.line) < (b.name or b.line))
+    end)
+  end
+  return res
+end
+
 local function emit(name, fn, ...)
   local ok, res = pcall(fn, ...)
   if not ok then clean = nil end
@@ -564,6 +717,7 @@ local function batch(request)
   if request.trade_stats then emit("trade_stats", trade_stats) end
   if request.weigh then emit("weigh", weigh, xml, request.weigh) end
   if request.rate then emit("rate", rate, xml, request.rate) end
+  if request.craft then emit("craft", craft, xml, request.craft) end
   for _, job in ipairs(request.jobs or {}) do
     emit(job.name, run, xml, job)
   end

@@ -9,7 +9,6 @@ state.atlasPlans = { ...state.atlasPlans };
 state.atlasDone = state.atlasDone || [];
 state.items = state.items || (state.buy?.items || []).map(text => ({ text, price: '' }));
 state.search = { slot: 'Boots', goal: 'balanced', max: '', coin: 'chaos', ...state.search };
-state.chat = { session: null, agent: null, msgs: [], ...state.chat };
 delete state.buy;
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
 
@@ -41,7 +40,7 @@ const api = {
   recollect: () => call('recollect'),
   choices: () => call('choices'),
   choose: settings => call('choose', { settings }),
-  ask: (agent, text, session) => call('ask', { agent, text, session }),
+  ask: (agent, text, effort, session) => call('ask', { agent, text, effort, session }),
   stop: () => call('stop_answer'),
   updateCheck: () => call('update_check'),
   updateInstall: () => call('update_install')
@@ -109,8 +108,22 @@ async function addItems(text) {
   if (unknown.size) { state.items = state.items.filter((_, i) => !unknown.has(i)); save(); await rateItems(); }
   return result;
 }
-const dropItem = async index => { state.items.splice(index, 1); save(); await rateItems(); };
-const priceOf = item => { const n = parseFloat(String(item.price).replace(',', '.')); return n > 0 ? n : 0; };
+/* what leaves the list can come back, together with what arrived meanwhile */
+async function dropItems(gone, text) {
+  const was = state.items, keep = async items => { state.items = items; save(); await rateItems(); if (['compare', 'upgrades'].includes(ROUTE.id)) route(); };
+  await keep(was.filter((item, i) => !gone(i)));
+  say({ icon: glyph('trash'), text, value: 'Desfazer', run: () => keep([...was, ...state.items.filter(i => !was.includes(i))]) });
+}
+const dropItem = index => dropItems(i => i === index, `${RATED.items.find(i => i.index === index)?.title || 'Item'} saiu da lista`);
+/* number typed in Portuguese: 0 when empty, NaN when it is not a number */
+function readNumber(text) {
+  const t = String(text ?? '').trim();
+  if (!t) return 0;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return +t.replace(/\./g, '').replace(',', '.');
+  return /^\d+([.,]\d+)?$/.test(t) ? +t.replace(',', '.') : NaN;
+}
+const markNumber = box => { const bad = Number.isNaN(readNumber(box.value)); box.setAttribute('aria-invalid', bad); return !bad; };
+const priceOf = item => readNumber(item.price) || 0;
 const gainOf = item => pct(item.now.CombinedDPS + item.delta.CombinedDPS, item.now.CombinedDPS);
 function announce(item) {
   if (!item) return;

@@ -5,7 +5,7 @@ use std::sync::{Mutex, PoisonError};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LABEL: &str = "overlay";
-const WIDTH: f64 = 400.0;
+const WIDTH: f64 = 440.0;
 const MIN_HEIGHT: f64 = 40.0;
 const MAX_HEIGHT: f64 = 700.0;
 /// Distance between the cursor and the card.
@@ -22,6 +22,7 @@ pub(crate) enum Measurement {
     Busy,
     Failed { error: CommandError },
     Rated { item: Value, icons: Value },
+    Crafted { item: Value, icons: Value },
 }
 
 /// Creates the hidden window. It never takes focus, so the game keeps the keyboard.

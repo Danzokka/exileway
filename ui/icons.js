@@ -27,6 +27,14 @@ const GLYPHS = {
   fit: '<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/>',
   sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/>',
   trash: '<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7"/>',
+  up: '<path d="M12 19V5.5M6 11l6-6 6 6"/>',
+  queue: '<path d="M5 6.5h14M5 12h9M5 17.5h6"/><path d="M17.5 14v6M14.5 17h6"/>',
+  edit: '<path d="M12 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V12"/><path d="M17.7 4.3a1.7 1.7 0 0 1 2.4 2.4L13 13.8 9.8 14.2 10.2 11z" class="i-k"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5" class="i-k"/><path d="M15.5 5.5a1.5 1.5 0 0 0-1.5-1H7A2.5 2.5 0 0 0 4.5 7v7a1.5 1.5 0 0 0 1 1.5"/>',
+  w_min: '<path d="M5.5 12h13"/>',
+  w_max: '<rect x="5.5" y="5.5" width="13" height="13" rx="3.5" class="i-k"/>',
+  w_restore: '<path d="M9 5.5h6.5a3 3 0 0 1 3 3V15"/><rect x="5.5" y="9" width="9.5" height="9.5" rx="2.5" class="i-k"/>',
+  w_close: '<path d="m7 7 10 10M17 7 7 17"/>',
   k_dps: '<path d="M20 4h-4.5L6.8 12.7l4.5 4.5L20 8.5z" class="i-k"/><path d="m5 13 6 6M8 16l-4 4"/>',
   k_ehp: '<path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.4-7 9-4.1-1.6-7-4.7-7-9V6z" class="i-k"/>',
   k_life: '<path d="M12 20C6.5 16 3.5 12.8 3.5 9.2A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.4C20.5 12.8 17.5 16 12 20z" class="i-k"/>',
@@ -58,3 +66,4 @@ const GLYPHS = {
   m_dot: '<path d="M12 7.5 16.5 12 12 16.5 7.5 12z" class="i-k"/>',
   m_spirit: '<path d="M12 3.5c.5 4 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.2 1-3.7 2.3-4.9.3 1.4.9 2.2 1.7 2.6C10.2 8.7 10.5 6 12 3.5z" class="i-k"/>'
 };
+const glyph = name => `<svg class="g" viewBox="0 0 24 24" aria-hidden="true">${GLYPHS[name]}</svg>`;

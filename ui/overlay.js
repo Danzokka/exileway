@@ -1,41 +1,67 @@
-const ROWS = [['TotalEHP', 'Vida efetiva'], ['Life', 'Vida'], ['EnergyShield', 'Escudo'], ['FireResist', 'Fogo'], ['ColdResist', 'Frio'], ['LightningResist', 'Raio'], ['ChaosResist', 'Caos']];
-const SHOWN_MS = 12000, AFTER_HOVER_MS = 2000, ROLL_MS = 420, FULL_BAR = .1;
+const RATED_ROWS = [['TotalEHP', 'Vida efetiva', 'k_ehp', '#a6abb5'], ['Life', 'Vida', 'k_life', '#f0705f'], ['EnergyShield', 'Escudo', 'k_es', '#7fdcf0'], ['FireResist', 'Fogo', 'm_fire', '#f0835a'], ['ColdResist', 'Frio', 'm_cold', '#74a9f7'], ['LightningResist', 'Raio', 'm_light', '#e5c74f'], ['ChaosResist', 'Caos', 'm_chaos', '#d07fd0']];
+const SHOWN_MS = 12000, CRAFT_MS = 45000, AFTER_HOVER_MS = 2000, ROLL_MS = 420, FULL_BAR = .1, IN_DIVINE = 1;
 const { core, event } = window.__TAURI__, card = $('#card');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let timer = 0, shown = '';
+let timer = 0, shown = null;
 const hide = () => core.invoke('hide_overlay');
 const isResist = key => key.endsWith('Resist');
 const tone = v => v > 0 ? 'up' : 'down';
-const icon = src => src ? `<img src="${esc(core.convertFileSrc(src, 'art'))}" alt="">` : '';
-const CLOSE = '<button type="button" class="close" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
-const scene = (name, sub, icons = {}, rarity = '') => `<div class="scene ${esc(rarity.toLowerCase())}">
-  <div class="found">${icon(icons.item)}</div><div class="who"><h1>${esc(name)}</h1><div class="sub">${icon(icons.worn)}<p>${sub}</p></div></div>${CLOSE}</div>`;
+const art = src => src ? `<img src="${esc(core.convertFileSrc(src, 'art'))}" alt="">` : '';
+const CLOSE = `<button type="button" class="x" aria-label="Fechar">${glyph('x')}</button>`;
+const head = (picture, name, sub, rarity = '') => `<header class="top"><div class="pic">${picture}</div><div><h1 class="${esc(rarity)}">${esc(name)}</h1><p>${sub}</p></div>${CLOSE}</header>`;
 
 /* the longest bar is 10% of what the character has, or the biggest change when it is more than that */
 function bars({ delta, now }) {
-  const rows = ROWS.filter(([k]) => Math.abs(delta[k]) >= .5).map(([k, label]) => ({ k, label, by: delta[k], part: Math.abs(delta[k]) / Math.max(isResist(k) ? 75 : now[k], 1) }));
+  const rows = RATED_ROWS.filter(([k]) => Math.abs(delta[k]) >= .5).map(([k, ...rest]) => ({ k, rest, by: delta[k], part: Math.abs(delta[k]) / Math.max(isResist(k) ? 75 : now[k], 1) }));
   const full = Math.max(FULL_BAR, ...rows.map(r => r.part));
-  return rows.map(({ k, label, by, part }) => `<li><span>${label}</span><span class="beam"><i class="${tone(by)}" style="width:${part / full * 50}%"></i></span>
-    <b class="${tone(by)}">${isResist(k) ? `${fmt(now[k] + by)}%` : sgn(by)}</b></li>`).join('');
+  return rows.map(({ k, rest: [label, icon, color], by, part }) => `<li style="--k:${color}">${glyph(icon)}<span>${label}</span><span class="beam"><i class="${tone(by)}" style="width:${part / full * 48}%"></i></span><b class="${tone(by)}">${isResist(k) ? `${fmt(now[k] + by)}%` : sgn(by)}</b></li>`).join('');
 }
-
-function verdict(item) {
-  const dps = item.delta.CombinedDPS, share = item.dps ? dps / item.dps * 100 : 0;
-  if (Math.abs(share) < .05) return '<p class="verdict"><b class="still">Mesmo DPS</b></p>';
-  return `<p class="verdict"><b class="${tone(dps)}" id="share" data-to="${share}">${sgn(share, 1)}%</b><span>de DPS<br>${fmt(item.dps + dps)}</span></p>`;
-}
-
 function rated({ item, icons }) {
   if (item.error) return failed(item);
   const short = Object.entries(ATTRIBUTE_NAMES).filter(([k]) => item.missing[k] > 0).map(([k, l]) => `${fmt(item.missing[k])} de ${l}`);
-  const sub = item.worn ? `no lugar de<br>${esc(item.worn.title)}` : `${esc(slotName(item.slot))}, hoje vazio`, rows = bars(item);
-  return `${scene(item.title, sub, icons, item.rarity)}<div class="pad">${verdict(item)}
-    ${rows ? `<ul class="bars">${rows}</ul>` : '<p class="rest">Vida, escudo e resistências não mudam.</p>'}
-    ${short.length ? `<p class="lack">Falta ${LIST.format(short)} para equipar.</p>` : ''}</div>`;
+  const dps = item.delta.CombinedDPS, share = item.dps ? dps / item.dps * 100 : 0, rows = bars(item);
+  return `${head(art(icons.item), item.title, item.worn ? `no lugar de ${esc(item.worn.title)}` : `${esc(slotName(item.slot))}, hoje vazio`, item.rarity)}
+    <div class="sum">${Math.abs(share) < .05 ? '<b>Mesmo DPS</b>' : `<b class="${tone(dps)}" id="share" data-to="${share}">${sgn(share, 1)}%</b><span>de DPS</span>`}<span class="r">${fmt(item.dps + dps)}</span></div>
+    ${rows ? `<ul class="bars">${rows}</ul>` : '<p class="still">Vida, escudo e resistências não mudam.</p>'}${short.length ? `<p class="note">Falta ${LIST.format(short)} para equipar.</p>` : ''}`;
 }
-const failed = ({ error }) => `<div class="pad failed"><p>${esc(errorText(error))}</p>${CLOSE}</div>`;
-const busy = () => scene('Medindo', 'no seu personagem');
-const VIEWS = { busy, failed, rated };
+
+/* craft */
+const VERDICTS = { craft: 'Vale craftar', wear: 'Já pode usar', gamble: 'Só com sorte', skip: 'Não compensa para você' };
+const SIDES = { Prefix: 'prefixo', Suffix: 'sufixo' };
+const gains = ({ dps, ehp }) => [[dps, 'DPS'], [ehp, 'vida ef.']].filter(([v]) => Math.abs(v) >= .05).map(([v, l]) => `<span class="${tone(v)}">${sgn(v, 1)}%</span> ${l}`).join(', ');
+const HOW = {
+  rune: () => 'Entra no soquete livre.', transmute: () => 'Deixa o item mágico, com 1 mod.', augment: s => `Põe o segundo mod${s.side ? `, um ${SIDES[s.side]}` : ''}.`,
+  regal: () => 'Deixa o item raro e soma 1 mod.', essence: () => 'Deixa o item raro com este mod garantido.',
+  exalt: s => s.side ? `Soma ${s.times > 1 ? `até ${s.times} ${SIDES[s.side]}s` : `1 ${SIDES[s.side]}`}${s.omen ? `, com ${s.omen} ativo` : ''}.` : 'Preenche as vagas que sobrarem.',
+  swap: s => `Troca um ${SIDES[s.side]} por este mod, com ${s.omen} ativo.`, chaos: s => `Troca um ${SIDES[s.side] || 'mod'} ao acaso${s.omen ? `, com ${s.omen} ativo` : ''}. Pode levar um mod bom.`
+};
+function priceText(divine, { exalted } = {}) {
+  if (divine == null) return '';
+  const [value, unit] = divine >= IN_DIVINE ? [divine, 'div'] : [divine * exalted, 'ex'];
+  return `${fmt(value, value < 10 ? 1 : 0)} ${unit}`;
+}
+const aim = a => { const line = a.line.split('\n').join(', '); return `<li style="--k:${MOD_COLORS[modKind(line)] || '#a6abb5'}">${glyph(`m_${modKind(line)}`)}<span class="t2 Mexplicit">${esc(line)}</span>${a.tier ? `<span class="t">T${a.tier}</span>` : '<span></span>'}<b>${gains(a.gain)}</b></li>`; };
+const coin = (src, n) => art(src) || `<span class="n">${n}</span>`;
+const room = (item, side, label) => `<span>${label}<i>${Array.from({ length: item.rarity === 'MAGIC' ? 1 : item.limit }, (_, i) => `<u class="${i < item.count[side] ? '' : 'free'}"></u>`).join('')}</i></span>`;
+const minutes = at => Math.max(0, Math.round((Date.now() / 1000 - at) / 60));
+function crafted({ item, icons }) {
+  const now = gains(item.now), why = item.corrupted ? 'O item não aceita mais moeda.' : !item.route.length ? 'Nenhum mod que ainda cabe muda o seu personagem.' : '';
+  const age = item.prices && minutes(item.prices.at);
+  return `${head(art(icons[item.base]), item.title, `${item.base !== item.title ? `${esc(item.base)}, ` : ''}nível ${esc(item.level ?? '?')}`, item.rarity)}
+    <div class="say"><b>${VERDICTS[item.verdict]}</b><p>${now ? `Como está: ${now}` : 'Como está, não muda nada'}${item.worn ? ` contra ${esc(item.worn.title)}` : ''}. ${why}</p></div>
+    ${item.count && item.rarity !== 'NORMAL' ? `<div class="room">${room(item, 'Prefix', 'Prefixos')}${room(item, 'Suffix', 'Sufixos')}</div>` : ''}
+    ${item.route.length ? `<ol class="steps">${item.route.map((s, i) => `<li><span class="coin" data-coin="${esc(s.currency)}" data-n="${i + 1}">${coin(icons[s.currency], i + 1)}</span><div><h2>${esc(s.currency)}</h2><p class="how">${esc(HOW[s.action](s))}</p></div><span class="price">${priceText(s.price, item.prices)}</span>${s.aims.length ? `<ul class="aims">${s.aims.map(aim).join('')}</ul>` : ''}</li>`).join('')}</ol>` : ''}
+    <footer class="foot"><span>${item.route.length ? `Chance de cada mod: o jogo não publica.${item.prices ? ` Preço de ${age < 60 ? `${age} min` : `${Math.round(age / 60)} h`} atrás, poe.ninja.` : ' Sem preço agora.'}` : ''}</span><button type="button" class="btn" id="buy">${glyph('ext')}Comprar pronto</button></footer>`;
+}
+async function buy(slot) {
+  const b = $('#buy'); b.disabled = true; clearTimeout(timer);
+  try { const { link } = await core.invoke('tool', { name: 'find_upgrades', args: { slot } }); await core.invoke('open_link', { url: link }); hide(); }
+  catch (e) { b.replaceWith(errorText(e)); }
+}
+
+const failed = ({ error }) => `<div class="say"><p>${esc(errorText(error))}</p>${CLOSE}</div>`;
+const busy = () => head('', 'Medindo no seu personagem', '').replace('<div class="pic"></div>', '<i class="spin"></i>');
+const VIEWS = { busy, failed, rated, crafted };
 
 function roll(el) {
   if (!el || calm.matches) return;
@@ -48,21 +74,25 @@ function roll(el) {
   };
   requestAnimationFrame(frame);
 }
+const fit = () => core.invoke('fit_overlay', { height: Math.ceil(card.getBoundingClientRect().height + parseFloat(getComputedStyle(card).marginTop) * 2) });
 
 event.listen('measurement', ({ payload }) => {
-  shown = payload.item?.title ?? '';
+  shown = payload.item ?? null;
   card.className = `card ${payload.status}`;
   card.innerHTML = VIEWS[payload.status](payload);
-  $('.close', card).onclick = hide;
+  $('.x', card).onclick = hide;
+  $('#buy')?.addEventListener('click', () => buy(payload.item.slot));
   roll($('#share', card));
   clearTimeout(timer);
-  if (payload.status !== 'busy') timer = setTimeout(hide, SHOWN_MS);
-  const margin = parseFloat(getComputedStyle(card).marginTop) * 2;
-  core.invoke('fit_overlay', { height: Math.ceil(card.getBoundingClientRect().height + margin) });
+  if (payload.status !== 'busy') timer = setTimeout(hide, payload.status === 'crafted' ? CRAFT_MS : SHOWN_MS);
+  fit();
 });
-event.listen('icons', ({ payload }) => {
-  if (payload.title !== shown) return;
-  $('.found', card)?.insertAdjacentHTML('afterbegin', icon(payload.icons.item));
+event.listen('icons', ({ payload: { title, icons } }) => {
+  if (!shown || title !== shown.title) return;
+  const picture = $('.pic', card), src = shown.route ? icons[shown.base] : icons.item;
+  if (picture && !picture.firstChild) picture.innerHTML = art(src);
+  $$('[data-coin]', card).forEach(c => { c.innerHTML = coin(icons[c.dataset.coin], c.dataset.n); });
+  fit();
 });
 card.onmouseenter = () => clearTimeout(timer);
 card.onmouseleave = () => { timer = setTimeout(hide, AFTER_HOVER_MS); };

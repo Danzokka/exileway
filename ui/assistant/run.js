@@ -1,0 +1,71 @@
+/* one answer at a time: events of the agent become the parts of a message */
+const CHAT = { agents: null, run: null, queue: [], limit: null, listening: false, unread: false };
+/* cards come from the answers of the tools, not from what the model writes */
+const CARD_OF = {
+  suggest_change: (input, r) => ({ type: 'change', title: input.title, input, changes: r.changes, attributes: r.attributes, required: r.required }),
+  find_upgrades: (input, r) => ({ type: 'search', slot: input.slot, mods: r.best_mods.slice(0, 5), link: r.link }),
+  trade_link: (_, r) => ({ type: 'link', link: r.link }),
+  rate_items: (input, r) => ({ type: 'rated', dps: r.dps, items: r.items.filter(i => !i.error).slice(0, 4).map(i => ({ title: i.title, base: i.base, slot: i.slot, rarity: i.rarity, dps: i.delta.CombinedDPS, ehp: i.delta.TotalEHP, text: input.items[i.index] })) })
+};
+const running = talk => CHAT.run && (!talk || CHAT.run.talk === talk);
+
+function onAnswer({ payload: { kind, value } }) {
+  const run = CHAT.run; if (!run) return;
+  const { parts } = run.msg, last = parts.at(-1);
+  if (kind === 'session') run.talk.session = value;
+  else if (kind === 'limit') { CHAT.limit = { agent: run.talk.agent, at: value.resets_at }; run.msg.limited = true; }
+  else if (kind === 'delta') { if (last?.kind === 'text' && last.open) last.text += value; else parts.push({ kind: 'text', text: value, open: true }); }
+  else if (kind === 'text') { if (last?.kind === 'text' && last.open) { last.text = value; delete last.open; } else parts.push({ kind: 'text', text: value }); }
+  else if (kind === 'tool') {
+    if (last?.kind === 'text') delete last.open;
+    const step = { id: value.id, name: value.name, input: value.input, state: 'on' };
+    if (last?.kind === 'work') last.steps.push(step); else parts.push({ kind: 'work', steps: [step] });
+  }
+  else if (kind === 'tool_end') endStep(parts, value);
+  else if (kind === 'failed') run.msg.error = errorText(value);
+  paintRun();
+}
+function endStep(parts, { id, failed, result }) {
+  const work = parts.find(p => p.steps?.some(s => s.id === id)), step = work?.steps.find(s => s.id === id); if (!step) return;
+  step.state = failed ? 'no' : 'ok';
+  if (step.name === 'simulate' && !failed && result) step.gain = result?.changes?.CombinedDPS?.percent ?? 0;
+  if (failed || !result || !CARD_OF[step.name]) return;
+  try { parts.push({ kind: 'card', ...CARD_OF[step.name](step.input, result) }); } catch { return; }
+  if (step.name === 'suggest_change') { work.steps = work.steps.filter(s => s !== step); if (!work.steps.length) parts.splice(parts.indexOf(work), 1); }
+}
+/* what the history keeps of a finished step */
+const settle = msg => msg.parts.forEach(p => { delete p.open; p.steps?.forEach(s => { if (s.state === 'on') s.state = 'cut'; const [doing, done] = stepText(s); Object.assign(s, { doing, done }); delete s.input; }); });
+
+/* `ask` is what the person wrote, what they attached and the conversation it belongs to */
+const putAsk = ask => { if (CHAT.run) { CHAT.queue.push(ask); paintQueue(); } else sendAsk(ask); };
+const draftOf = (text, chips, screen) => ({ text, chips, prompt: promptOf(text, chips, screen), talk: TALK.current, agent: agent().agent });
+async function sendAsk(ask) {
+  if (!CHAT.listening) { CHAT.listening = true; await listen('assistant-event', onAnswer); }
+  const { talk } = ask, msg = { role: 'agent', parts: [] }, started = Date.now();
+  talk.agent = ask.agent; talk.title ||= ask.text.slice(0, TITLE_LENGTH);
+  talk.msgs.push({ role: 'user', text: ask.text, chips: ask.chips.map(({ kind, label }) => ({ kind, label })), prompt: ask.prompt }, msg);
+  CHAT.run = { talk, msg, started }; CHAT.limit = null; keepTalk(talk, TALK.current === talk); if (TALK.current === talk) drawTalk(true); paintQueue(); paintBusy();
+  let failure = null;
+  try { await api.ask(talk.agent, ask.prompt, state.effort, talk.session); } catch (e) { failure = errorText(e); }
+  const { stopped, next } = CHAT.run;
+  settle(msg); msg.ms = Date.now() - started;
+  if (stopped) { msg.stopped = true; delete msg.error; } else if (failure) msg.error ||= failure;
+  CHAT.run = null; keepTalk(talk, TALK.current === talk);
+  if (TALK.current === talk) paintRun(msg);
+  paintBusy();
+  // after a stop or an error, only the queue of the other conversations goes on
+  const queued = next || CHAT.queue.find(a => a.talk !== talk || !stopped && !msg.error);
+  if (!queued || queued.talk !== talk) finished(msg, talk);
+  if (queued) { CHAT.queue = CHAT.queue.filter(a => a !== queued); return sendAsk(queued); }
+}
+function stopAsk() { if (CHAT.run && !CHAT.run.stopped) { CHAT.run.stopped = true; api.stop(); paintBusy(); } }
+/* sends a queued question in place of the answer in progress */
+function sendNow(ask) { CHAT.queue = CHAT.queue.filter(a => a !== ask); paintQueue(); if (CHAT.run) { CHAT.run.next = ask; stopAsk(); } else sendAsk(ask); }
+
+function finished(msg, talk) {
+  const here = chatOpen() && TALK.current === talk;
+  if (here && document.hasFocus()) return;
+  CHAT.unread = true; paintBusy();
+  if (!here) say({ icon: glyph(msg.error ? 'x' : 'spark'), text: msg.error ? 'O assistente parou com um erro' : 'O assistente respondeu', value: 'Ler', run: async () => { await openChat(); showTalk(talk); } });
+  if (!document.hasFocus()) window.__TAURI__?.window?.getCurrentWindow().requestUserAttention?.(2)?.catch?.(() => {});
+}

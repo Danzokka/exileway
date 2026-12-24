@@ -7,13 +7,23 @@ function openItem(item) {
   openSide(slotName(item.slot), itemSheet({ name: item.title, base: item.base, rarity, detail: item.detail, quality: item.detail.quality, ilvl: item.detail.level }, {
     extra: `<div class="vals"><span style="--k:var(--ac)">${glyph('k_dps')}DPS <b>${by('CombinedDPS')}</b></span><span style="--k:var(--plain)">${glyph('k_ehp')}Vida efetiva <b>${by('TotalEHP')}</b></span></div>${short.length ? `<div class="vals wa">Falta ${LIST.format(short)} para equipar.</div>` : ''}`,
     actions: `${button('Testar no E se', { icon: 'refresh', data: 'data-try' })}${button('Tirar da lista', { icon: 'trash', kind: 'gh', data: 'data-drop' })}` }));
-  $('#side [data-try]').onclick = () => { state.lab = { ...freshLab(), slot: item.slot, item: state.items[item.index].text }; save(); go('lab'); };
-  $('#side [data-drop]').onclick = async () => { await dropItem(item.index); go(ROUTE.id); };
+  $('#side [data-try]').onclick = () => { state.lab = { ...freshLab(), slot: item.slot, item: state.items[item.index].text }; forgetLab(); save(); paintCards(); go('lab'); };
+  $('#side [data-drop]').onclick = () => dropItem(item.index);
 }
 function openPaste() {
-  openSide('Medir um item', `<section class="sec" style="border:0"><div class="field">${area('paste', { placeholder: 'Cole o texto do item copiado no jogo ou no trade', label: 'Texto do item' })}</div><div class="acts">${button('Medir', { kind: 'pri', data: 'id="paste-go"' })}</div>${CHOICES?.captureKey ? `<p class="m" style="margin-top:12px">No jogo, deixe o mouse no item e aperte ${esc(keyLabel(CHOICES.captureKey))}.</p>` : ''}</section>`);
-  onArea('paste'); $('#paste').focus();
-  $('#paste-go').onclick = async e => { const b = e.currentTarget; b.disabled = true; const item = await addItems($('#paste').value); b.disabled = false; if (RATED.error) return complain(RATED.error); if (item?.slot) state.compareSlot = item.slot; save(); announce(item); if (item) go('compare'); };
+  openSide('Medir um item', `<section class="sec" style="border:0"><div class="field">${area('paste', { placeholder: 'Cole o texto do item copiado no jogo ou no trade', label: 'Texto do item' })}<span class="no" id="paste-note" role="alert"></span></div><div class="acts">${button('Medir', { kind: 'pri', data: 'id="paste-go" disabled' })}</div>${CHOICES?.captureKey ? `<p class="m" style="margin-top:12px">No jogo, deixe o mouse no item e aperte ${esc(keyLabel(CHOICES.captureKey))}.</p>` : ''}</section>`);
+  const field = $('#paste'), b = $('#paste-go'), note = text => { field.setAttribute('aria-invalid', !!text); $('#paste-note').textContent = text; };
+  onArea('paste', text => { note(''); b.disabled = !text.trim(); }); field.focus();
+  b.onclick = async () => {
+    b.disabled = true; b.innerHTML = `${busyMark}<span>Medindo</span>`;
+    const item = await addItems(field.value), failure = RATED.error || (!item || item.error ? errorText(item?.error || { code: 'not_an_item' }) : '');
+    b.disabled = false; b.innerHTML = '<span>Medir</span>';
+    if (failure) { if (!field.isConnected) return complain(failure); note(failure); return field.focus(); }
+    if (item.slot) state.compareSlot = item.slot;
+    save(); announce(item);
+    if (field.isConnected) closeSide();
+    if (ROUTE.id === 'compare') go('compare');
+  };
 }
 const comparedSlots = () => [...new Set(RATED.items.filter(i => !i.error).map(i => i.slot))];
 
@@ -32,17 +42,17 @@ PAGES.compare = {
     const mods = item => { const d = item ? detailOf(item) : null; return d ? [...d.runes.map(runeRow), ...d.implicits.map(line => modRow({ line }, 'implicit')), ...d.mods.map(m => modRow(m))].join('') || '<p class="d">Sem mods.</p>' : '<p class="d">Nada equipado.</p>'; };
     return `<section class="pan"><div class="cmp" style="--n:${cols.length}"><span class="hd0"></span><div class="cmh hd0">${itemPic(worn?.name, worn?.base)}<b class="t2 ${esc(worn?.rarity || '')}">${esc(worn?.name || 'Vazio')}</b><span></span><span class="m">no personagem</span></div>${items.map(i => `<div class="cmh hd0">${itemPic(i.title, i.base)}<b class="t2 ${RARITIES[i.rarity] || ''}">${esc(i.title)}</b>${button('', { icon: 'x', kind: 'gh', name: `Tirar ${esc(i.title)}`, data: `data-drop="${i.index}"` })}<span class="t2 ${missingText(i).length ? 'wa' : 'm'}">${missingText(i).length ? `falta ${LIST.format(missingText(i))}` : 'dá para equipar'}</span></div>`).join('')}
       ${COMPARED.map(([l, k]) => `<span class="m">${l}</span>${cols.map(c => cell(c, k)).join('')}`).join('')}
-      <span class="m">Preço em ex</span><span class="cv d">é a sua</span>${items.map(i => `<span class="cv"><input class="inp" inputmode="decimal" placeholder="anote" aria-label="Preço de ${esc(i.title)}" data-price="${i.index}" value="${esc(i.price)}"></span>`).join('')}
-      <span class="m">DPS por ex</span><span class="cv"></span>${items.map(i => `<span class="cv" data-worth="${i.index}">${worthText(i)}</span>`).join('')}</div></section>
-      ${note ? `<p class="wa">${esc(note)}</p>` : ''}<div class="row fill" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">${panel(esc(worn?.name || 'Hoje'), mods(worn))}${items.map(i => panel(esc(i.title), mods(i))).join('')}</div>`;
+      <span class="m">Preço em ex</span><span class="cv d">é a sua</span>${items.map(i => `<span class="cv"><input class="inp" inputmode="decimal" placeholder="anote" aria-invalid="${Number.isNaN(readNumber(i.price))}" aria-label="Preço de ${esc(i.title)}" data-price="${i.index}" value="${esc(i.price)}"></span>`).join('')}
+      <span class="m">DPS por ex</span><span class="cv"></span>${items.map(i => `<span class="cv" data-worth="${i.index}">${worthText(i)}</span>`).join('')}
+      <span class="m">Mods</span>${cols.map((c, i) => `<div class="cmods">${mods(i ? c : worn)}</div>`).join('')}</div></section>${note ? `<p class="wa">${esc(note)}</p>` : ''}`;
   },
   run(part) {
     const slots = comparedSlots();
     $('#compare-add').onclick = openPaste; $('#compare-first')?.addEventListener('click', openPaste);
-    $('#compare-clear')?.addEventListener('click', () => { state.items = []; RATED.items = []; save(); go('compare'); });
+    $('#compare-clear')?.addEventListener('click', () => dropItems(() => true, 'Lista limpa'));
     if (slots.length) onSelect('compare-slot', slots.map(s => [s, slotName(s)]), k => { state.compareSlot = k; save(); go('compare'); });
-    $$('[data-drop]').forEach(b => { b.onclick = async () => { await dropItem(+b.dataset.drop); go('compare'); }; });
-    $$('[data-price]').forEach(box => { box.oninput = () => { const index = +box.dataset.price, item = RATED.items.find(i => i.index === index); item.price = state.items[index].price = box.value; save(); $(`[data-worth="${index}"]`).innerHTML = worthText(item); }; });
+    $$('[data-drop]').forEach(b => { b.onclick = () => dropItem(+b.dataset.drop); });
+    $$('[data-price]').forEach(box => { box.oninput = () => { const index = +box.dataset.price, item = RATED.items.find(i => i.index === index); item.price = state.items[index].price = box.value; markNumber(box); save(); $(`[data-worth="${index}"]`).innerHTML = worthText(item); }; });
     if (part === 'paste') openPaste();
   }
 };

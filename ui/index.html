@@ -15,10 +15,9 @@
   <div class="bar" data-tauri-drag-region>
     <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M32 3C46 11 55 23 55 37V60H9V37C9 23 18 11 32 3zM30 27C29.95 28.83 31.54 30.67 32.99 32.5C34.45 34.33 35.12 36.17 33.79 38C32.46 39.83 29.38 41.67 26.85 43.5C24.31 45.33 22.62 47.17 22.17 49C21.73 50.83 22.29 52.67 22.62 54.5C22.95 56.33 23.02 58.17 22.5 60L41.5 60C40.98 58.17 39.89 56.33 38.57 54.5C37.24 52.67 35.71 50.83 35.21 49C34.71 47.17 35.5 45.33 37.15 43.5C38.81 41.67 41.05 39.83 41.59 38C42.13 36.17 40.71 34.33 38.59 32.5C36.47 30.67 34.05 28.83 34 27z"/><path fill="var(--ac)" d="M32 12.3L36.6 18.5L32 24.7L27.4 18.5z"/></svg><span>ExileWay</span></div>
     <div class="isl"><button id="isl" type="button" aria-label="Avisos" aria-expanded="false" aria-live="polite"></button><div id="log" class="shut"></div></div>
-    <div class="win" id="win" hidden>
-      <button type="button" data-w="minimize" aria-label="Minimizar"><svg width="12" height="12" stroke="currentColor"><path d="M1 6h10"/></svg></button>
-      <button type="button" data-w="toggleMaximize" aria-label="Maximizar"><svg width="12" height="12" stroke="currentColor" fill="none"><rect x="1.5" y="1.5" width="9" height="9" rx="1"/></svg></button>
-      <button type="button" data-w="close" class="close" aria-label="Fechar"><svg width="12" height="12" stroke="currentColor"><path d="m1.5 1.5 9 9m0-9-9 9"/></svg></button>
+    <div class="tools">
+      <button type="button" id="chat-open" data-chat aria-label="Assistente" aria-pressed="false" aria-controls="chat" data-tip="Assistente|Ctrl J"></button>
+      <div class="win" id="win" hidden></div>
     </div>
   </div>
   <nav id="nav" aria-label="Telas"></nav>
@@ -27,9 +26,9 @@
     <div class="body">
       <div class="page" id="page" tabindex="-1"></div>
       <aside class="side shut" id="side" aria-label="Detalhes"></aside>
-      <aside class="chat shut" id="chat" aria-label="Assistente"></aside>
     </div>
   </main>
+  <aside class="chatbox"><div id="chat-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largura do assistente" aria-valuemin="360" aria-valuemax="640" aria-valuenow="420"></div><section class="chat shut" id="chat" aria-label="Assistente"></section></aside>
 </div>
 <div id="cmd" hidden role="dialog" aria-label="Ir para"><div><input id="q" placeholder="Ir para uma tela ou ação" aria-label="Buscar" autocomplete="off"><ul id="res"></ul></div></div>
 <div id="tip" role="tooltip" hidden></div>
@@ -51,7 +50,12 @@
 <script src="pages/upgrades.js"></script>
 <script src="pages/compare.js"></script>
 <script src="pages/settings.js"></script>
-<script src="assistant.js"></script>
+<script src="assistant/markdown.js"></script>
+<script src="assistant/threads.js"></script>
+<script src="assistant/run.js"></script>
+<script src="assistant/cards.js"></script>
+<script src="assistant/composer.js"></script>
+<script src="assistant/panel.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

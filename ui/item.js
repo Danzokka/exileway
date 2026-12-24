@@ -4,6 +4,9 @@ const MOD_COLORS = { phys: '#c9ccd2', fire: '#f0835a', cold: '#74a9f7', light: '
 const modKind = line => { const low = line.toLowerCase(); return MOD_KINDS.find(([, word]) => low.includes(word))?.[0] || 'dot'; };
 const modGlyph = line => { const kind = modKind(line); return glyph('m_' + kind).replace('<svg', `<svg style="--k:${MOD_COLORS[kind] || '#b9bfc9'}"`); };
 
+/* the text of the trade site has # for the value and no sign */
+const modLine = ({ text, typical_value }) => text.replace(/#/g, fmt(typical_value)).replace(/^(?=\d[\d.,]*%? to )/, '+');
+
 const sameBase = base => Object.values(D.gear).find(i => i.base === base && i.rarity !== 'Unique')?.name;
 const artOf = (kind, name) => D.art?.[kind]?.[name];
 const picture = src => src ? `<img src="${esc(api.art(src))}" alt="">` : '';

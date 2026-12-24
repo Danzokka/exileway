@@ -119,3 +119,38 @@ fn damage_is_found_outside_the_first_part_of_the_skill() {
     assert_ne!(projectile["after"], over_time["after"]);
     fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+#[ignore = "needs vendor/"]
+fn craft_route_counts_the_room_of_the_item() {
+    let root = root("craft");
+    let mut tools = Tools::new(root.clone());
+    let mut route = |text: &str| tools.call("craft_route", &json!({ "text": text }));
+    let plain = "Rarity: RARE\nTest\nWrapped Sandals\nItem Level: 80\nImplicits: 0\n+80 to maximum Life\n+34% to Fire Resistance";
+    let rare = route(plain).unwrap();
+    assert_eq!((&rare["count"], &rare["slot"]), (&json!({ "Prefix": 1, "Suffix": 1 }), &json!("Boots")));
+    let actions = |advice: &Value| advice["route"].as_array().unwrap().iter().map(|s| s["action"].clone()).collect::<Vec<_>>();
+    assert!(actions(&rare).contains(&json!("exalt")));
+
+    let detailed = "Item Class: Boots\nRarity: Magic\nHale Wrapped Sandals\n--------\nItem Level: 80\n--------\n{ Prefix Modifier \"Hale\" (Tier: 9) — Life }\n+15(10-19) to maximum Life";
+    let magic = route(detailed).unwrap();
+    assert_eq!((&magic["exact"], &magic["count"]), (&json!(true), &json!({ "Prefix": 1, "Suffix": 0 })));
+    assert_eq!(actions(&magic)[0], "augment");
+
+    let unique = route("Rarity: UNIQUE\nCoward's Legacy\nMail Belt\nImplicits: 0\n+1 to maximum Life").unwrap_err();
+    assert_eq!(unique.code(), "craft_unique");
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+#[ignore = "needs vendor/"]
+fn items_are_rated_against_the_real_character_after_a_scenario() {
+    let root = root("stale");
+    let mut tools = Tools::new(root.clone());
+    let item = "Rarity: RARE\nTest\nWrapped Sandals\nItem Level: 80\nImplicits: 0\n+80 to maximum Life";
+    let rate = json!({ "items": [item] });
+    let before = tools.call("rate_items", &rate).unwrap();
+    tools.call("simulate", &json!({ "mods": ["+500 to maximum Life", "50% increased Attack Speed"] })).unwrap();
+    assert_eq!(tools.call("rate_items", &rate).unwrap(), before);
+    fs::remove_dir_all(&root).unwrap();
+}

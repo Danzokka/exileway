@@ -1,6 +1,7 @@
 use crate::capture;
 use crate::error::{CommandError, Result};
 use crate::state::Lab;
+use exileway_assistant::Effort;
 use exileway_core::{planner, Settings};
 use serde_json::{json, Value};
 use std::fs;
@@ -65,6 +66,8 @@ pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
         Ok(json!({
             "captureKey": settings.capture_key(),
             "captureWorking": capture::is_working(&app, settings.capture_key()),
+            "craftKey": settings.craft_key(),
+            "craftWorking": capture::is_working(&app, settings.craft_key()),
             "settings": settings,
             "active": lab.root().active_build().ok().as_deref().and_then(build_name),
             "builds": lab.root().builds(),
@@ -78,14 +81,26 @@ pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
 #[tauri::command]
 pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) -> Result<()> {
     let lab = lab.inner().clone();
-    capture::replace_shortcut(&app, Settings::load(lab.root()).capture_key(), settings.capture_key())?;
+    let old = Settings::load(lab.root());
+    if !settings.craft_key().is_empty() && settings.craft_key() == settings.capture_key() {
+        return Err(CommandError::new("shortcut_in_use", "each action needs its own shortcut").with(json!({ "key": settings.craft_key() })));
+    }
+    capture::replace_shortcut(&app, old.capture_key(), settings.capture_key())?;
+    capture::replace_shortcut(&app, old.craft_key(), settings.craft_key())?;
     blocking(move || Ok(settings.save(lab.root())?)).await
 }
 
 #[tauri::command]
-pub(crate) async fn ask(app: AppHandle, lab: Shared<'_>, agent: String, text: String, session: Option<String>) -> Result<()> {
+pub(crate) async fn ask(
+    app: AppHandle,
+    lab: Shared<'_>,
+    agent: String,
+    text: String,
+    effort: Effort,
+    session: Option<String>,
+) -> Result<()> {
     let lab = lab.inner().clone();
-    blocking(move || lab.ask(&app, &agent, &text, session.as_deref())).await
+    blocking(move || lab.ask(&app, &agent, &text, effort, session.as_deref())).await
 }
 
 #[tauri::command]

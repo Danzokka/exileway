@@ -2,6 +2,7 @@ use crate::command::{arguments, prompt};
 use crate::event::parse;
 use crate::{Agent, Error, Event, Result, SessionId};
 use exileway_pob::quiet_command;
+use serde::Deserialize;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Child, Stdio};
@@ -15,12 +16,38 @@ pub struct Question<'a> {
     pub agent: Agent,
     /// What the player wrote.
     pub text: &'a str,
+    /// How long the agent thinks.
+    pub effort: Effort,
     /// Conversation to continue.
     pub session: Option<SessionId>,
     /// The `exway` executable, which serves the tools over MCP.
     pub server: &'a Path,
     /// Folder of ExileWay.
     pub root: &'a Path,
+}
+
+/// How long the agent thinks before it answers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Effort {
+    /// Quick answers.
+    Low,
+    /// What the agent does on its own.
+    #[default]
+    Standard,
+    /// Hard questions, such as planning a whole build.
+    High,
+}
+
+impl Effort {
+    /// Level that both agents accept; nothing keeps their default.
+    pub(crate) fn level(self) -> Option<&'static str> {
+        match self {
+            Effort::Low => Some("low"),
+            Effort::Standard => None,
+            Effort::High => Some("high"),
+        }
+    }
 }
 
 /// The answer in progress. When the agent ends, its MCP server ends too because its input closes.

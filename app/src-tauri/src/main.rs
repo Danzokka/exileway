@@ -13,7 +13,7 @@ mod overlay;
 mod state;
 mod update;
 
-use exileway_core::{Root, Settings};
+use exileway_core::{prices, Root, Settings};
 use serde_json::json;
 use state::Lab;
 use std::sync::Arc;
@@ -25,8 +25,13 @@ const MAIN_WINDOW: &str = "main";
 fn main() -> anyhow::Result<()> {
     let root = Root::discover()?;
     let ui = root.ui();
-    let capture_key = Settings::load(&root).capture_key().to_string();
+    let settings = Settings::load(&root);
     let lab = Arc::new(Lab::new(root));
+    if !settings.craft_key().is_empty() {
+        let root = lab.root().clone();
+        // Without a build or network, the craft shortcut tries again.
+        thread::spawn(move || prices::warm(&root));
+    }
     let warming = lab.clone();
     // Path of Building takes seconds to load, so it starts before the first question.
     thread::spawn(move || warming.calc(&[json!({ "name": "base" })]));
@@ -42,7 +47,9 @@ fn main() -> anyhow::Result<()> {
         .setup(move |app| {
             overlay::create(app.handle())?;
             // A shortcut in use by another program does not stop the app: the settings screen shows it.
-            let _ = capture::replace_shortcut(app.handle(), "", &capture_key);
+            for key in [settings.capture_key(), settings.craft_key()] {
+                let _ = capture::replace_shortcut(app.handle(), "", key);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

@@ -79,20 +79,6 @@ function actionText(a) {
 }
 const linkName = link => link.slot ? slotName(link.slot).toLowerCase() : link.label;
 
-const TOOLS = {
-  character: () => 'Lendo o personagem',
-  simulate: () => 'Simulando no PoB',
-  find_upgrades: arg => `Medindo os mods de ${arg}`,
-  trade_link: () => 'Montando a busca no trade',
-  rate_items: () => 'Avaliando os itens no PoB',
-  lookup: arg => `Consultando ${arg}`,
-  next_steps: () => 'Lendo os próximos passos',
-  followed_build: () => 'Lendo a build seguida',
-  WebSearch: arg => `Pesquisando ${arg}`,
-  WebFetch: arg => `Abrindo ${arg}`
-};
-const toolText = ({ name, argument }) => TOOLS[name]?.(argument || '') || name;
-
 const ERRORS = {
   engine_start_failed: () => 'O motor do PoB não subiu. Confira se a pasta vendor/ está completa.',
   engine_stopped: () => 'O motor do PoB parou no meio da conta. Tente de novo.',
@@ -133,6 +119,7 @@ const ERRORS = {
   shortcut_invalid: p => `Não entendi o atalho ${keyLabel(p.key)}.`,
   shortcut_needs_modifier: () => 'Use Ctrl, Alt ou Shift junto, para não atrapalhar o jogo.',
   shortcut_in_use: p => `O atalho ${keyLabel(p.key)} já está em uso por outro programa.`,
+  craft_unique: () => 'Item único não recebe mod novo.',
   no_item: () => 'O jogo não copiou nenhum item. Deixe o mouse sobre um item e aperte de novo.',
   not_an_item: () => 'O que está copiado não é um item.',
   clipboard_busy: () => 'Outro programa está usando a área de transferência. Aperte de novo.',

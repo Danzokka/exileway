@@ -1,0 +1,155 @@
+/* composer: text, attached context, menus of @ and /, queue and the send button */
+const DRAFT = { chips: [], screen: true, recall: -1, menu: null };
+const EFFORTS = [['low', 'Rápido', 'Responde logo, para dúvida simples'], ['standard', 'Equilibrado', 'O padrão do agente'], ['high', 'Profundo', 'Pensa mais, para planejar a build']];
+const COMMANDS_CHAT = [
+  ['dano', 'O que mais trava o dano', 'O que mais trava o meu dano hoje? Teste as opções e me sugira a melhor mudança.', 'k_dps'],
+  ['defesa', 'Como morrer menos', 'Do que eu morro mais fácil hoje? Olhe resistências, vida efetiva e recuperação e sugira o que mudar.', 'k_ehp'],
+  ['comprar', 'O que comprar primeiro', 'O que eu compro primeiro para melhorar a minha build? Meça os espaços e monte a busca no trade.', 'search'],
+  ['guia', 'Comparar com a build que sigo', 'Compare o meu personagem com a build que eu sigo e diga o que falta, em ordem de ganho.', 'k_node'],
+  ['spirit', 'Arrumar o Spirit', 'Organize as minhas reservas de Spirit: o que manter ligado, o que desligar e quanto isso muda.', 'k_spirit']
+];
+const screenContext = () => { const part = $('#side:not(.shut) h2')?.textContent; return PAGES[ROUTE.id] && { page: PAGES[ROUTE.id].title, part }; };
+const MENTIONS = () => [
+  ...Object.entries(D.gear).map(([slot, i]) => ({ kind: 'gear', label: i.name, note: slotName(slot), icon: itemPic(i.name, i.base), body: `"${i.name}", equipped in ${slot}` })),
+  ...RATED.items.filter(i => !i.error).map(i => ({ kind: 'item', label: i.title, note: 'copiado', icon: itemPic(i.title, i.base), body: `"${i.title}", an item the player copied and may buy:\n${state.items[i.index]?.text}` })),
+  ...D.groups.map(g => g.gems[0]).filter(Boolean).map(g => ({ kind: 'gem', label: g.name, note: `skill nível ${g.level}`, icon: gemPic(g.name), body: `the skill "${g.name}", level ${g.level}` }))
+].filter((m, i, all) => all.findIndex(o => o.label === m.label) === i);
+
+function promptOf(text, chips, screen) {
+  const lines = [screen && `Open screen: ${screen.page}${screen.part ? `, with "${screen.part}" selected` : ''}`, ...chips.map(c => `Mentioned: ${c.body}`)].filter(Boolean);
+  return lines.length ? `[context]\n${lines.join('\n')}\n[/context]\n\n${text}` : text;
+}
+
+const composerHtml = () => `<form class="cpr" id="cpr"><div class="cbn" id="cpr-note" role="status"></div><div id="cpr-queue"></div>
+  <div class="cbox"><div class="chips" id="cpr-chips"></div><textarea id="ask" rows="1" spellcheck="false" aria-label="Pergunta para o assistente" aria-controls="cpr-menu"></textarea>
+  <div class="cbar">${button('', { icon: 'plus', kind: 'gh', name: 'Citar um item ou skill', data: 'id="cpr-add" data-tip="Citar um item ou skill|Ou digite @"' })}<button type="button" class="btn gh" id="cpr-agent" aria-haspopup="menu"></button><span class="sp"></span><span class="d ctime" id="cpr-time"></span><button type="submit" class="send" id="send"></button></div></div></form>`;
+
+function paintChips() {
+  const box = $('#cpr-chips'); if (!box) return;
+  const screen = DRAFT.screen && screenContext();
+  box.innerHTML = (screen ? `<span class="cp" data-tip="${esc(tip('O assistente sabe que tela está aberta', 'Tire se a pergunta for sobre outra coisa'))}">${navIcon(ROUTE.id)}<span class="t2">${esc(screen.part || screen.page)}</span><button type="button" data-chip="screen" aria-label="Tirar a tela do contexto">${glyph('x')}</button></span>` : '')
+    + DRAFT.chips.map((c, i) => `<span class="cp">${c.icon}<span class="t2">${esc(c.label)}</span><button type="button" data-chip="${i}" aria-label="Tirar ${esc(c.label)}">${glyph('x')}</button></span>`).join('');
+}
+function paintQueue() {
+  const box = $('#cpr-queue'); if (!box) return;
+  box.innerHTML = CHAT.queue.map((a, i) => a.talk !== TALK.current ? '' : `<div class="qrow">${glyph('queue')}<span class="t2">${esc(a.text)}</span>${button('Enviar agora', { kind: 'gh', data: `data-q="now" data-n="${i}"` })}${button('', { icon: 'edit', kind: 'gh', name: 'Editar', data: `data-q="edit" data-n="${i}"` })}${button('', { icon: 'x', kind: 'gh', name: 'Tirar da fila', data: `data-q="drop" data-n="${i}"` })}</div>`).join('');
+}
+const clock = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+let ticking = 0;
+/* everything that depends on an answer being in progress */
+function paintBusy() {
+  const mine = running(TALK.current), open = $('#chat-open'), send = $('#send');
+  open.classList.toggle('busy', !!CHAT.run); open.classList.toggle('new', CHAT.unread);
+  open.setAttribute('aria-label', CHAT.run ? 'Assistente, trabalhando' : CHAT.unread ? 'Assistente, resposta nova' : 'Assistente');
+  if (!send) return;
+  const text = $('#ask').value.trim(), stop = mine && !text;
+  send.className = `send${stop ? ' stop' : ''}`; send.disabled = !stop && !text || !!CHAT.run?.stopped && stop;
+  send.setAttribute('aria-label', stop ? 'Parar' : CHAT.run ? 'Pôr na fila' : 'Enviar'); send.innerHTML = stop ? '<i></i>' : glyph(CHAT.run ? 'queue' : 'up');
+  $('#ask').placeholder = mine ? 'Enter põe na fila, Esc para a resposta' : CHAT.run ? 'Outra conversa está respondendo, Enter põe na fila' : TALK.current.msgs.length ? 'Continue a conversa' : 'Pergunte, ou digite @ e /';
+  clearInterval(ticking);
+  const tick = () => { const box = $('#cpr-time'); if (box) box.textContent = mine && CHAT.run ? CHAT.run.stopped ? 'Parando' : clock(Math.round((Date.now() - CHAT.run.started) / 1000)) : ''; };
+  tick(); if (mine) ticking = setInterval(tick, 1000);
+  $('#talk')?.classList.toggle('live', !!mine); paintNote();
+}
+function paintNote() {
+  const box = $('#cpr-note'), other = CHAT.agents.find(a => a.agent !== CHAT.limit?.agent); if (!box) return;
+  const at = CHAT.limit?.at && new Date(CHAT.limit.at * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  box.innerHTML = CHAT.limit ? `<span>${esc(CHAT.agents.find(a => a.agent === CHAT.limit.agent)?.name || 'O agente')} chegou no limite de uso${at ? `. Volta às ${at}` : ''}.</span>${other ? button(`Usar o ${esc(other.name)}`, { data: `data-use="${other.agent}"` }) : ''}` : '';
+}
+function paintAgent() {
+  const box = $('#cpr-agent'), effort = EFFORTS.find(e => e[0] === state.effort) || EFFORTS[1];
+  if (box) box.innerHTML = `<span>${esc(agent().name)}</span><span class="d">${effort[1]}</span>${glyph('down')}`;
+}
+function pickAgent(id) {
+  if (id === agent().agent) return;
+  state.agent = id; CHAT.limit = null;
+  if (TALK.current.msgs.length) { TALK.current = newTalk(); state.talk = null; }
+  TALK.current.agent = id; save(); drawTalk(true); paintQueue(); paintAgent(); paintBusy();
+}
+function openAgentMenu(owner) {
+  const row = (data, on, name, note) => `<button type="button" role="menuitemradio" aria-checked="${on}" ${data}><span><b>${esc(name)}</b><small>${esc(note)}</small></span>${glyph('check')}</button>`;
+  const box = popover(owner, `<small class="ph">Agente</small>${CHAT.agents.map(a => row(`data-use="${a.agent}"`, a.agent === agent().agent, a.name, `versão ${a.version.replace(/[^\d.].*$/, '') || a.version}`)).join('')}<small class="ph">Esforço</small>${EFFORTS.map(([k, name, note]) => row(`data-effort="${k}"`, k === state.effort, name, note)).join('')}${TALK.current.msgs.length && CHAT.agents.length > 1 ? '<p class="d">Trocar de agente começa outra conversa.</p>' : ''}`, { width: 280 });
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.effort) { state.effort = b.dataset.effort; save(); paintAgent(); } else pickAgent(b.dataset.use); closePopover(true); };
+}
+
+/* menu of @ and /, driven from the field */
+function trigger() {
+  const box = $('#ask'), before = box.value.slice(0, box.selectionStart), mention = before.match(/(?:^|\s)@([^@\n]{0,30})$/), command = box.value.match(/^\/(\S*)$/);
+  if (command) { const q = plainText(command[1]); return { from: 0, rows: COMMANDS_CHAT.filter(([id, label]) => plainText(`${id} ${label}`).includes(q)).map(([id, label, text, icon]) => ({ icon: glyph(icon), label, note: `/${id}`, text })) }; }
+  if (mention && D) { const q = plainText(mention[1]), rows = MENTIONS().filter(m => plainText(`${m.label} ${m.note}`).includes(q)).slice(0, 8); return rows.length ? { from: before.length - mention[1].length - 1, rows } : null; }
+  return null;
+}
+function paintMenu() {
+  const found = trigger(), was = DRAFT.menu; $('#cpr-menu')?.remove();
+  DRAFT.menu = found?.rows.length ? { ...found, at: 0 } : null; if (!DRAFT.menu) return;
+  $('.cbox').insertAdjacentHTML('beforebegin', `<ul class="menu up" id="cpr-menu" role="listbox">${found.rows.map((r, i) => `<li role="option" id="cm-${i}" data-n="${i}">${r.icon}<span class="t2">${esc(r.label)}</span><span class="d">${esc(r.note)}</span></li>`).join('')}</ul>`);
+  moveMenu(was && was.rows.length === found.rows.length ? was.at : 0);
+  $('#cpr-menu').onpointerdown = e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); takeMenu(+li.dataset.n); } };
+  $('#cpr-menu').onpointermove = e => { const li = e.target.closest('li'); if (li && +li.dataset.n !== DRAFT.menu.at) moveMenu(+li.dataset.n); };
+}
+function moveMenu(i) { const m = DRAFT.menu; m.at = (i + m.rows.length) % m.rows.length; $$('#cpr-menu li').forEach((li, n) => { li.classList.toggle('on', n === m.at); li.setAttribute('aria-selected', n === m.at); }); $('#cm-' + m.at).scrollIntoView({ block: 'nearest' }); $('#ask').setAttribute('aria-activedescendant', `cm-${m.at}`); }
+function takeMenu(i) {
+  const box = $('#ask'), { from, rows } = DRAFT.menu, row = rows[i], end = box.selectionStart;
+  if (row.text) fillAsk(row.text);
+  else { addChip(row); const start = box.value.slice(0, from), rest = box.value.slice(end); box.value = `${start}${row.label} ${rest.trimStart()}`; box.selectionStart = box.selectionEnd = from + row.label.length + 1; changedAsk(); }
+}
+function addChip(chip) { if (!DRAFT.chips.some(c => c.label === chip.label)) DRAFT.chips.push(chip); paintChips(); }
+const growAsk = () => { const box = $('#ask'); box.style.height = ''; if (box.value) box.style.height = `${box.scrollHeight}px`; };
+function changedAsk() { growAsk(); paintMenu(); paintBusy(); }
+function fillAsk(text) { const box = $('#ask'); box.value = text; box.focus(); box.selectionStart = box.selectionEnd = text.length; changedAsk(); }
+
+function takeDraft() {
+  const text = $('#ask').value.trim(), chips = DRAFT.chips; if (!text) return null;
+  const ask = draftOf(text, chips, DRAFT.screen && screenContext());
+  DRAFT.chips = []; DRAFT.recall = -1; $('#ask').value = ''; paintChips(); changedAsk();
+  return ask;
+}
+function submitAsk() {
+  const ask = takeDraft();
+  if (ask) putAsk(ask); else if (running(TALK.current)) stopAsk();
+}
+/* arrow up in an empty field brings the previous questions back */
+function recall(by) {
+  const asked = TALK.current.msgs.filter(m => m.role === 'user').map(m => m.text).reverse(), at = DRAFT.recall + by;
+  if (at >= asked.length || at < -1) return;
+  DRAFT.recall = at; fillAsk(asked[at] ?? '');
+}
+/* an item pasted from the game or from the trade becomes a chip */
+function pasteAsk(e) {
+  const text = e.clipboardData.getData('text/plain'), items = splitItems(text).filter(t => /^(Item Class|Rarity):/.test(t)); if (!items.length) return;
+  e.preventDefault();
+  items.forEach(t => { const lines = t.split('\n').map(l => l.trim()), name = lines[lines.findIndex(l => l.startsWith('Rarity:')) + 1] || 'Item colado'; addChip({ kind: 'item', label: name, icon: itemPic(name), body: `"${name}", an item the player pasted:\n${t}` }); });
+  if (!$('#ask').value.trim()) fillAsk(items.length > 1 ? 'Qual desses itens vale mais para mim?' : 'Esse item vale a pena para mim?');
+}
+
+function wireComposer() {
+  const box = $('#ask');
+  paintChips(); paintQueue(); paintAgent(); paintBusy(); growAsk();
+  box.oninput = () => { DRAFT.recall = -1; changedAsk(); }; box.onpaste = pasteAsk; box.onblur = () => { $('#cpr-menu')?.remove(); DRAFT.menu = null; };
+  box.onkeydown = e => {
+    if (e.isComposing) return;
+    const menu = DRAFT.menu, step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (menu && step) { e.preventDefault(); moveMenu(menu.at + step); }
+    else if (menu && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); takeMenu(menu.at); }
+    else if (menu && e.key === 'Escape') { e.stopPropagation(); $('#cpr-menu').remove(); DRAFT.menu = null; }
+    else if (e.key === 'Escape' && running(TALK.current)) { e.stopPropagation(); stopAsk(); }
+    else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (e.ctrlKey && CHAT.run) { const ask = takeDraft(); if (ask) sendNow(ask); } else if (box.value.trim()) submitAsk(); }
+    else if (step && (!box.value || DRAFT.recall >= 0)) { e.preventDefault(); recall(-step); }
+  };
+  $('#cpr').onsubmit = e => { e.preventDefault(); submitAsk(); };
+  $('#cpr').onclick = e => {
+    const b = e.target.closest('button'); if (!b) { if (e.target.closest('.cbox') && e.target !== box) box.focus(); return; }
+    if (b.dataset.chip === 'screen') { DRAFT.screen = false; paintChips(); } else if (b.dataset.chip) { DRAFT.chips.splice(+b.dataset.chip, 1); paintChips(); }
+    else if (b.dataset.use) pickAgent(b.dataset.use);
+    else if (b.id === 'cpr-agent') openAgentMenu(b);
+    else if (b.id === 'cpr-add') { box.focus(); const at = box.selectionStart, gap = at && !/\s$/.test(box.value.slice(0, at)) ? ' ' : ''; box.setRangeText(`${gap}@`, at, box.selectionEnd, 'end'); changedAsk(); }
+    else if (b.dataset.q) {
+      const ask = CHAT.queue[+b.dataset.n];
+      if (b.dataset.q === 'now') return sendNow(ask);
+      // what was being written takes the place of the question being edited
+      const draft = b.dataset.q === 'edit' ? takeDraft() : null;
+      CHAT.queue.splice(+b.dataset.n, 1, ...draft ? [draft] : []); paintQueue();
+      if (b.dataset.q === 'edit') { DRAFT.chips = ask.chips; paintChips(); fillAsk(ask.text); }
+    }
+  };
+}

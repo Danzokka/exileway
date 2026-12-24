@@ -6,9 +6,13 @@
 - Telas novas: Trilha, Personagem, Equipamento, Gemas, Árvore, Atlas, E se, Fila de upgrades e Comparar. A barra da esquerda recolhe com Ctrl+B, e Ctrl+K busca telas e itens.
 - Cada mod mostra tier, faixa e se é prefixo ou sufixo; cada peça mostra qualidade e runas.
 - O caminho de melhorias mede um passo em cima do outro, e o E se liga e desliga cada um.
-- Assistente num painel à direita, em qualquer tela.
+- Assistente num painel à direita, em qualquer tela (Ctrl+J): mostra cada teste enquanto roda, guarda as conversas, aceita fila de perguntas e propõe mudanças que só entram no E se quando você aprova.
 - Logo, cores e ícones novos.
 - Medir um item do jogo: passe o mouse nele e aperte Alt+X. O resultado aparece sobre o jogo, sem tirar o foco dele. O atalho pode ser trocado ou desligado em Configurações.
+- Ideia de craft: com o mouse no item, Alt+C mostra os próximos passos, quanto cada mod rende no seu personagem e o preço das moedas no poe.ninja.
+- Medir um item depois de um teste no E se comparava com o personagem do teste. Agora compara sempre com o seu.
+- O E se avisa quando um mod não foi entendido ou o item não cabe no espaço escolhido.
+- Tirar itens da lista pode ser desfeito.
 - O app não acompanha mais tudo o que você copia: ele copia e lê uma vez a cada aperto do atalho, como a GGG pede.
 - No terminal, `poe2lab` virou `exway`. Se você usa o MCP, troque o caminho para `ExileWay\exway.exe`. As mensagens do terminal agora são em inglês, e a pasta do app só pode ser indicada por `EXILEWAY_ROOT`.
 - Links que não são https, vindos de uma build baixada, não aparecem nem abrem.

@@ -30,6 +30,13 @@ fn simulate(slot: &Value) -> Value {
     )
 }
 
+fn suggestion(mut change: Value) -> Value {
+    change["properties"]["title"] =
+        json!({ "type": "string", "description": "What to do, in the language of the player, up to 60 characters" });
+    change["required"] = json!(["title"]);
+    change
+}
+
 /// Name, description and JSON Schema of each tool, as MCP lists them.
 pub fn schemas() -> Vec<Value> {
     let goal =
@@ -48,6 +55,11 @@ pub fn schemas() -> Vec<Value> {
             "simulate",
             "Recalculates the character in Path of Building with changes and returns before and after. It is the only valid source of DPS and defence numbers.",
             simulate(&slot),
+        ),
+        tool(
+            "suggest_change",
+            "Shows the player a card with a change you recommend, already measured, that they accept or dismiss. Takes the arguments of simulate plus a title. Nothing changes until the player accepts it.",
+            suggestion(simulate(&slot)),
         ),
         tool(
             "find_upgrades",
@@ -82,6 +94,14 @@ pub fn schemas() -> Vec<Value> {
                 }),
                 &["items"],
             ),
+        ),
+        tool(
+            "craft_route",
+            "How to craft an item: free prefixes and suffixes, what each mod it can still receive is worth on this character, the next steps and the price of the currency. The chance of each mod is unknown: never state one.",
+            json!({
+                "type": "object", "required": ["text"],
+                "properties": { "text": { "type": "string", "description": "Text of the item copied from the game" } },
+            }),
         ),
         tool(
             "lookup",

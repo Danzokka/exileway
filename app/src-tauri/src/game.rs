@@ -21,14 +21,23 @@ pub(crate) enum CopyError {
     ClipboardBusy,
 }
 
+/// How much the copied text says about the item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Detail {
+    /// Only the lines of the item.
+    Plain,
+    /// Also the name, the side and the tier of each mod.
+    Full,
+}
+
 /// Copies the item under the cursor and gives the clipboard back. Outside the game nothing is typed, and what the
 /// player already copied counts.
-pub(crate) fn copy_item() -> Result<Copied, CopyError> {
+pub(crate) fn copy_item(detail: Detail) -> Result<Copied, CopyError> {
     if !input::is_game_in_front() {
         return read_item().map(|text| Copied { text, by_app: false });
     }
     let saved = Saved::take();
-    if !input::copy() {
+    if !input::copy(detail) {
         return Err(CopyError::NoItem);
     }
     let text = read_item();
@@ -47,6 +56,7 @@ fn read_item() -> Result<String, CopyError> {
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod input {
+    use super::Detail;
     use std::thread::sleep;
     use std::time::Duration;
     use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
@@ -87,15 +97,15 @@ mod input {
         unsafe { GetClipboardSequenceNumber() }
     }
 
-    /// Presses Ctrl+C once and waits until the clipboard changes and settles.
-    pub(super) fn copy() -> bool {
+    /// Presses Ctrl+C once, or Ctrl+Alt+C for the full text, and waits until the clipboard changes and settles.
+    pub(super) fn copy(detail: Detail) -> bool {
         let before = clipboard_version();
         // Alt from the shortcut is still down and blocks the copy. Ctrl goes first: Alt released alone would open the window menu.
-        send(&[key(VK_CONTROL, false), key(VK_MENU, true), key(VK_SHIFT, true)]);
+        send(&[key(VK_CONTROL, false), key(VK_MENU, detail == Detail::Plain), key(VK_SHIFT, true)]);
         sleep(HOLD);
         send(&[key(KEY_C, false)]);
         sleep(HOLD);
-        send(&[key(KEY_C, true), key(VK_CONTROL, true)]);
+        send(&[key(KEY_C, true), key(VK_MENU, true), key(VK_CONTROL, true)]);
         // The number changes when the clipboard is emptied, before the text is there.
         let mut last = before;
         for _ in 0..POLLS {
@@ -112,11 +122,13 @@ mod input {
 
 #[cfg(not(windows))]
 mod input {
+    use super::Detail;
+
     pub(super) fn is_game_in_front() -> bool {
         false
     }
 
-    pub(super) fn copy() -> bool {
+    pub(super) fn copy(_: Detail) -> bool {
         false
     }
 }

@@ -1,10 +1,11 @@
 use crate::clipboard;
 use crate::error::{CommandError, Result};
-use crate::game::{self, CopyError};
+use crate::game::{self, CopyError, Detail};
 use crate::overlay::{self, Measurement};
 use crate::state::Lab;
 use crate::MAIN_WINDOW;
-use serde_json::json;
+use exileway_core::Settings;
+use serde_json::{json, Value};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
@@ -19,12 +20,17 @@ use tauri_plugin_global_shortcut::{Builder, GlobalShortcutExt, Shortcut, Shortcu
 pub(crate) fn plugin() -> TauriPlugin<Wry> {
     let (held, measuring) = (AtomicBool::new(false), Arc::new(AtomicBool::new(false)));
     Builder::new()
-        .with_handler(move |app, _, event| match event.state() {
+        .with_handler(move |app, shortcut, event| match event.state() {
             ShortcutState::Released => held.store(false, SeqCst),
             ShortcutState::Pressed if !held.swap(true, SeqCst) && !measuring.swap(true, SeqCst) => {
-                let (app, measuring) = (app.clone(), measuring.clone());
+                let (app, measuring, shortcut) = (app.clone(), measuring.clone(), *shortcut);
                 thread::spawn(move || {
-                    measure(&app);
+                    let settings = Settings::load(app.state::<Arc<Lab>>().root());
+                    if parse(settings.craft_key()).ok().flatten() == Some(shortcut) {
+                        craft(&app);
+                    } else {
+                        measure(&app);
+                    }
                     measuring.store(false, SeqCst);
                 });
             }
@@ -33,11 +39,12 @@ pub(crate) fn plugin() -> TauriPlugin<Wry> {
         .build()
 }
 
-fn measure(app: &AppHandle) {
+/// Text of the item under the cursor, with the card already showing that something is happening.
+fn take_item(app: &AppHandle, detail: Detail) -> Option<String> {
     overlay::dismiss(app);
     overlay::anchor_to_cursor(app);
     let started = Instant::now();
-    let copied = game::copy_item();
+    let copied = game::copy_item(detail);
     let outcome = copied.as_ref().map_or_else(|e| format!("{e:?}"), |_| "copied".into());
     log(app, &format!("{outcome} in {} ms", started.elapsed().as_millis()));
     let text = match copied {
@@ -48,9 +55,33 @@ fn measure(app: &AppHandle) {
             }
             copied.text
         }
-        Err(error) => return overlay::show(app, Measurement::Failed { error: error.into() }),
+        Err(error) => {
+            overlay::show(app, Measurement::Failed { error: error.into() });
+            return None;
+        }
     };
     overlay::show(app, Measurement::Busy);
+    Some(text)
+}
+
+fn craft(app: &AppHandle) {
+    let Some(text) = take_item(app, Detail::Full) else { return };
+    let lab = app.state::<Arc<Lab>>();
+    let item = match lab.tool("craft_route", &json!({ "text": text })) {
+        Ok(item) => item,
+        Err(error) => return overlay::show(app, Measurement::Failed { error }),
+    };
+    let icons = lab.craft_icons(&item, false);
+    let missing = icons.as_object().is_some_and(|i| i.values().any(Value::is_null));
+    overlay::show(app, Measurement::Crafted { item: item.clone(), icons });
+    if missing {
+        let (app, lab) = (app.clone(), Arc::clone(&lab));
+        thread::spawn(move || overlay::show_icons(&app, &item, lab.craft_icons(&item, true)));
+    }
+}
+
+fn measure(app: &AppHandle) {
+    let Some(text) = take_item(app, Detail::Plain) else { return };
     let lab = app.state::<Arc<Lab>>();
     let _ = app.emit_to(MAIN_WINDOW, "item-captured", json!({ "text": text }));
     let item = match lab.rate(&text) {

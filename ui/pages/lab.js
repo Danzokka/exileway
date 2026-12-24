@@ -1,5 +1,13 @@
 const LAB_ROWS = [['DPS', 'CombinedDPS'], ['Vida efetiva', 'TotalEHP'], ['Vida', 'Life'], ['Escudo', 'EnergyShield'], ...ELEMENTS.map(([k, l]) => [l, `${k}Resist`, true])];
 const LAB = { result: null, seq: 0, timer: 0 };
+/* drops the measure on screen and the one on its way */
+function forgetLab() { clearTimeout(LAB.timer); LAB.seq++; LAB.result = null; }
+const SLOTS_OF = [[/^Gloves/, 'Gloves'], [/^Boots/, 'Boots'], [/^Helmets/, 'Helmet'], [/^Body Armours/, 'Body Armour'], [/^Amulets/, 'Amulet'], [/^Rings/, 'Ring 1', 'Ring 2', 'Ring 3'], [/^Belts/, 'Belt'], [/^(Quivers|Shields|Foci|Bucklers)/, 'Weapon 2', 'Weapon 2 Swap'], [/^Charms/, 'Charm 1', 'Charm 2', 'Charm 3'], [/^Life Flasks/, 'Flask 1'], [/^Mana Flasks/, 'Flask 2'], [/^(Bows|Crossbows|Quarterstaves|Staves|Wands|Sceptres|Spears|Talismans|Flails|(One|Two) Hand|Claws|Daggers)/, 'Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap']];
+/* the slot stays when the item fits it */
+function slotFor(text, slot) {
+  const kind = text.match(/^Item Class: (.+)$/m)?.[1], fits = SLOTS_OF.find(([test]) => kind && test.test(kind))?.slice(1) || [];
+  return fits.includes(slot) ? slot : fits.find(s => D.gear[s]) || slot;
+}
 const freshLab = () => ({ on: [], mods: '', slot: Object.keys(D.gear)[0] || 'Weapon 1', item: '', from: '', to: '', gem: mainGem().level, level: D.char.level });
 function labChanges() {
   const l = state.lab, out = l.on.map(i => D.actions[i]?.apply).filter(Boolean);
@@ -14,10 +22,10 @@ function labChanges() {
 function labResult(now, { busy, error } = {}) {
   const base = D.base, r = now || base;
   const spirit = r.SpiritUnreserved, short = ATTR.filter(([k]) => r[k] < r[`Req${k}`]).map(([k]) => `${fmt(r[`Req${k}`] - r[k])} de ${ATTRIBUTE_NAMES[k]}`);
-  const warnings = [spirit < 0 && `Falta Spirit: ${fmt(-spirit)} a mais do que você tem.`, short.length && `Faltam ${LIST.format(short)}.`].filter(Boolean);
+  const warnings = [spirit < 0 && `Falta Spirit: ${fmt(-spirit)} a mais do que você tem.`, short.length && `Faltam ${LIST.format(short)}.`, r.misfits && `Este item não cabe em ${LIST.format(r.misfits.map(slotName))}. Escolha o espaço certo.`, r.unread && `O Path of Building não entendeu ${LIST.format(r.unread.map(quoted))}. Escreva o mod em inglês, como no jogo.`].filter(Boolean);
   return LAB_ROWS.map(([l, k, points]) => {
     const by = Math.round(r[k] - base[k]), part = base[k] ? by / Math.abs(base[k]) : 0, unit = points ? '%' : '';
-    return `<div class="ba"><span class="m">${l}</span><span class="r d">${fmt(base[k])}${unit}</span><span class="r b">${fmt(r[k])}${unit}</span><span class="dv"><i style="--w:${Math.min(1, Math.abs(part) / .3) * 50}%;${by < 0 ? 'right:50%' : 'left:50%'};background:var(--${by < 0 ? 'no' : 'ok'})"></i></span><span class="r">${by ? signed(points ? by : part * 100, points ? 0 : 1, points ? ' pts' : '%') : '<span class="d">igual</span>'}</span></div>`;
+    return `<div class="ba"><span class="m">${l}</span><span class="r d">${fmt(base[k])}${unit}</span><span class="r b">${fmt(r[k])}${unit}</span><span class="dv${by ? '' : ' zero'}"><i style="--w:${Math.min(1, Math.abs(part) / .3) * 50}%;${by < 0 ? 'right:50%' : 'left:50%'};background:var(--${by < 0 ? 'no' : 'ok'})"></i></span><span class="r">${by ? signed(points ? by : part * 100, points ? 0 : 1, points ? ' pts' : '%') : '<span class="d" aria-label="igual">–</span>'}</span></div>`;
   }).join('') + `<p class="note ${error ? 'no' : busy ? 'd' : warnings.length ? 'wa' : 'ok'}" role="status">${error ? esc(error) : busy ? 'Calculando…' : warnings.join(' ') || 'Cabe tudo: Spirit e atributos fecham.'}</p>`;
 }
 
@@ -45,7 +53,7 @@ PAGES.lab = {
       keys.forEach((k, i) => { const box = $(`#lab-${i}`), from = shown[i], by = Math.round(r[k] - D.base[k]); shown[i] = r[k]; roll(from, r[k], v => { box.textContent = k === 'SpiritUnreserved' ? sgn(Math.round(v)) || '0' : fmt(v); }); box.nextElementSibling.innerHTML = by ? signed(by) : ''; if (k === 'SpiritUnreserved') box.className = r[k] < 0 ? 'no' : ''; });
     };
     const measure = () => {
-      save(); clearTimeout(LAB.timer);
+      save(); clearTimeout(LAB.timer); paintCards();
       const seq = ++LAB.seq, changes = labChanges();
       if (!changes.length) { LAB.result = null; return paint(null); }
       paint(LAB.result, { busy: true });
@@ -67,13 +75,17 @@ PAGES.lab = {
     onSelect('lab-from', labSwapSources(), k => { l.from = k; measure(); });
     onSelect('lab-to', labSwapTargets(), k => { l.to = k; measure(); });
     onSelect('lab-slot', labSlots(), k => { l.slot = k; measure(); });
-    onArea('lab-item', v => { l.item = v; measure(); });
+    onArea('lab-item', v => {
+      const slot = slotFor(v, l.slot); l.item = v;
+      if (slot !== l.slot) { l.slot = slot; const box = $('#lab-slot'); box.dataset.value = slot; $('span', box).textContent = labSlots().find(o => o[0] === slot)[1]; }
+      measure();
+    });
     onArea('lab-mods', v => { l.mods = v; measure(); });
     $('#lab-best').onclick = e => { const b = e.target.closest('[data-mod]'); if (!b) return; const lines = l.mods.split('\n').filter(x => x.trim()), mod = b.dataset.mod; l.mods = (lines.includes(mod) ? lines.filter(x => x !== mod) : [...lines, mod]).join('\n'); const box = $('#lab-mods'); box.value = l.mods; box.dispatchEvent(new Event('input')); };
-    $('#lab-reset').onclick = () => { state.lab = freshLab(); LAB.result = null; LAB.seq++; save(); go('lab'); };
+    $('#lab-reset').onclick = () => { state.lab = freshLab(); forgetLab(); save(); paintCards(); go('lab'); };
     LAB.result ? paint(LAB.result) : paint(null); if (labChanges().length) measure();
   }
 };
 const labSwapSources = () => [['', 'Nenhum'], ...mainGroup().gems.slice(1).map(g => [g.name, g.name])];
-const labSwapTargets = () => { const used = new Set(mainGroup().gems.map(g => g.name)); return [['', 'Nenhum'], ...[...new Set([...D.swaps.map(s => s.to), ...D.supports.map(s => s.name)])].filter(n => !used.has(n)).map(n => [n, n])]; };
+const labSwapTargets = () => { const used = new Set(mainGroup().gems.map(g => g.name)); return [['', 'Nenhum'], ...[...new Set([...D.swaps.map(s => s.to), ...D.supports.map(s => s.name), state.lab.to].filter(Boolean))].filter(n => !used.has(n)).map(n => [n, n])]; };
 const labSlots = () => Object.keys(D.gear).map(s => [s, `${slotName(s)}: ${D.gear[s].name}`]);

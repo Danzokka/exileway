@@ -1,7 +1,8 @@
 use crate::error::{CommandError, Result};
-use exileway_assistant::{self as assistant, Question, Running};
+use exileway_assistant::{self as assistant, Effort, Question, Running};
 use exileway_core::{art, collect, Root, Tools};
 use serde_json::{json, Value};
+use std::collections::BTreeSet;
 use std::env::{self, consts::EXE_SUFFIX};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use tauri::{AppHandle, Emitter};
@@ -64,6 +65,19 @@ impl Lab {
         json!({ "item": icon(item, item["rarity"] == "UNIQUE"), "worn": icon(&item["worn"], false) })
     }
 
+    /// Icons of an item to craft and of the currency in its route, by name.
+    pub(crate) fn craft_icons(&self, item: &Value, download: bool) -> Value {
+        let ui = self.root.ui();
+        let base = item["base"].as_str().unwrap_or_default();
+        let steps = item["route"].as_array().into_iter().flatten().filter_map(|s| s["currency"].as_str());
+        let names: BTreeSet<&str> = steps.chain([base]).filter(|name| !name.is_empty()).collect();
+        if download {
+            let items = names.iter().map(|n| (n.to_string(), n.to_string())).collect();
+            art::resolve(&ui, &art::Wanted { items, ..art::Wanted::default() });
+        }
+        Value::Object(names.into_iter().map(|n| (n.to_string(), json!(art::cached_item(&ui, n)))).collect())
+    }
+
     pub(crate) fn collect(&self, app: &AppHandle) -> Result<()> {
         let Ok(_only_one) = self.collecting.try_lock() else {
             return Err(CommandError::new("already_collecting", "already recalculating"));
@@ -78,12 +92,12 @@ impl Lab {
         Ok(())
     }
 
-    pub(crate) fn ask(&self, app: &AppHandle, agent: &str, text: &str, session: Option<&str>) -> Result<()> {
+    pub(crate) fn ask(&self, app: &AppHandle, agent: &str, text: &str, effort: Effort, session: Option<&str>) -> Result<()> {
         let agent = agent.parse().map_err(assistant::Error::from)?;
         let session = session.map(str::parse).transpose().map_err(assistant::Error::from)?;
         let server = env::current_exe().map(|exe| exe.with_file_name(format!("exway{EXE_SUFFIX}"))).ok().filter(|exe| exe.exists());
         let server = server.ok_or_else(|| CommandError::new("exway_missing", "exway is not next to the app"))?;
-        let question = Question { agent, text, session, server: &server, root: self.root.as_path() };
+        let question = Question { agent, text, effort, session, server: &server, root: self.root.as_path() };
         assistant::ask(&question, &self.answering, |event| {
             let _ = app.emit("assistant-event", event);
         })?;

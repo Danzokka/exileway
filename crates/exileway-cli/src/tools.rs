@@ -1,6 +1,6 @@
 use crate::format::{list, number, signed, text, whole};
 use anyhow::{bail, Context, Result};
-use exileway_assistant::{self as assistant, Agent, Event, Question, Running};
+use exileway_assistant::{self as assistant, Agent, Effort, Event, Question, Running};
 use exileway_core::{Root, Settings, Tools};
 use exileway_pob::{Goal, LookupKind};
 use exileway_trade::Price;
@@ -88,13 +88,14 @@ pub(crate) fn ask(root: &Root, question: &str, chosen: Option<Agent>) -> Result<
         bail!("install and sign in to Claude Code or Codex to use the assistant");
     };
     let server = env::current_exe()?;
-    let question = Question { agent: found.agent, text: question, session: None, server: &server, root: root.as_path() };
+    let question =
+        Question { agent: found.agent, text: question, effort: Effort::default(), session: None, server: &server, root: root.as_path() };
     let mut failure = None;
     assistant::ask(&question, &Running::default(), |event| match event {
-        Event::Tool { name, argument } => eprintln!("· {name} {}", argument.unwrap_or_default()),
+        Event::Tool { name, .. } => eprintln!("· {name}"),
         Event::Text(text) => println!("{text}\n"),
         Event::Failed(why) => failure = Some(why.message),
-        Event::Session(_) | Event::Delta(_) => {}
+        Event::Session(_) | Event::Delta(_) | Event::ToolEnd { .. } | Event::Limit { .. } => {}
     })?;
     failure.map_or(Ok(()), |why| bail!("{why}"))
 }

@@ -1,6 +1,5 @@
 /* components shared by the screens; labels and names must arrive escaped unless noted */
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const glyph = name => `<svg class="g" viewBox="0 0 24 24" aria-hidden="true">${GLYPHS[name]}</svg>`;
 const navIcon = id => `<svg class="nv" viewBox="0 0 24 24" aria-hidden="true">${NAVI[id]}</svg>`;
 const check = on => `<span class="chk${on ? ' on' : ''}">${glyph('check')}</span>`;
 const plural = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
@@ -8,6 +7,7 @@ const signed = (n, d = 0, unit = '') => `<span class="${n > 0 ? 'ok' : n < 0 ? '
 
 const panel = (title, body, { action = '', flush, fill, id } = {}) => `<section class="pan${fill ? ' fill' : ''}"${id ? ` id="${id}"` : ''}><header><h2>${title}</h2><span class="sp"></span>${action}</header>${flush ? body : `<div class="in">${body}</div>`}</section>`;
 const stats = items => `<div class="stats">${items.map(({ label, value = '', note = '', icon, color, id, tone = '' }) => `<div><span${color ? ` style="--k:var(--${color})"` : ''}>${icon ? glyph(icon) : ''}${label}</span><b class="${tone}"${id ? ` id="${id}"` : ''}>${value}</b><small>${note}</small></div>`).join('')}</div>`;
+const busyMark = '<i class="spin"></i>';
 const button = (label, { icon, kind = '', id, name, data = '' } = {}) => `<button type="button" class="btn ${kind}${label ? '' : ' ic'}"${id ? ` id="${id}"` : ''}${name ? ` aria-label="${name}"` : ''} ${data}>${icon ? glyph(icon) : ''}${label ? `<span>${label}</span>` : ''}</button>`;
 const outLink = (url, label, kind = '') => extLink(url, `${glyph('ext')}<span>${label}</span>`, `class="btn ${kind}"`);
 const meter = (part, { color, mark } = {}) => `<span class="meter" style="--f:${Math.max(0, Math.min(1, part || 0))};${color ? `--c:${color};` : ''}${mark == null ? '' : `--at:${Math.min(100, mark * 100)}%`}"><i></i>${mark == null ? '' : '<u></u>'}</span>`;
@@ -84,6 +84,27 @@ function onSelect(id, options, pick = () => {}) {
   owner.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } };
 }
 
+/* panel anchored to a button; one at a time */
+let closePopover = () => {};
+function popover(owner, html, { width = 280 } = {}) {
+  const again = owner.getAttribute('aria-expanded') === 'true'; closePopover(); hideTip(); if (again) return document.createElement('div');
+  const box = document.createElement('div'), at = owner.getBoundingClientRect();
+  box.className = 'pop'; box.style.width = `${Math.min(width, innerWidth - 16)}px`; box.innerHTML = html; document.body.append(box);
+  box.style.left = `${Math.max(8, Math.min(at.left, innerWidth - box.offsetWidth - 8))}px`;
+  box.style.top = `${at.bottom + box.offsetHeight + 12 > innerHeight ? Math.max(8, at.top - box.offsetHeight - 6) : at.bottom + 6}px`;
+  owner.setAttribute('aria-expanded', 'true');
+  const outside = e => { if (!box.contains(e.target) && !owner.contains(e.target)) closePopover(); };
+  const keys = e => {
+    const by = { ArrowDown: 1, ArrowUp: -1, Tab: e.shiftKey ? -1 : 1 }[e.key], all = $$('button:not(:disabled)', box);
+    if (e.key === 'Escape') { e.stopPropagation(); closePopover(true); } else if (by && all.length) { e.preventDefault(); all[(all.indexOf(document.activeElement) + by + all.length) % all.length].focus(); }
+  };
+  closePopover = back => { box.remove(); owner.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', keys, true); closePopover = () => {}; if (back) owner.focus(); };
+  box.addEventListener('focusout', e => { if (e.relatedTarget && !box.contains(e.relatedTarget) && e.relatedTarget !== owner) closePopover(); });
+  addEventListener('pointerdown', outside, true); addEventListener('keydown', keys, true);
+  $('[aria-checked=true],[aria-current],button', box)?.focus({ focusVisible: false });
+  return box;
+}
+
 /* slider for whole numbers */
 const slider = (id, { min, max, value, label }) => `<div class="rng" id="${id}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${value}" style="--f:${(value - min) / (max - min || 1)}"><i></i><u></u></div>`;
 function onSlide(id, change) {
@@ -96,7 +117,7 @@ function onSlide(id, change) {
   box.onpointerdown = e => { box.setPointerCapture(e.pointerId); box.onpointermove = drag; drag(e); };
   box.onpointerup = box.onpointercancel = () => { box.onpointermove = null; };
   box.onkeydown = e => {
-    const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key];
+    const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5, Home: min - max, End: max - min }[e.key];
     if (by) { e.preventDefault(); set(+box.ariaValueNow + by); }
   };
 }
@@ -113,24 +134,29 @@ function onPick(id, open, first) {
   const list = $('#' + id);
   const go = key => { $$('.li[data-i]', list).forEach(b => b.setAttribute('aria-pressed', b.dataset.i === String(key))); open(key); };
   list.onclick = e => { const row = e.target.closest('.li[data-i]'); if (row) go(row.dataset.i); };
-  if (first != null && innerWidth > 1180) go(first);
+  if (first != null && $('.main').clientWidth > 960) go(first);
 }
 
 const sideHead = title => `<div class="hd">${esc(title)}<span class="sp"></span>${button('', { icon: 'x', kind: 'gh', name: 'Fechar', data: 'data-close' })}</div>`;
+let sideOwner = null;
 function closeSide() {
-  $('#side').classList.add('shut');
+  const held = $('#side').contains(document.activeElement);
+  $('#side').classList.add('shut'); if (held) sideOwner?.focus();
   $$('#page [aria-pressed=true][data-i]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  contextChanged();
 }
 function openSide(title, body) {
-  const box = $('#side');
-  closeChat();
+  const box = $('#side'), from = document.activeElement;
+  if (!box.contains(from)) sideOwner = from;
   box.innerHTML = `<div>${sideHead(title)}${body}</div>`; box.classList.remove('shut'); box.scrollTop = 0; box.onclick = null;
   $('[data-close]', box).onclick = closeSide;
+  contextChanged();
 }
 
 /* tooltip: plain text split by "|", or markup given by the screen */
 const TIP = $('#tip');
 const hideTip = () => { TIP.hidden = true; };
+addEventListener('pointerdown', hideTip, true);
 function placeTip(x, y) {
   TIP.hidden = false;
   TIP.style.left = `${x + 14 + TIP.offsetWidth > innerWidth - 8 ? Math.max(8, x - TIP.offsetWidth - 14) : x + 14}px`;

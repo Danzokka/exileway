@@ -3,7 +3,7 @@
 mod schemas;
 
 use crate::root::read_json;
-use crate::{planner, Error, Result, Root, Settings};
+use crate::{craft, planner, prices, Error, Result, Root, Settings};
 use exileway_pob::{single, Character, Engine, Goal, Item, LookupKind, Rejection, Scenario};
 use exileway_trade::{search_link, Currency, Filter, Price, Stat, StatFilter, Weight, DEFAULT_LEAGUE};
 use serde::de::DeserializeOwned;
@@ -93,6 +93,11 @@ struct RateArgs {
     /// Adds the runes and the origin and tier of each mod; only the screens ask for it.
     #[serde(default)]
     detail: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct CraftArgs {
+    text: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -204,10 +209,12 @@ impl Tools {
         let build = self.root.active_build()?;
         match name {
             "character" => self.character(&build),
-            "simulate" => self.simulate(&build, parse(args)?),
+            // The card with the title belongs to whoever shows the answer; here it is one more measurement.
+            "simulate" | "suggest_change" => self.simulate(&build, parse(args)?),
             "find_upgrades" => self.find_upgrades(&build, parse(args)?),
             "trade_link" => self.trade_link(&build, parse::<SearchArgs>(args)?.into()),
             "rate_items" => self.rate_items(&build, &parse(args)?),
+            "craft_route" => self.craft_route(&build, &parse(args)?),
             "lookup" => self.lookup(&build, &parse(args)?),
             _ => Err(Error::UnknownTool(name.into())),
         }
@@ -324,6 +331,13 @@ impl Tools {
         let score = |v: &Value| v["score"].as_f64().unwrap_or(f64::NEG_INFINITY);
         items.sort_by(|a, b| score(b).total_cmp(&score(a)));
         Ok(json!({ "dps": rated["dps"], "items": items }))
+    }
+
+    fn craft_route(&mut self, build: &Path, args: &CraftArgs) -> Result<Value> {
+        let league = Character::load(build)?.league;
+        let league = league.as_deref().unwrap_or(DEFAULT_LEAGUE);
+        let answer = self.ask_one(build, json!({ "craft": { "text": args.text } }))?;
+        Ok(craft::advise(&answer, prices::load(&self.root, league).as_ref()))
     }
 
     fn lookup(&mut self, build: &Path, args: &LookupArgs) -> Result<Value> {
