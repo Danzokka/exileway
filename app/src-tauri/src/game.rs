@@ -50,7 +50,8 @@ mod input {
     use std::time::Duration;
     use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-        MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, VK_CONTROL, VK_SHIFT,
+        MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, VK_CONTROL, VK_MENU,
+        VK_SHIFT,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW};
 
@@ -88,8 +89,10 @@ mod input {
     /// Presses Ctrl+C once and waits until the clipboard changes and settles.
     pub(super) fn copy() -> bool {
         let before = clipboard_version();
-        // Alt stays as the player left it: with it the game copies the detailed text, and the next press still works.
-        send(&[key(VK_CONTROL, false), key(VK_SHIFT, true), key(KEY_C, false)]);
+        // Alt from the shortcut is still down and blocks the copy. Ctrl goes first: Alt released alone would open the window menu.
+        send(&[key(VK_CONTROL, false), key(VK_MENU, true), key(VK_SHIFT, true)]);
+        sleep(HOLD);
+        send(&[key(KEY_C, false)]);
         sleep(HOLD);
         send(&[key(KEY_C, true), key(VK_CONTROL, true)]);
         // The number changes when the clipboard is emptied, before the text is there.
