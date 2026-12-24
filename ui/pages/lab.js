@@ -26,7 +26,7 @@ function labResult(now, { busy, error } = {}) {
   return LAB_ROWS.map(([l, k, points]) => {
     const by = Math.round(r[k] - base[k]), part = base[k] ? by / Math.abs(base[k]) : 0, unit = points ? '%' : '';
     return `<div class="ba"><span class="m">${l}</span><span class="r d">${fmt(base[k])}${unit}</span><span class="r b">${fmt(r[k])}${unit}</span><span class="dv${by ? '' : ' zero'}"><i style="--w:${Math.min(1, Math.abs(part) / .3) * 50}%;${by < 0 ? 'right:50%' : 'left:50%'};background:var(--${by < 0 ? 'no' : 'ok'})"></i></span><span class="r">${by ? signed(points ? by : part * 100, points ? 0 : 1, points ? ' pts' : '%') : '<span class="d" aria-label="igual">–</span>'}</span></div>`;
-  }).join('') + `<p class="note ${error ? 'no' : busy ? 'd' : warnings.length ? 'wa' : 'ok'}" role="status">${error ? esc(error) : busy ? 'Calculando…' : warnings.join(' ') || 'Cabe tudo: Spirit e atributos fecham.'}</p>`;
+  }).join('') + `<p class="note ${error ? 'no' : busy ? 'd' : warnings.length ? 'wa' : 'ok'}" role="status">${error ? esc(error) : busy ? 'Calculando…' : esc(warnings.join(' ')) || 'Cabe tudo: Spirit e atributos fecham.'}</p>`;
 }
 
 PAGES.lab = {
