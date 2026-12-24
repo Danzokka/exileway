@@ -90,6 +90,9 @@ struct RateArgs {
     items: Vec<String>,
     goal: Option<Goal>,
     slot: Option<String>,
+    /// Adds the runes and the origin and tier of each mod; only the screens ask for it.
+    #[serde(default)]
+    detail: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -312,7 +315,8 @@ impl Tools {
     }
 
     fn rate_items(&mut self, build: &Path, args: &RateArgs) -> Result<Value> {
-        let rated = self.ask_one(build, json!({ "rate": { "items": args.items, "goal": args.goal, "slot": args.slot } }))?;
+        let rated =
+            self.ask_one(build, json!({ "rate": { "items": args.items, "goal": args.goal, "slot": args.slot, "detail": args.detail } }))?;
         let mut items: Vec<Value> = rated["items"].as_array().cloned().unwrap_or_default();
         for (index, item) in items.iter_mut().enumerate() {
             item["index"] = json!(index);
@@ -336,7 +340,11 @@ impl Tools {
         if !path.exists() {
             return Err(Error::NotCollected);
         }
-        Ok(pick(&read_json(&path)?, &["actions", "combined", "swaps", "caveats"]))
+        let mut steps = pick(&read_json(&path)?, &["actions", "combined", "swaps", "caveats"]);
+        for action in steps["actions"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
+            action.remove("apply");
+        }
+        Ok(steps)
     }
 
     fn followed_build(&self, args: &Value) -> Result<Value> {

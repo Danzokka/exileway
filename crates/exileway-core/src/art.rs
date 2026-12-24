@@ -48,12 +48,17 @@ pub fn cached_item(ui: &Path, name: &str) -> Option<String> {
 }
 
 fn download(agent: &ureq::Agent, page: &str, art: &Regex, path: &Path) -> Option<()> {
-    let url = format!("{PAGES}{}", encode(&page.replace(' ', "_")));
+    let url = format!("{PAGES}{}", encode(&page_name(page)));
     let html = agent.get(&url).call().ok()?.body_mut().read_to_string().ok()?;
     let image = art.captures(&html)?.get(1)?.as_str().to_string();
     let bytes = agent.get(&format!("{CDN}{image}")).call().ok()?.body_mut().read_to_vec().ok()?;
     fs::create_dir_all(path.parent()?).ok()?;
     fs::write(path, bytes).ok()
+}
+
+/// poe2db leaves apostrophes out of its addresses.
+fn page_name(name: &str) -> String {
+    name.replace(' ', "_").replace('\'', "")
 }
 
 fn slug(name: &str) -> String {
@@ -74,6 +79,6 @@ mod tests {
     #[test]
     fn slug_matches_the_files_on_disk() {
         assert_eq!(slug("Dominus' Grasp"), "dominus-grasp");
-        assert_eq!(encode("Coward's_Legacy"), "Coward%27s_Legacy");
+        assert_eq!(encode(&page_name("Coward's Légacy")), "Cowards_L%C3%A9gacy");
     }
 }

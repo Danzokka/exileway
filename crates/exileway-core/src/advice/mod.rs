@@ -1,3 +1,4 @@
+mod path;
 mod swaps;
 
 use crate::collect::{number, GearPiece, Pool, Results, StageGoals, ATTRIBUTES};
@@ -51,6 +52,8 @@ pub(crate) struct Advice {
     pub(crate) actions: Vec<Value>,
     pub(crate) swaps: Vec<Value>,
     pub(crate) combined: Value,
+    /// Stats after each step that Path of Building can measure, on top of the previous ones.
+    pub(crate) path: Vec<Value>,
 }
 
 fn effect(stat: &str, from: f64, to: f64) -> Value {
@@ -78,13 +81,13 @@ pub(crate) fn build(facts: &Facts<'_>, pool: &mut Pool) -> Result<Advice> {
     let cap_mods: Vec<String> = missing.iter().map(|m| format!("+{}% to {} Resistance", m.gap, m.name)).collect();
     let cap_mods = cap_mods.join("\n");
 
-    let quest_action = (!quests.is_empty()).then(|| facts.quest_rewards(quests.len(), &after_quests));
+    let quest_action = (!quests.is_empty()).then(|| facts.quest_rewards(&quests, &after_quests));
     let mut notes = facts.notes_that_apply(pool)?.into_iter();
     let gear_action = if missing.is_empty() {
         None
     } else {
         let capped = pool.run_one(json!({ "name": "capped", "config": quests, "mods": cap_mods }))?;
-        Some(facts.cap_resists(&after_quests, &capped, &missing))
+        Some(facts.cap_resists(&after_quests, &capped, &missing, &cap_mods))
     };
     let Swaps { swaps, actions: swap_actions } = facts.support_swaps(pool)?;
     let (disabled, skill_actions) = facts.unplanned_skills(number(&after_quests, "SpiritUnreserved"));
@@ -112,6 +115,7 @@ pub(crate) fn build(facts: &Facts<'_>, pool: &mut Pool) -> Result<Advice> {
     actions.extend(swap_actions);
     actions.extend(skill_actions);
     Ok(Advice {
+        path: path::walk(facts.main, &actions, pool)?,
         actions,
         swaps,
         combined: json!({
@@ -145,9 +149,9 @@ impl Facts<'_> {
         self.character.groups.iter().any(|g| g.gems.iter().any(|x| x.name == name))
     }
 
-    fn quest_rewards(&self, count: usize, after: &Value) -> Value {
+    fn quest_rewards(&self, quests: &Map<String, Value>, after: &Value) -> Value {
         json!({
-            "kind": "quest_rewards", "count": count, "cost": { "kind": "free" },
+            "kind": "quest_rewards", "count": quests.len(), "cost": { "kind": "free" }, "apply": { "config": quests },
             "effects": [
                 stat_effect("SpiritUnreserved", self.base, after),
                 resists_effect(self.base, after),
@@ -173,6 +177,7 @@ impl Facts<'_> {
                     continue;
                 }
                 action["effects"] = json!([effect("CombinedDPS", self.dps(), gain)]);
+                action["apply"] = json!({ "nodes": [node] });
             }
             out.push(action);
         }
@@ -186,7 +191,7 @@ impl Facts<'_> {
         !(gem || node || gear)
     }
 
-    fn cap_resists(&self, before: &Value, capped: &Value, missing: &[Missing]) -> Value {
+    fn cap_resists(&self, before: &Value, capped: &Value, missing: &[Missing], mods: &str) -> Value {
         let weakest = self.weakest_gear();
         let pieces: Vec<Value> = weakest.iter().map(|(piece, _)| json!({ "slot": piece.slot, "name": piece.item.name })).collect();
         let links: Vec<Value> = weakest
@@ -194,7 +199,7 @@ impl Facts<'_> {
             .map(|(piece, category)| json!({ "slot": piece.slot, "url": self.replacement_link(&piece.slot, category, missing) }))
             .collect();
         json!({
-            "kind": "cap_resists", "pieces": pieces, "cost": { "kind": "trade" },
+            "kind": "cap_resists", "pieces": pieces, "cost": { "kind": "trade" }, "apply": { "mods": mods },
             "effects": [resists_effect(before, capped), stat_effect("TotalEHP", before, capped)], "links": links,
         })
     }
@@ -244,7 +249,8 @@ impl Facts<'_> {
         let dps = self.gem_levels.iter().find(|g| g["level"] == best["level"]).map(|g| number(g, "dps"))?;
         Some(json!({
             "kind": "raise_gem", "gem": gem.name, "from": gem.level, "to": best["level"], "characterLevel": self.character.level,
-            "cost": { "kind": "gems", "amount": 1 }, "effects": [effect("CombinedDPS", self.dps(), dps)], "go": "#progress",
+            "cost": { "kind": "gems", "amount": 1 }, "effects": [effect("CombinedDPS", self.dps(), dps)],
+            "apply": { "gemLevel": best["level"] }, "go": "#gems",
         }))
     }
 
@@ -269,7 +275,7 @@ impl Facts<'_> {
             let after = keep["until_gem"].as_str().filter(|g| !self.has_gem(g));
             let mut action = json!({
                 "kind": "disable_skill", "gem": name, "reserved": freed, "cost": { "kind": "free" },
-                "effects": [effect("SpiritUnreserved", spirit, spirit + freed)], "go": "#gems",
+                "effects": [effect("SpiritUnreserved", spirit, spirit + freed)], "apply": { "disable": [index] }, "go": "#gems",
             });
             if let Some(after) = after {
                 action["after"] = json!(after);

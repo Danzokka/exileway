@@ -58,6 +58,11 @@ fn tools_answer_from_the_engine() {
     assert_ne!(rated["items"][0]["slot"], "Ring 3");
     assert!(rated["items"][0]["now"]["Life"].as_f64().unwrap() > 0.0);
 
+    let amulet = "Rarity: RARE\nTest\nGold Amulet\nItem Level: 82\nImplicits: 0\n+80 to maximum Life\n+76 to Accuracy Rating";
+    let rated = tools.call("rate_items", &json!({ "items": [amulet], "detail": true })).unwrap();
+    let life = &rated["items"][0]["detail"]["mods"][0];
+    assert_eq!((life["affix"].as_str(), life["tier"].as_u64()), (Some("Prefix"), Some(4)));
+
     let found = tools.call("find_upgrades", &json!({ "slot": "Boots", "goal": "defence", "base": "Wrapped Sandals" })).unwrap();
     assert!(found["link"].as_str().unwrap().starts_with("https://www.pathofexile.com/trade2/search/poe2/"));
     assert!(found["best_mods"].as_array().unwrap().iter().any(|m| m["text"].as_str().unwrap().contains("maximum Life")));

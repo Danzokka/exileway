@@ -54,7 +54,8 @@ impl Facts<'_> {
             }
             let mut action = json!({
                 "kind": "swap_support", "from": from, "to": to, "tried": TRIED, "missing": missing_attributes(best),
-                "cost": { "kind": "gems", "amount": 1 }, "effects": [effect("CombinedDPS", before, after)], "go": "#gems",
+                "cost": { "kind": "gems", "amount": 1 }, "effects": [effect("CombinedDPS", before, after)],
+                "apply": { "swap": [from, to] }, "go": "#gems",
             });
             if let Some(why) = self.notes["swap"][from].as_str() {
                 action["why"] = json!(why);

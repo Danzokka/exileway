@@ -8,7 +8,7 @@ use crate::root::{modified_at, read_json, write_atomic};
 use crate::{advice, art, planner, Result, Root, Settings};
 use exileway_pob::{Character, Gem, Item};
 use exileway_trade::{search_link, DEFAULT_LEAGUE};
-use jobs::{first_jobs, gem_levels, levels, MODS};
+use jobs::{first_jobs, gem_levels, levels, mods_for};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use stages::{highest, Need, WantedItem};
@@ -19,7 +19,7 @@ pub(crate) use pool::{Pool, Results};
 pub(crate) use stages::StageGoals;
 
 /// Version of the content of `data.json`; the screens collect again when they find another one.
-pub const DATA_VERSION: u32 = 2;
+pub const DATA_VERSION: u32 = 3;
 /// Name of the only stage of a player who follows no build.
 pub const OWN_STAGE: &str = "own";
 /// Slots shown on the character screen, in order.
@@ -65,6 +65,8 @@ pub(crate) struct GearPiece {
     #[serde(flatten)]
     pub(crate) item: Item,
     pub(crate) drop: Option<Map<String, Value>>,
+    /// Sockets, runes and the origin and tier of each mod.
+    detail: Value,
     trade: String,
 }
 
@@ -113,7 +115,13 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         Some(plan) => plan.stages.iter().map(|s| StageGoals::from_plan(&s.plan, &catalog)).collect(),
         None => vec![StageGoals::from_character(&character)],
     };
+    let skill = &catalog["gems"][&main[0].name];
+    let mods = mods_for(skill["kind"].as_str().unwrap_or_default(), skill["tags"].as_str().unwrap_or_default());
     let mut gear = equipped(&character);
+    let mut inspected = pool.ask(json!({ "inspect": true }))?;
+    for piece in &mut gear {
+        piece.detail = inspected["items"][piece.slot.as_str()].take();
+    }
     let lookup = look_up(&mut pool, &character, &goals, &gear, stages, &notes)?;
     let candidates: Vec<&str> = catalog["gems"]
         .as_object()
@@ -122,7 +130,7 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         .filter(|(name, gem)| gem["support"] == true && !main.iter().any(|m| m.name == **name))
         .map(|(name, _)| name.as_str())
         .collect();
-    let first = pool.run(&first_jobs(&character, main, stages, &gear, &candidates), progress)?;
+    let first = pool.run(&first_jobs(&character, main, stages, &gear, &candidates, &mods), progress)?;
     let base = first.need("base")?;
 
     for piece in &mut gear {
@@ -180,7 +188,7 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         "main": character.main_group,
         "groups": groups,
         "gear": gear.iter().map(|piece| (piece.slot.clone(), json!(piece))).collect::<Map<_, _>>(),
-        "mods": MODS.iter().map(|m| Ok(json!({ "mod": m, "dps": first.need(&format!("mod|{m}"))?["CombinedDPS"] }))).collect::<Result<Vec<_>>>()?,
+        "mods": mods.iter().map(|m| Ok(json!({ "mod": m, "dps": first.need(&format!("mod|{m}"))?["CombinedDPS"] }))).collect::<Result<Vec<_>>>()?,
         "levels": level_rows(&character, &first)?,
         "gemLevels": gem_levels,
         "supports": supports,
@@ -190,6 +198,7 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         "maxhit": max_hits(&character, base, &first)?,
         "art": art,
         "actions": advice.actions,
+        "path": advice.path,
         "combined": advice.combined,
         "caveats": notes["caveats"],
         "swaps": advice.swaps,
@@ -210,7 +219,7 @@ fn equipped(character: &Character) -> Vec<GearPiece> {
     let extra = character.gear.keys().map(String::as_str).filter(|s| !SLOTS.contains(s));
     let piece = |slot: &str| {
         let item = Item::parse(character.gear.get(slot)?);
-        Some(GearPiece { slot: slot.into(), item, drop: None, trade: String::new() })
+        Some(GearPiece { slot: slot.into(), item, drop: None, detail: Value::Null, trade: String::new() })
     };
     SLOTS.into_iter().chain(extra).filter_map(piece).collect()
 }
@@ -348,9 +357,11 @@ fn wanted_art(
     wanted.gems.extend(supports.iter().filter_map(|s| text(&s["name"])));
     wanted.gems.extend(character.groups.iter().flat_map(|g| &g.gems).map(|g| g.name.clone()));
     wanted.gems.extend(swaps.iter().filter_map(|s| text(&s["to"])));
-    for GearPiece { item, .. } in gear {
+    for GearPiece { item, detail, .. } in gear {
         let page = if item.is_unique() { &item.name } else { lookup["bases"][&item.base]["base"].as_str().unwrap_or(&item.base) };
         wanted.items.insert((item.name.clone(), page.to_string()));
+        let runes = detail["runes"].as_array().into_iter().flatten().filter_map(|r| text(&r["name"]));
+        wanted.items.extend(runes.map(|name| (name.clone(), name)));
     }
     for goals in goals {
         wanted.gems.extend(goals.skills.iter().flat_map(|s| s.supports.iter().chain([&s.name])).cloned());

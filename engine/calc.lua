@@ -121,7 +121,7 @@ local function run(xml, job)
     build.characterLevelAutoMode = false
   end
   if job.group then build.mainSocketGroup = job.group end
-  local disabled = {}
+  local disabled, pasted = {}, nil
   for _, i in ipairs(job.disable or {}) do
     disabled[i], groups[i].enabled = groups[i].enabled, false
   end
@@ -132,7 +132,8 @@ local function run(xml, job)
       disabled[selected], original.enabled = original.enabled, false
     end
     build.skillsTab:PasteSocketGroup(job.skill)
-    if disabled[selected] ~= nil and original then keep_part(original.gemList[1], groups[#groups].gemList[1]) end
+    pasted = groups[#groups]
+    if disabled[selected] ~= nil and original then keep_part(original.gemList[1], pasted.gemList[1]) end
     build.mainSocketGroup = #groups
   end
   rebuild()
@@ -157,7 +158,10 @@ local function run(xml, job)
   end
   -- items, config and tree cannot be undone safely, so the next scenario loads the XML again
   if not (job.items or job.config or job.passives or job.nodes) then
-    if job.skill then table.remove(groups) end
+    -- the rebuild can add the skills granted by items after the pasted group
+    for i = #groups, 1, -1 do
+      if groups[i] == pasted then table.remove(groups, i) end
+    end
     for i, enabled in pairs(disabled) do groups[i].enabled = enabled end
     build.mainSocketGroup, build.characterLevel, build.characterLevelAutoMode = selected, level, auto
     if job.mods then
@@ -171,6 +175,12 @@ end
 
 local ATTRS = { "Str", "Dex", "Int" }
 
+local function kind_of(effect)
+  local types = effect and effect.skillTypes or {}
+  if types[SkillType.Minion] or types[SkillType.CreatesMinion] then return "minion" end
+  return types[SkillType.Attack] and "attack" or "spell"
+end
+
 -- Every gem, and the quest rewards that are not marked in the build
 local function catalog(xml)
   if clean ~= xml then loadBuildFromXML(xml, "lab") end
@@ -182,7 +192,7 @@ local function catalog(xml)
       if (gem["req" .. a] or 0) > top then color, top = a, gem["req" .. a] end
     end
     local effect = gem.grantedEffect
-    res.gems[gem.name] = { color = color, tags = gem.tagString or "", tier = gem.Tier or 0,
+    res.gems[gem.name] = { color = color, kind = kind_of(effect), tags = gem.tagString or "", tier = gem.Tier or 0,
       support = effect and effect.support or false, lineage = effect and effect.isLineage or false,
       id = (gem.gameId or ""):match("[^/]*$") }
   end
@@ -246,6 +256,137 @@ end
 
 local function plain(text)
   return (tostring(text):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", ""):gsub("{[^}]*}", ""))
+end
+
+-- Whether a mod template such as "Adds (1-2) to (3-4) Damage" can roll this line, and its ranges
+local function rolls(template, line)
+  local ranges = {}
+  local pattern = template:gsub("%((%-?[%d%.]+)%-(%-?[%d%.]+)%)", function(from, to)
+    ranges[#ranges + 1] = { tonumber(from), tonumber(to) }
+    return "\1"
+  end)
+  pattern = pattern:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%1"):gsub("\1", "(%%-?[%%d%%.]+)")
+  local values = { line:match("^" .. pattern .. "$") }
+  if #values == 0 then return end
+  for i, range in ipairs(ranges) do
+    local value = tonumber(values[i])
+    if not value or value < math.min(unpack(range)) - 1e-6 or value > math.max(unpack(range)) + 1e-6 then return end
+  end
+  return ranges
+end
+
+local function shape(mod) return mod[1]:gsub("[%d%.%(%)%-]", "") end
+
+-- Position of a mod among the ones of its group that the base can have; 1 is the best
+local function tier_of(mod, pool, item)
+  local tier, count = 1, 0
+  for _, other in pairs(pool) do
+    if other.weightKey and other.group == mod.group and other.type == mod.type and #other == #mod
+      and shape(other) == shape(mod) and item:GetModSpawnWeight(other) > 0 then
+      count = count + 1
+      if other.level > mod.level then tier = tier + 1 end
+    end
+  end
+  return tier, count
+end
+
+-- Affixes that could have produced the line, the best tier first
+local function affixes_of(item, line, lines)
+  local found = {}
+  for _, pool in ipairs({ item.affixes or {}, data.itemMods.Desecrated or {} }) do
+    for _, mod in pairs(pool) do
+      if mod.weightKey and (mod.type == "Prefix" or mod.type == "Suffix") and item:GetModSpawnWeight(mod) > 0 then
+        local ranges, whole = nil, true
+        for _, template in ipairs(mod) do
+          local hit = rolls(template, line)
+          ranges = ranges or hit
+          if not hit then
+            for _, other in ipairs(lines) do hit = hit or rolls(template, other.line) end
+          end
+          whole = whole and hit ~= nil
+        end
+        if ranges and whole then
+          local tier, of = tier_of(mod, pool, item)
+          found[#found + 1] = { affix = mod.type, name = mod.affix, tier = tier, of = of, ranges = ranges }
+        end
+      end
+    end
+  end
+  table.sort(found, function(a, b) return a.tier < b.tier or (a.tier == b.tier and a.name < b.name) end)
+  return found
+end
+
+local function only_affix(found)
+  for _, mod in ipairs(found) do
+    if mod.affix ~= found[1].affix then return end
+  end
+  return found[1] and found[1].affix
+end
+
+local function origin(line)
+  return line.fractured and "fractured" or line.desecrated and "desecrated" or line.crafted and "crafted" or nil
+end
+
+local function explicit_mods(item)
+  local lines, mods, sure = item.explicitModLines, {}, { Prefix = 0, Suffix = 0 }
+  local rolled = item.rarity == "RARE" or item.rarity == "MAGIC"
+  for i, line in ipairs(lines) do
+    local found = rolled and affixes_of(item, line.line, lines) or {}
+    mods[i] = { line = plain(line.line), origin = origin(line), found = found }
+    local affix = only_affix(found)
+    if affix then sure[affix] = sure[affix] + 1 end
+  end
+  for _, mod in ipairs(mods) do
+    -- when one side is already full, an ambiguous line can only be on the other
+    local affix = only_affix(mod.found) or sure.Suffix == 3 and "Prefix" or sure.Prefix == 3 and "Suffix" or nil
+    local best, last
+    for _, option in ipairs(mod.found) do
+      if option.affix == affix then best, last = best or option, option end
+    end
+    mod.found, mod.affix = nil, affix
+    if best then
+      mod.name, mod.tier, mod.of, mod.ranges = best.name, best.tier, best.of, best.ranges
+      if last.tier ~= best.tier then mod.worst = last.tier end
+    end
+  end
+  return mods
+end
+
+local function socketed_runes(item)
+  local base, specific = item:GetSocketedAugmentTypes()
+  local runes = {}
+  for _, name in ipairs(item.runes or {}) do
+    local rune = data.itemMods.Runes[name]
+    if rune then
+      local lines = {}
+      for _, mods in ipairs({ rune[base] or {}, specific ~= base and rune[specific] or {} }) do
+        for _, line in ipairs(mods) do lines[#lines + 1] = line end
+      end
+      runes[#runes + 1] = { name = name, lines = lines }
+    end
+  end
+  return runes
+end
+
+-- Sockets, runes and the origin and tier of each mod
+local function detail_of(item)
+  local implicits = {}
+  for _, line in ipairs(item.implicitModLines) do implicits[#implicits + 1] = plain(line.line) end
+  return { corrupted = item.corrupted or false, sockets = item.itemSocketCount or 0, quality = item.quality,
+    level = item.itemLevel, runes = socketed_runes(item), implicits = implicits, mods = explicit_mods(item) }
+end
+
+local function inspect(xml)
+  if clean ~= xml then loadBuildFromXML(xml, "lab") end
+  clean = xml
+  local res = { name = "inspect", items = setmetatable({}, { __jsontype = "object" }) }
+  for name, slot in pairs(build.itemsTab.slots) do
+    local item = build.itemsTab.items[slot.selItemId]
+    if item and item.base then
+      res.items[name] = detail_of(item)
+    end
+  end
+  return res
 end
 
 -- Gems, uniques and notables that contain every requested word
@@ -398,6 +539,7 @@ local function rate(xml, ask)
       if not best then refuse("does_not_fit", "this item fits no slot of the character") end
       best.title, best.base, best.level = item.title or item.name, item.baseName, item.requirements and item.requirements.level or 0
       best.rarity = item.rarity
+      if ask.detail then best.detail = detail_of(item) end
       return best
     end)
     res.items[i] = ok and entry or { error = failure(entry) }
@@ -417,6 +559,7 @@ local function batch(request)
   file:close()
   if request.catalog then emit("catalog", catalog, xml) end
   if request.lookup then emit("lookup", lookup, xml, request.lookup) end
+  if request.inspect then emit("inspect", inspect, xml) end
   if request.search then emit("search", search, xml, request.search) end
   if request.trade_stats then emit("trade_stats", trade_stats) end
   if request.weigh then emit("weigh", weigh, xml, request.weigh) end
