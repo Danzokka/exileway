@@ -81,12 +81,32 @@ pub(crate) fn hide_overlay(window: WebviewWindow) {
 #[allow(unsafe_code)]
 mod native {
     use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowPos, ShowWindow, HWND_TOPMOST, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE};
+    use windows_sys::Win32::Foundation::HWND;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, GWL_STYLE, HWND_TOPMOST, SWP_FRAMECHANGED,
+        SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE, WS_CAPTION, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX,
+        WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+    };
+
+    const FRAME: u32 = WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+
+    /// Tiling window managers place any window with a frame in their grid, so the card must not look like one.
+    fn make_floating(handle: HWND) {
+        // SAFETY: the caller passes a live window of this process.
+        unsafe {
+            let style = GetWindowLongPtrW(handle, GWL_STYLE) as u32;
+            SetWindowLongPtrW(handle, GWL_STYLE, ((style & !FRAME) | WS_POPUP) as isize);
+            let extended = GetWindowLongPtrW(handle, GWL_EXSTYLE) as u32;
+            SetWindowLongPtrW(handle, GWL_EXSTYLE, ((extended & !(WS_EX_APPWINDOW | WS_EX_WINDOWEDGE)) | WS_EX_TOOLWINDOW) as isize);
+        }
+    }
 
     pub(super) fn show(window: &WebviewWindow, at: PhysicalPosition<i32>, size: PhysicalSize<u32>) -> tauri::Result<()> {
         let handle = window.hwnd()?.0;
+        let flags = SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED;
+        make_floating(handle);
         // SAFETY: the handle belongs to a window that lives as long as the app.
-        unsafe { SetWindowPos(handle, HWND_TOPMOST, at.x, at.y, size.width as i32, size.height as i32, SWP_NOACTIVATE | SWP_SHOWWINDOW) };
+        unsafe { SetWindowPos(handle, HWND_TOPMOST, at.x, at.y, size.width as i32, size.height as i32, flags) };
         Ok(())
     }
 
