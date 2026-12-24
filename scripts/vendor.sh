@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Baixa em vendor/ o Path of Building, o LuaJIT e o luautf8 nas versões testadas, e compila o motor do Linux.
+# Downloads the tested versions of Path of Building, LuaJIT and luautf8 into vendor/ and builds the Linux engine.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 POB=3d6df1a6600976d50131baa5698e606f31e51db5
 LUAJIT=b82d612fe6d4d9901e63cb9fb9d7ddd201b03180
 LUAUTF8=a845c5b7f89995b7e1f10e34608fd2fa37ea9d87
 
-fetch() { # pasta, repositório, commit, padrões do sparse-checkout
+fetch() { # folder, repository, commit, sparse-checkout patterns
   local dir=vendor/$1 url=https://github.com/$2 commit=$3
   shift 3
   [ -d "$dir" ] && return

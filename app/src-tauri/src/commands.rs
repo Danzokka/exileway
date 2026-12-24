@@ -1,0 +1,136 @@
+use crate::capture;
+use crate::error::{CommandError, Result};
+use crate::state::Lab;
+use exileway_core::{planner, Settings};
+use serde_json::{json, Value};
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+use std::time::UNIX_EPOCH;
+use tauri::async_runtime::spawn_blocking;
+use tauri::{AppHandle, State, Url};
+
+type Shared<'a> = State<'a, Arc<Lab>>;
+
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    spawn_blocking(work).await.map_err(|e| CommandError::new("internal", e))?
+}
+
+fn build_name(build: &Path) -> Option<String> {
+    Some(build.file_stem()?.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+pub(crate) async fn health(lab: Shared<'_>) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        let build = lab.root().active_build()?;
+        let modified = fs::metadata(&build).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok());
+        Ok(json!({ "build": build_name(&build), "modified": modified.map(|m| m.as_millis() as u64) }))
+    })
+    .await
+}
+
+#[tauri::command]
+pub(crate) async fn calc(lab: Shared<'_>, jobs: Vec<Value>) -> Result<Vec<Value>> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.calc(&jobs)).await
+}
+
+#[tauri::command]
+pub(crate) async fn tool(lab: Shared<'_>, name: String, args: Value) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.tool(&name, &args)).await
+}
+
+#[tauri::command]
+pub(crate) async fn recollect(app: AppHandle, lab: Shared<'_>) -> Result<()> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.collect(&app)).await
+}
+
+/// Builds, plans, agents and saved choices, for the settings screen and the first use.
+#[tauri::command]
+pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        let settings = Settings::load(lab.root());
+        Ok(json!({
+            "captureKey": settings.capture_key(),
+            "captureWorking": capture::is_working(&app, settings.capture_key()),
+            "settings": settings,
+            "active": lab.root().active_build().ok().as_deref().and_then(build_name),
+            "builds": lab.root().builds(),
+            "plans": planner::plans(),
+            "agents": exileway_assistant::installed(),
+        }))
+    })
+    .await
+}
+
+#[tauri::command]
+pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) -> Result<()> {
+    let lab = lab.inner().clone();
+    capture::replace_shortcut(&app, Settings::load(lab.root()).capture_key(), settings.capture_key())?;
+    blocking(move || Ok(settings.save(lab.root())?)).await
+}
+
+#[tauri::command]
+pub(crate) async fn ask(app: AppHandle, lab: Shared<'_>, agent: String, text: String, session: Option<String>) -> Result<()> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.ask(&app, &agent, &text, session.as_deref())).await
+}
+
+#[tauri::command]
+pub(crate) fn stop_answer(lab: Shared<'_>) {
+    lab.stop_answer();
+}
+
+// The files packed in the app are the ones of the day it was built; the collected ones are on disk.
+async fn read_ui_file(lab: Shared<'_>, file: &'static str) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        let path = lab.root().ui().join(file);
+        if !path.exists() {
+            return Ok(Value::Null);
+        }
+        let failed = |code: &str, e: &dyn std::fmt::Display| CommandError::new(code, e).with(json!({ "path": path }));
+        let bytes = fs::read(&path).map_err(|e| failed("file_failed", &e))?;
+        serde_json::from_slice(&bytes).map_err(|e| failed("file_invalid", &e))
+    })
+    .await
+}
+
+#[tauri::command]
+pub(crate) async fn character(lab: Shared<'_>) -> Result<Value> {
+    read_ui_file(lab, "data.json").await
+}
+
+#[tauri::command]
+pub(crate) async fn tree(lab: Shared<'_>) -> Result<Value> {
+    read_ui_file(lab, "tree.json").await
+}
+
+fn https_only(url: &str) -> Result<Url> {
+    let parsed = Url::parse(url).ok().filter(|u| u.scheme() == "https" && u.has_host());
+    parsed.ok_or_else(|| CommandError::new("link_refused", "only https links are opened"))
+}
+
+#[tauri::command]
+pub(crate) async fn open_link(url: String) -> Result<()> {
+    let url = https_only(&url)?;
+    tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|e| CommandError::new("link_failed", e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_https_links_open() {
+        assert_eq!(https_only("https://mobalytics.gg/poe-2").unwrap().as_str(), "https://mobalytics.gg/poe-2");
+        for bad in ["javascript:alert(1)", "http://x.com", "file:///c:/windows", "https:", "ms-settings:", "", "https"] {
+            assert!(https_only(bad).is_err(), "{bad}");
+        }
+    }
+}

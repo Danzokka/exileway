@@ -1,5 +1,14 @@
 # Mudanças
 
+## 0.2.2
+
+- O app agora se chama ExileWay. A atualização leva o seu personagem, as builds e as escolhas.
+- Logo, cores e ícones novos.
+- Medir um item do jogo: passe o mouse nele e aperte Alt+X. O resultado aparece sobre o jogo, sem tirar o foco dele. O atalho pode ser trocado ou desligado em Configurações.
+- O app não acompanha mais tudo o que você copia: ele copia e lê uma vez a cada aperto do atalho, como a GGG pede.
+- No terminal, `poe2lab` virou `exway`. Se você usa o MCP, troque o caminho para `ExileWay\exway.exe`. As mensagens do terminal agora são em inglês, e a pasta do app só pode ser indicada por `EXILEWAY_ROOT`.
+- Links que não são https, vindos de uma build baixada, não aparecem nem abrem.
+
 ## 0.2.1
 
 - O retrato não encosta mais no nome em janelas estreitas.

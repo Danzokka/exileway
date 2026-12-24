@@ -1,0 +1,75 @@
+//! Needs vendor/ from scripts/vendor.sh; run with --ignored.
+#![cfg(unix)]
+
+use exileway_core::{Root, Tools};
+use serde_json::{json, Value};
+use std::path::Path;
+use std::{env, fs};
+
+const FOLDERS: [&str; 2] = ["vendor", "engine"];
+const UI_FILES: [&str; 2] = ["tree.json", "notes.json"];
+
+fn root(name: &str) -> Root {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
+    let root = env::temp_dir().join(format!("exileway-{name}-{}", std::process::id()));
+    for dir in ["builds", "ui"] {
+        fs::create_dir_all(root.join(dir)).unwrap();
+    }
+    fs::copy(repo.join("crates/exileway-core/tests/monk.xml"), root.join("builds/monk.xml")).unwrap();
+    fs::write(root.join("settings.json"), r#"{ "build": "monk" }"#).unwrap();
+    for file in UI_FILES {
+        fs::copy(repo.join("ui").join(file), root.join("ui").join(file)).unwrap();
+    }
+    for dir in FOLDERS {
+        std::os::unix::fs::symlink(repo.join(dir), root.join(dir)).unwrap();
+    }
+    Root::new(root)
+}
+
+#[test]
+#[ignore = "needs vendor/"]
+fn tools_answer_from_the_engine() {
+    let root = root("tools");
+    let mut tools = Tools::new(root.clone());
+
+    let character = tools.call("character", &json!({})).unwrap();
+    assert_eq!(character["class"], "Monk");
+    let life = character["stats"]["Life"].as_f64().unwrap();
+
+    let more = tools.call("simulate", &json!({ "mods": ["+100 to maximum Life"] })).unwrap();
+    assert!(more["changes"]["Life"]["after"].as_f64().unwrap() >= life + 100.0);
+
+    let boots = |life: u32| format!("Rarity: RARE\nTest\nWrapped Sandals\nImplicits: 0\n+{life} to maximum Life");
+    let rated = tools.call("rate_items", &json!({ "items": [boots(10), boots(90), "junk"] })).unwrap();
+    assert_eq!(rated["items"][0]["index"], 1);
+    assert_eq!(rated["items"][0]["slot"], "Boots");
+    assert_eq!(rated["items"][2]["error"]["code"], "unknown_item");
+    assert!(rated["dps"].is_number());
+
+    let found = tools.call("find_upgrades", &json!({ "slot": "Boots", "goal": "defence", "base": "Wrapped Sandals" })).unwrap();
+    assert!(found["link"].as_str().unwrap().starts_with("https://www.pathofexile.com/trade2/search/poe2/"));
+    assert!(found["best_mods"].as_array().unwrap().iter().any(|m| m["text"].as_str().unwrap().contains("maximum Life")));
+
+    let link =
+        tools.call("trade_link", &json!({ "category": "armour.boots", "stats": [{ "text": "movement speed", "min": 25 }] })).unwrap();
+    assert!(link["filters"][0].as_str().unwrap().contains("Movement Speed"));
+
+    let unique = tools.call("lookup", &json!({ "text": "coward's legacy", "kind": "unique" })).unwrap();
+    assert_eq!(unique["found"][0]["name"], "Coward's Legacy");
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+#[ignore = "needs vendor/"]
+fn refusals_carry_a_code() {
+    let root = root("refusals");
+    let mut tools = Tools::new(root.clone());
+    let unknown_slot = tools.call("find_upgrades", &json!({ "slot": "Tail" })).unwrap_err();
+    assert_eq!((unknown_slot.code(), unknown_slot.params()), ("unknown_slot", json!({ "slot": "Tail" })));
+    let bad_item = tools.call("simulate", &json!({ "items": [{ "slot": "Boots", "text": "junk" }] })).unwrap_err();
+    assert_eq!((bad_item.code(), bad_item.params()), ("unknown_item", json!({ "slot": "Boots" })));
+    assert_eq!(tools.call("dance", &json!({})).unwrap_err().code(), "unknown_tool");
+    let after_refusals: Value = tools.call("character", &json!({})).unwrap();
+    assert_eq!(after_refusals["class"], "Monk");
+    fs::remove_dir_all(&root).unwrap();
+}

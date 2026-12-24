@@ -1,8 +1,8 @@
--- Uso: luajit calc.lua jobs.json | luajit calc.lua --serve  (cwd = vendor/pob/src)
+-- Usage: luajit calc.lua jobs.json | luajit calc.lua --serve  (cwd = vendor/pob/src)
 local json = require("dkjson")
 local serving = arg[1] == "--serve"
-local jobs = serving and { fix_whirling = os.getenv("POB_PURO") ~= "1" } or json.decode(io.open(arg[1]):read("*a"))
--- o LuaJIT atual não aceita a primeira linha "#@" dos arquivos do PoB
+local jobs = serving and { fix_whirling = os.getenv("POB_UNPATCHED") ~= "1" } or json.decode(io.open(arg[1]):read("*a"))
+-- current LuaJIT refuses the "#@" first line of the Path of Building files
 function dofile(path)
   local f = assert(io.open(path))
   local src = f:read("*a"):gsub("^#[^\n]*", "")
@@ -11,7 +11,7 @@ function dofile(path)
 end
 dofile("HeadlessWrapper.lua")
 
--- o PoB 0.26.0 não marca o Whirling Blades como projétil, e o dano de projétil fica de fora
+-- Path of Building 0.26.0 does not flag Whirling Blades as a projectile, which leaves projectile damage out
 if jobs.fix_whirling then
   local flags = data.skills.WhirlingBladesPlayer.statSets[1].baseFlags
   flags.attack, flags.projectile = true, true
@@ -25,6 +25,21 @@ local KEYS = { "CombinedDPS", "TotalDPS", "AverageDamage", "Speed", "CritChance"
   "ChaosMaximumHitTaken", "EvadeChance", "BlockChance", "SpellSuppressionChance", "LifeRegenRecovery", "Accuracy",
   "ManaRegenRecovery", "AreaOfEffectRadiusMetres" }
 local DAMAGE = { "Physical", "Lightning", "Cold", "Fire", "Chaos" }
+
+-- A refusal that Rust and the interface recognize by its code
+local function refuse(code, message, params)
+  error({ code = code, message = message, params = setmetatable(params or {}, { __jsontype = "object" }) }, 0)
+end
+
+local function item_from(text, slot)
+  local item = new("Item"):Item(text)
+  if not item.base then refuse("unknown_item", "this text is not an item that Path of Building knows", { slot = slot }) end
+  return item
+end
+
+local function slot_named(name)
+  return build.itemsTab.slots[name] or refuse("unknown_slot", "unknown slot: " .. tostring(name), { slot = name })
+end
 
 local function rebuild()
   build.buildFlag = true
@@ -53,7 +68,7 @@ local function with_nodes(xml, job)
   end, 1))
 end
 
--- XML do build que está na memória sem nenhum cenário aplicado
+-- XML of the build in memory while no scenario is applied to it
 local clean
 
 local function run(xml, job)
@@ -63,13 +78,13 @@ local function run(xml, job)
   local groups, input = build.skillsTab.socketGroupList, build.configTab.input
   local selected, level, auto, mods = build.mainSocketGroup, build.characterLevel, build.characterLevelAutoMode, input.customMods
   for slot, text in pairs(job.items or {}) do
+    local target = slot_named(slot)
     if text == "" then
-      build.itemsTab.slots[slot]:SetSelItemId(0)
+      target:SetSelItemId(0)
     else
-      local item = new("Item"):Item(text)
-      assert(item.base, "item nao reconhecido em " .. slot)
+      local item = item_from(text, slot)
       build.itemsTab:AddItem(item, true)
-      build.itemsTab.slots[slot]:SetSelItemId(item.id)
+      target:SetSelItemId(item.id)
     end
   end
   for key, value in pairs(job.config or {}) do input[key] = value end
@@ -85,7 +100,7 @@ local function run(xml, job)
     disabled[i], groups[i].enabled = groups[i].enabled, false
   end
   if job.skill then
-    -- o grupo colado substitui o original: com os dois ligados, os requisitos dos suportes contam em dobro
+    -- the pasted group replaces the original: with both on, the support requirements count twice
     local original = groups[selected]
     if original and original.gemList[1] and job.skill:find(original.gemList[1].nameSpec, 1, true) == 1 then
       disabled[selected], original.enabled = original.enabled, false
@@ -112,7 +127,7 @@ local function run(xml, job)
       table.insert(res.supports, effect.grantedEffect.name)
     end
   end
-  -- itens, config e árvore não se desfazem com segurança: o próximo cenário recarrega o XML
+  -- items, config and tree cannot be undone safely, so the next scenario loads the XML again
   if not (job.items or job.config or job.passives or job.nodes) then
     if job.skill then table.remove(groups) end
     for i, enabled in pairs(disabled) do groups[i].enabled = enabled end
@@ -128,7 +143,7 @@ end
 
 local ATTRS = { "Str", "Dex", "Int" }
 
--- Catálogo do PoB: todas as gemas, e as recompensas de quest desmarcadas no build
+-- Every gem, and the quest rewards that are not marked in the build
 local function catalog(xml)
   if clean ~= xml then loadBuildFromXML(xml, "lab") end
   clean = xml
@@ -159,9 +174,9 @@ local function base_of(name)
   if best then return best, data.itemBasesByName[best][1] end
 end
 
--- Requisitos por nível de gema e por base; `uniques` e `passives` resolvem nome -> base e stringId -> nó
+-- Requirements by gem level and by base; `uniques` maps name to base and `passives` maps stringId to node
 local function lookup(xml, ask)
-  -- sem a marca, uma tabela vazia viraria lista no JSON
+  -- without the mark, an empty table would become a list in the JSON
   local function map() return setmetatable({}, { __jsontype = "object" }) end
   local res = { name = "lookup", gems = map(), bases = map(), uniques = map(), passives = map() }
   local by_name = {}
@@ -205,7 +220,7 @@ local function plain(text)
   return (tostring(text):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", ""):gsub("{[^}]*}", ""))
 end
 
--- Busca no banco do PoB: gemas, únicos e notáveis que contêm todas as palavras pedidas
+-- Gems, uniques and notables that contain every requested word
 local function search(xml, ask)
   local words, found = {}, {}
   for word in ask.text:lower():gmatch("%S+") do words[#words + 1] = word end
@@ -249,7 +264,7 @@ local function search(xml, ask)
   return res
 end
 
--- Todos os filtros de mod do trade, da lista que o PoB distribui
+-- Every mod filter of the trade site, from the list that Path of Building ships
 local function trade_stats()
   local res = { name = "trade_stats", stats = {} }
   for _, group in ipairs(LoadModule("Data/TradeSiteStats")) do
@@ -270,22 +285,16 @@ local function scorer(goal, base)
   end
 end
 
-local function item_from(text)
-  local item = new("Item"):Item(text)
-  assert(item.base, "não reconheci o item")
-  return item
-end
-
--- Quanto cada mod possível no espaço vale para este personagem, por unidade, num item liso da mesma base
+-- What each unit of every possible mod of the slot is worth for this character, on a blank item of the same base
 local function weigh(xml, ask)
   if clean ~= xml then loadBuildFromXML(xml, "lab") end
   clean = xml
-  local slot = assert(build.itemsTab.slots[ask.slot], "espaço desconhecido: " .. tostring(ask.slot))
+  local slot = slot_named(ask.slot)
   local current = build.itemsTab.items[slot.selItemId]
-  assert(current or ask.base, "não há nada em " .. ask.slot .. "; diga a base do item")
-  local blank = item_from("Rarity: RARE\nLiso\n" .. (ask.base or current.baseName))
+  if not (current or ask.base) then refuse("empty_slot", "nothing in " .. ask.slot .. ": give the item base", { slot = ask.slot }) end
+  local blank = item_from("Rarity: RARE\nBlank\n" .. (ask.base or current.baseName))
   local option, category = LoadModule("Classes/TradeHelpers").getTradeCategory(ask.slot, blank)
-  assert(category, "o trade não tem categoria para " .. ask.slot)
+  if not category then refuse("no_trade_category", "the trade site has no category for " .. ask.slot, { slot = ask.slot }) end
   local calc, base = build.calcsTab:GetMiscCalculator()
   local empty = calc({ repSlotName = ask.slot, repItem = blank })
   local score, mods, seen = scorer(ask.goal, base), {}, {}
@@ -308,22 +317,28 @@ local function weigh(xml, ask)
   return { name = "weigh", category = option, base = blank.baseName, mods = mods, current = score(base, empty) * 1000 }
 end
 
+-- Errors that Path of Building raises come as text with the file position
+local function failure(err)
+  if type(err) == "table" and err.code then return err end
+  return { code = "engine_failed", message = (tostring(err):gsub("^.-:%d+: ", "")) }
+end
+
 local EQUIPPED = { "Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Ring 3", "Belt" }
 local RATED = { "CombinedDPS", "Life", "EnergyShield", "TotalEHP", "FireResist", "ColdResist", "LightningResist", "ChaosResist", "SpiritUnreserved" }
 
--- Itens copiados do jogo ou do trade, cada um no melhor espaço em que cabe
+-- Items copied from the game or from the trade site, each one in the best slot it fits
 local function rate(xml, ask)
   if clean ~= xml then loadBuildFromXML(xml, "lab") end
   clean = xml
   local calc, base = build.calcsTab:GetMiscCalculator()
-  local score, overall, res = scorer(ask.goal, base), scorer("balanced", base), { name = "rate", items = {} }
+  local score, overall, res = scorer(ask.goal, base), scorer("balanced", base), { name = "rate", items = {}, dps = base.CombinedDPS or 0 }
   for i, text in ipairs(ask.items) do
     local ok, entry = pcall(function()
       local item, best = item_from(text)
       for _, slot in ipairs(EQUIPPED) do
         if build.itemsTab.slots[slot] and build.itemsTab:IsItemValidForSlot(item, slot) and (not ask.slot or ask.slot == slot) then
           local out = calc({ repSlotName = slot, repItem = item })
-          -- o equilíbrio desempata: pela defesa, uma arma vale o mesmo nas duas mãos
+          -- the balanced score breaks ties: by defence alone, a weapon is worth the same in both hands
           local value, tie = score(out, base), overall(out, base)
           if not best or value > best.score or (value == best.score and tie > best.tie) then
             best = { slot = slot, score = value, tie = tie, delta = {}, missing = {} }
@@ -334,11 +349,11 @@ local function rate(xml, ask)
           end
         end
       end
-      assert(best, "não cabe em nenhum espaço do personagem")
+      if not best then refuse("does_not_fit", "this item fits no slot of the character") end
       best.title, best.base, best.level = item.title or item.name, item.baseName, item.requirements and item.requirements.level or 0
       return best
     end)
-    res.items[i] = ok and entry or { error = tostring(entry):gsub("^.-:%d+: ", "") }
+    res.items[i] = ok and entry or { error = failure(entry) }
   end
   return res
 end
@@ -346,7 +361,7 @@ end
 local function emit(name, fn, ...)
   local ok, res = pcall(fn, ...)
   if not ok then clean = nil end
-  io.write("@@", json.encode(ok and res or { name = name, error = tostring(res) }), "\n")
+  io.write("@@", json.encode(ok and res or { name = name, error = failure(res) }), "\n")
 end
 
 local function batch(request)
@@ -373,7 +388,7 @@ io.flush()
 for line in io.lines() do
   local ok, request = pcall(json.decode, line)
   if ok and request then ok, request = pcall(batch, request) end
-  if not ok then io.write("@@", json.encode({ name = "pedido", error = tostring(request) }), "\n") end
+  if not ok then io.write("@@", json.encode({ name = "request", error = failure(request) }), "\n") end
   io.write("@@END\n")
   io.flush()
 end

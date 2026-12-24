@@ -1,20 +1,20 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "poe2-lab",
-  "identifier": "dev.poe2lab.app",
+  "productName": "ExileWay",
+  "identifier": "dev.exileway.app",
   "build": {
-    "frontendDist": "../../design"
+    "frontendDist": "../../ui"
   },
   "app": {
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "poe2-lab",
+        "title": "ExileWay",
         "width": 1440,
         "height": 900,
         "minWidth": 900,
         "minHeight": 600,
-        "backgroundColor": "#0f0d0b"
+        "backgroundColor": "#12161f"
       }
     ],
     "security": {
@@ -38,7 +38,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg3MkZCQUE0QzJFRjNBQ0EKUldUS091L0NwTG92aDlPTEdyRGJ1SkFxc3BSWjRiMW5neU1MVnNaRnJVR2pOS2NNNWI0VkcrODIK",
       "endpoints": [
-        "https://github.com/Danzokka/poe2-lab/releases/latest/download/latest.json"
+        "https://github.com/Danzokka/exileway/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "quiet"

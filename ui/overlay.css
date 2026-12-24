@@ -1,0 +1,14 @@
+html,body.over{background:transparent;overflow:hidden;scrollbar-gutter:auto}
+.over .card{margin:6px;padding:14px 16px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-lg);box-shadow:0 4px 6px rgb(0 0 0 / .5)}
+.over header{display:flex;align-items:flex-start;gap:12px}
+.over header div{flex:1}
+.over header b{display:block;font:600 15px/20px var(--display)}
+.over .close{width:28px;height:28px;margin:-4px -6px 0 0;border:0;border-radius:var(--r-sm);background:none;color:var(--ink2);cursor:pointer}
+.over .close:hover{background:var(--raise);color:var(--ink)}
+.over .lead{margin:10px 0;font:600 28px/32px var(--display)}
+.over .lead small{font:500 13px/18px var(--sans)}
+.over dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px;margin:0}
+.over dt{color:var(--ink2);font-size:12px;line-height:16px}
+.over dd{margin:0;font-weight:600}
+.over .up{color:var(--gain)}.over .down{color:var(--loss)}.over .same{color:var(--ink2)}
+.over .short{margin-top:10px;color:var(--loss);font-size:13px}

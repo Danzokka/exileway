@@ -4,15 +4,15 @@
 __pycache__/
 .playwright-mcp/
 
-# dados de quem usa
+# player data
 /builds/
 /cache/
 /settings.json
-/design/data.json
-/design/img/gems/
-/design/img/items/
+/ui/data.json
+/ui/img/gems/
+/ui/img/items/
 
-# laboratório local
+# local lab
 /.agents/
 /.claude/
 /.mcp.json

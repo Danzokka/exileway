@@ -1,13 +1,26 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/cli", "app/src-tauri"]
-default-members = ["crates/core", "crates/cli"]
+members = ["crates/*", "app/src-tauri"]
+default-members = ["crates/*", "app/src-tauri"]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
+license = "MIT"
+repository = "https://github.com/Danzokka/exileway"
 
 [workspace.dependencies]
+exileway-assistant = { path = "crates/exileway-assistant" }
+exileway-core = { path = "crates/exileway-core" }
+exileway-pob = { path = "crates/exileway-pob" }
+exileway-trade = { path = "crates/exileway-trade" }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+
+[workspace.lints.rust]
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+unreachable_pub = "warn"
+unsafe_code = "deny"

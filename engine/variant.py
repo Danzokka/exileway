@@ -1,4 +1,4 @@
-"""Aplica a árvore de um arquivo .build (planner do jogo) sobre um XML do PoB."""
+"""Applies the tree of a .build file (game planner) to a Path of Building XML."""
 import json, re
 from pathlib import Path
 

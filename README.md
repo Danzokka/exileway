@@ -1,4 +1,4 @@
-# poe2-lab
+# ExileWay
 
 Laboratório de builds de Path of Exile 2 para Windows. Lê o personagem salvo no [Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), roda o mesmo motor de cálculo e mostra o que mais melhora a sua build.
 
@@ -6,11 +6,11 @@ Laboratório de builds de Path of Exile 2 para Windows. Lê o personagem salvo n
 
 ## Instalar
 
-1. Baixe o `poe2-lab-setup.exe` da [última release](https://github.com/Danzokka/poe2-lab/releases/latest). O instalador não tem assinatura da Microsoft: no aviso do SmartScreen, clique em Mais informações e em Executar assim mesmo.
+1. Baixe o `exileway-setup.exe` da [última release](https://github.com/Danzokka/exileway/releases/latest). O instalador não tem assinatura da Microsoft: no aviso do SmartScreen, clique em Mais informações e em Executar assim mesmo.
 2. No Path of Building para PoE2, importe o seu personagem e salve o build.
-3. Abra o poe2-lab e escolha o build.
+3. Abra o ExileWay e escolha o build.
 
-Instala em `%LOCALAPPDATA%\Programs\poe2-lab`, sem administrador, e se atualiza sozinho.
+Instala em `%LOCALAPPDATA%\Programs\ExileWay`, sem administrador, e se atualiza sozinho.
 
 ## O que faz
 
@@ -27,44 +27,47 @@ Usa o [Claude Code](https://code.claude.com/docs) ou o [Codex](https://developer
 
 ### Trade e regras da GGG
 
-O app **não chama a API do trade nem a da conta**: ele só monta links, e quem pesquisa e compra é você. A [documentação da GGG](https://www.pathofexile.com/developer/docs) não libera essas APIs para terceiros. Ele também não lê nem toca no jogo; a área de transferência só é lida quando você liga o acompanhamento, e só textos de item são usados.
+O app **não chama a API do trade nem a da conta**: ele só monta links, e quem pesquisa e compra é você. A [documentação da GGG](https://www.pathofexile.com/developer/docs) não libera essas APIs para terceiros. Ele não lê a memória nem a tela do jogo. Com o mouse sobre um item, o atalho (Alt+X, dá para trocar ou desligar) copia o item uma vez, lê a área de transferência uma vez e mostra o resultado sobre o jogo; só textos de item são usados.
 
 ## Terminal
 
-O `poe2lab.exe` fica na pasta do app.
+O `exway.exe` fica na pasta do app.
 
-    poe2lab char                                  # personagem
-    poe2lab calc --mod "30% increased Attack Speed"
-    poe2lab upgrades Boots --goal defence --max "5 chaos"
-    poe2lab rate item1.txt item2.txt              # ou "-" para ler da entrada
-    poe2lab lookup execute --kind support
-    poe2lab ask "o que trava o meu dano?"
-    poe2lab builds | use NOME | plans | collect
-    poe2lab --help
+    exway char                                  # personagem
+    exway calc --mod "30% increased Attack Speed"
+    exway upgrades Boots --goal defence --max "5 chaos"
+    exway rate item1.txt item2.txt              # ou "-" para ler da entrada
+    exway lookup execute --kind support
+    exway ask "o que trava o meu dano?"
+    exway builds | use NOME | plans | collect
+    exway --help
 
 ### MCP
 
 As mesmas ferramentas em qualquer agente:
 
-    claude mcp add poe2lab -- "%LOCALAPPDATA%\Programs\poe2-lab\poe2lab.exe" mcp
+    claude mcp add exileway -- "%LOCALAPPDATA%\Programs\ExileWay\exway.exe" mcp
 
 ## Desenvolver
 
 Linux ou WSL, com Rust, gcc, make, `libwebkit2gtk-4.1-dev` e `libgtk-3-dev`.
 
     scripts/vendor.sh                             # Path of Building, LuaJIT e luautf8
-    cargo run --release -p poe2lab-app
+    cargo run --release -p exileway-app
     cargo test --workspace                        # e --ignored para os que usam o motor
 
 | Pasta | O quê |
 |---|---|
 | `engine/calc.lua` | conversa com o Path of Building sem interface |
-| `crates/core` | coleta, conselhos, links de trade, ferramentas, MCP e assistente |
-| `crates/cli` | o `poe2lab` |
-| `app/src-tauri` | a janela e o atualizador |
-| `design` | as telas; `notes.json` guarda o que o Path of Building não calcula |
+| `crates/exileway-pob` | motor em LuaJIT, personagem, cenários e texto de item |
+| `crates/exileway-trade` | buscas e links do trade, sem rede |
+| `crates/exileway-core` | pastas, configurações, planner, coleta, conselhos e ferramentas |
+| `crates/exileway-assistant` | agente de IA e servidor MCP |
+| `crates/exileway-cli` | o `exway` |
+| `app/src-tauri` | a janela, o atalho, a janela sobre o jogo e o atualizador |
+| `ui` | as telas; `strings.js` traduz os códigos do Rust e `notes.json` guarda o que o Path of Building não calcula |
 
-Instalador: `scripts/package.sh`, com `cargo-xwin`, `mingw-w64`, `nsis` e `rsync`. Depois de um patch que mude a árvore: `python3 design/tree_data.py && python3 design/assets.py`.
+Instalador: `scripts/package.sh`, com `cargo-xwin`, `mingw-w64`, `nsis` e `rsync`. Depois de um patch que mude a árvore: `python3 ui/tree_data.py && python3 ui/assets.py`.
 
 ### Publicar
 

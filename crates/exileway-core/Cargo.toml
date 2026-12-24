@@ -1,0 +1,20 @@
+[package]
+name = "exileway-core"
+description = "Builds, planner, measurements and advice behind ExileWay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+exileway-pob.workspace = true
+exileway-trade.workspace = true
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ureq = "3"

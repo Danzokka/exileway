@@ -1,86 +1,184 @@
 Unicode true
 !include LogicLib.nsh
 !include FileFunc.nsh
-!define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\poe2-lab"
+!ifndef NAME
+  !define NAME "ExileWay"
+!endif
+; Name until 0.2.1; the old install hands its data over to the new one.
+!ifndef OLD
+  !define OLD "poe2-lab"
+!endif
+!ifndef OLD_CLI
+  !define OLD_CLI "poe2lab"
+!endif
+!define KEYS "Software\Microsoft\Windows\CurrentVersion\Uninstall"
+!define UNINSTALL "${KEYS}\${NAME}"
 
-Name "poe2-lab"
+Name "${NAME}"
 OutFile "${OUTFILE}"
 Icon "${ICON}"
 UninstallIcon "${ICON}"
 RequestExecutionLevel user
-InstallDir "$LOCALAPPDATA\Programs\poe2-lab"
+InstallDir "$LOCALAPPDATA\Programs\${NAME}"
 InstallDirRegKey HKCU "${UNINSTALL}" "InstallLocation"
 SetCompressor /SOLID lzma
 Page directory
 Page instfiles
 UninstPage uninstConfirm
 UninstPage instfiles
+Var OldDir
 
-; O motor sai sozinho quando o app fecha, mas leva um instante para soltar os arquivos.
-!macro CloseApp
-  nsExec::Exec 'taskkill /IM poe2-lab.exe /F'
+; The engine exits when the app closes, but takes a moment to release its files.
+!macro CloseApp DIR APP CLI
+  nsExec::Exec 'taskkill /IM "${APP}" /F'
   Pop $0
-  nsExec::Exec 'taskkill /IM poe2lab.exe /F'
+  nsExec::Exec 'taskkill /IM "${CLI}" /F'
   Pop $0
   ${For} $1 1 50
+    ${IfNot} ${FileExists} "${DIR}\vendor\luajit\src\luajit.exe"
+      ${Break}
+    ${EndIf}
     ClearErrors
-    Delete "$INSTDIR\vendor\luajit\src\luajit.exe"
+    FileOpen $2 "${DIR}\vendor\luajit\src\luajit.exe" a
     ${IfNot} ${Errors}
+      FileClose $2
       ${Break}
     ${EndIf}
     Sleep 100
   ${Next}
 !macroend
 
+!macro CopyOld PATH
+  ${If} ${FileExists} "$OldDir\${PATH}"
+    CopyFiles /SILENT "$OldDir\${PATH}" "$INSTDIR"
+  ${EndIf}
+!macroend
+
+Function MoveFromOld
+  ReadRegStr $OldDir HKCU "${KEYS}\${OLD}" "InstallLocation"
+  ${If} $OldDir == ""
+  ${OrIfNot} ${FileExists} "$OldDir\${OLD}.exe"
+    Return
+  ${EndIf}
+  ; whoever already uses the new version keeps its data
+  ${If} $OldDir != $INSTDIR
+    ${If} ${FileExists} "$INSTDIR\ui\data.json"
+    ${OrIf} ${FileExists} "$INSTDIR\design\data.json"
+      Return
+    ${EndIf}
+  ${EndIf}
+  !insertmacro CloseApp $OldDir "${OLD}.exe" "${OLD_CLI}.exe"
+  ${If} $OldDir != $INSTDIR
+    ClearErrors
+    !insertmacro CopyOld "builds"
+    !insertmacro CopyOld "design"
+    !insertmacro CopyOld "cache"
+    !insertmacro CopyOld "settings.json"
+    ${If} ${Errors}
+      MessageBox MB_OK|MB_ICONSTOP "Não consegui copiar os seus dados do ${OLD}. Ele continua instalado, e nada foi apagado." /SD IDOK
+      SetErrorLevel 2
+      Abort
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+; Until 0.2.1 the collected data and the art were in design\.
+Function RenameUi
+  ${IfNot} ${FileExists} "$INSTDIR\design\*.*"
+  ${OrIf} ${FileExists} "$INSTDIR\ui\*.*"
+    Return
+  ${EndIf}
+  ClearErrors
+  Rename "$INSTDIR\design" "$INSTDIR\ui"
+  ${If} ${Errors}
+    MessageBox MB_OK|MB_ICONSTOP "Não consegui preparar a pasta dos seus dados. Feche o ${NAME} e tente de novo. Nada foi apagado." /SD IDOK
+    SetErrorLevel 2
+    Abort
+  ${EndIf}
+FunctionEnd
+
+Function RemoveOld
+  ${If} $OldDir == ""
+  ${OrIfNot} ${FileExists} "$OldDir\${OLD}.exe"
+    Return
+  ${EndIf}
+  ${If} $OldDir != $INSTDIR
+  ${AndIfNot} ${FileExists} "$INSTDIR\ui\tree.json"
+    Return
+  ${EndIf}
+  Delete "$OldDir\${OLD}.exe"
+  Delete "$OldDir\${OLD_CLI}.exe"
+  ${If} $OldDir != $INSTDIR
+    RMDir /r "$OldDir\vendor"
+    RMDir /r "$OldDir\engine"
+    RMDir /r "$OldDir\design"
+    RMDir /r "$OldDir\cache"
+    RMDir /r "$OldDir\builds"
+    Delete "$OldDir\uninstall.exe"
+    Delete "$OldDir\LICENSE"
+    Delete "$OldDir\THIRD_PARTY.md"
+    Delete "$OldDir\settings.json"
+    RMDir "$OldDir"
+  ${EndIf}
+  Delete "$SMPROGRAMS\${OLD}.lnk"
+  DeleteRegKey HKCU "${KEYS}\${OLD}"
+FunctionEnd
+
 Section
-  !insertmacro CloseApp
+  !insertmacro CloseApp $INSTDIR "${NAME}.exe" "exway.exe"
+  SetOutPath "$INSTDIR"
+  Call MoveFromOld
+  Call RenameUi
   RMDir /r "$INSTDIR\vendor"
   RMDir /r "$INSTDIR\engine"
-  SetOutPath "$INSTDIR"
-  File "${STAGE}\poe2-lab.exe"
-  File "${STAGE}\poe2lab.exe"
+  ClearErrors
+  File "/oname=${NAME}.exe" "${STAGE}\ExileWay.exe"
+  File "${STAGE}\exway.exe"
   File "${STAGE}\LICENSE"
   File "${STAGE}\THIRD_PARTY.md"
   File /r "${STAGE}\vendor"
   File /r "${STAGE}\engine"
-  ; o personagem, as escolhas e a arte baixada são de quem usa: a atualização só soma
-  File /r "${STAGE}\design"
-  CreateShortcut "$SMPROGRAMS\poe2-lab.lnk" "$INSTDIR\poe2-lab.exe"
+  ; the character, the choices and the downloaded art belong to the player: an update only adds files
+  File /r "${STAGE}\ui"
+  CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${NAME}.exe"
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  WriteRegStr HKCU "${UNINSTALL}" "DisplayName" "poe2-lab"
+  WriteRegStr HKCU "${UNINSTALL}" "DisplayName" "${NAME}"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINSTALL}" "DisplayIcon" "$INSTDIR\poe2-lab.exe"
+  WriteRegStr HKCU "${UNINSTALL}" "DisplayIcon" "$INSTDIR\${NAME}.exe"
   WriteRegStr HKCU "${UNINSTALL}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegStr HKCU "${UNINSTALL}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
   WriteRegDWORD HKCU "${UNINSTALL}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL}" "NoRepair" 1
+  ${IfNot} ${Errors}
+    Call RemoveOld
+  ${EndIf}
 SectionEnd
 
-; O atualizador do Tauri passa /R para o app reabrir no fim.
+; The Tauri updater passes /R so the app opens again at the end.
 Function .onInstSuccess
   ${GetParameters} $0
   ClearErrors
   ${GetOptions} $0 "/R" $1
   ${IfNot} ${Errors}
-    Exec '"$INSTDIR\poe2-lab.exe"'
+    Exec '"$INSTDIR\${NAME}.exe"'
   ${EndIf}
 FunctionEnd
 
 Section Uninstall
-  !insertmacro CloseApp
+  !insertmacro CloseApp $INSTDIR "${NAME}.exe" "exway.exe"
   RMDir /r "$INSTDIR\vendor"
   RMDir /r "$INSTDIR\engine"
-  RMDir /r "$INSTDIR\design"
+  RMDir /r "$INSTDIR\ui"
   RMDir /r "$INSTDIR\cache"
-  Delete "$INSTDIR\poe2-lab.exe"
-  Delete "$INSTDIR\poe2lab.exe"
+  Delete "$INSTDIR\${NAME}.exe"
+  Delete "$INSTDIR\exway.exe"
   Delete "$INSTDIR\uninstall.exe"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\THIRD_PARTY.md"
   Delete "$INSTDIR\settings.json"
-  Delete "$SMPROGRAMS\poe2-lab.lnk"
+  Delete "$SMPROGRAMS\${NAME}.lnk"
   DeleteRegKey HKCU "${UNINSTALL}"
-  ; builds\ fica: é o histórico do personagem
+  ; builds\ stays: it is the history of the character
   RMDir "$INSTDIR"
 SectionEnd

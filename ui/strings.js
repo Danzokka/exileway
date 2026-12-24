@@ -1,0 +1,145 @@
+/* Portuguese for the codes and names that come from Rust; app.js, tools.js and overlay.js write the rest */
+const SLOT_NAMES = { 'Weapon 1': 'Arma principal', 'Weapon 2': 'Secundária', 'Weapon 1 Swap': 'Arma principal II', 'Weapon 2 Swap': 'Secundária II', Helmet: 'Elmo', 'Body Armour': 'Corpo', Gloves: 'Luvas', Boots: 'Botas', Amulet: 'Amuleto', 'Ring 1': 'Anel 1', 'Ring 2': 'Anel 2', 'Ring 3': 'Anel 3', Belt: 'Cinto', 'Flask 1': 'Frasco 1', 'Flask 2': 'Frasco 2', 'Charm 1': 'Charm 1', 'Charm 2': 'Charm 2', 'Charm 3': 'Charm 3' };
+const ATTRIBUTE_NAMES = { Str: 'força', Dex: 'destreza', Int: 'inteligência' };
+const slotName = slot => SLOT_NAMES[slot] || slot;
+const stageName = name => name === 'own' ? 'Seu personagem' : name.replace('Act ', 'Ato ').replace('Level', 'nível').replace('Early maps', 'Primeiros mapas');
+const sourceName = source => source === 'tree_and_class' ? 'Árvore e classe' : source;
+const keyLabel = key => key.replace(/Key|Digit/g, '').split('+').join(' + ');
+
+const PART_NAMES = { first_swap: 'a primeira troca de suporte', quest_rewards: 'as recompensas de quest marcadas', capped_resists: 'as resistências em 75%', skills_off: 'as skills fora da build desligadas' };
+const EFFECT_NAMES = { CombinedDPS: 'DPS', TotalEHP: 'EHP', SpiritUnreserved: 'Spirit livre', Resists: 'Resistências' };
+const resistsText = values => values.map(v => fmt(v)).join(' / ');
+
+const CAVEATS = {
+  'Hit and Run': 'só depois de andar uma distância; o PoB conta sempre',
+  "Garukhan's Resolve": 'precisa de Combo; o PoB conta sempre',
+  'Inexorable Critical': 'o PoB assume 10 s sem crítico; real ≈ +3,5%',
+  'Avowed Inexorable Critical': 'mesma ressalva do Inexorable Critical',
+  'Minion Pact I': 'só funciona com um minion com vida sobrando para drenar; o PoB conta sempre',
+  'Minion Pact II': 'só funciona com um minion com vida sobrando para drenar; o PoB conta sempre'
+};
+const NOTES = {
+  blade_of_night: {
+    title: 'Engastar o Blade of Night e abrir os packs com ele',
+    why: 'Ele aplica Engulfed in Darkness: cada Impale do Whirling Blades nesses alvos gera Darkness, que carrega o Eclipse. E é ele que extrai os Impales (quem aplica Impale não extrai). O PoB não calcula isso.',
+    effects: [['Eclipse', 'carrega pelo Impale'], ['Impale', 'passa a ser extraído']]
+  },
+  glory_maces: { title: 'Duas maces de Glory no set II', why: 'Só para o Eclipse: as duas somam mais de 100% de retenção de Glory.', effects: [['Glory', 'retida sempre']] },
+  chakra_of_rhythm: { title: 'Pegar o notável Chakra of Rhythm', why: 'A 1 ponto do seu caminho: 6% de velocidade de ataque.' }
+};
+const SWAP_REASONS = {
+  "Dominus' Grasp": "Troca de chefe: o Dominus' Grasp só dobra os chains, então não soma em alvo único, mas ajuda a limpar pack. O Close Combat rende o máximo colado no alvo e some a partir de 3,5 m."
+};
+const KEEP_REASONS = {
+  'Grim Bargain': 'Sem o Blade of Night, ele é a sua única fonte de Darkness. Desligue só depois de engastar o Blade of Night.'
+};
+
+const ACTIONS = {
+  quest_rewards: a => ({
+    title: 'Marcar as recompensas de quest no PoB',
+    why: `${a.count} recompensas estão desmarcadas no seu build. Confira no jogo se Spirit e resistências batem.`
+  }),
+  note: a => ({ title: a.title, why: a.why, ...NOTES[a.id] }),
+  cap_resists: a => ({
+    title: `Fechar as resistências com ${LIST.format(a.pieces.map(p => slotName(p.slot).toLowerCase()))}`,
+    why: `${LIST.format(a.pieces.map(p => p.name))} são as peças que menos seguram DPS e vida efetiva hoje.`
+  }),
+  swap_support: a => ({
+    title: `Trocar ${a.from} por ${a.to}`,
+    why: [SWAP_REASONS[a.from] || a.why || `Tirar o ${a.from} não muda o DPS no PoB; o ${a.to} é o melhor dos ${a.tried} que testei no lugar.`,
+      ...Object.entries(a.missing).map(([k, v]) => `Falta ${fmt(v)} de ${ATTRIBUTE_NAMES[k]}.`)].join(' ')
+  }),
+  raise_gem: a => ({
+    title: `Subir o ${a.gem} do ${a.from} ao ${a.to}`,
+    why: `O ${a.to} já cabe no seu nível ${a.characterLevel} e nos seus atributos.`
+  }),
+  disable_skill: a => ({
+    title: a.after ? `Desligar o ${a.gem}, só depois do ${a.after}` : `Desligar o ${a.gem}`,
+    why: a.after && (KEEP_REASONS[a.gem] || a.why) || `Não está na build que você segue e reserva ${fmt(a.reserved)} de Spirit.`
+  })
+};
+const COSTS = {
+  free: () => 'grátis',
+  trade: () => 'trade',
+  gems: c => `${c.amount} ${c.amount === 1 ? 'gema' : 'gemas'}`,
+  points: c => `${c.amount} ${c.amount === 1 ? 'ponto' : 'pontos'}`,
+  currency: c => `~${c.amount}${c.currency[0]}`
+};
+function effectText(e) {
+  if (!e.stat) return [e.label, e.text];
+  if (e.stat === 'Resists') return [EFFECT_NAMES.Resists, `${resistsText(e.from)} → ${resistsText(e.to)}`];
+  const change = `${fmt(e.from)} → ${fmt(e.to)}`;
+  return [EFFECT_NAMES[e.stat] || e.stat, e.stat === 'SpiritUnreserved' ? change : `${change} (${sgn(pct(e.to, e.from))}%)`];
+}
+/* `effects` keeps the order of the action, so the caller can pair both */
+function actionText(a) {
+  const text = ACTIONS[a.kind](a);
+  return { ...text, cost: COSTS[a.cost.kind](a.cost), effects: a.effects.map((e, i) => e.stat ? effectText(e) : text.effects?.[i] || effectText(e)) };
+}
+const linkName = link => link.slot ? slotName(link.slot).toLowerCase() : link.label;
+
+const TOOLS = {
+  character: () => 'Lendo o personagem',
+  simulate: () => 'Simulando no PoB',
+  find_upgrades: arg => `Medindo os mods de ${arg}`,
+  trade_link: () => 'Montando a busca no trade',
+  rate_items: () => 'Avaliando os itens no PoB',
+  lookup: arg => `Consultando ${arg}`,
+  next_steps: () => 'Lendo os próximos passos',
+  followed_build: () => 'Lendo a build seguida',
+  WebSearch: arg => `Pesquisando ${arg}`,
+  WebFetch: arg => `Abrindo ${arg}`
+};
+const toolText = ({ name, argument }) => TOOLS[name]?.(argument || '') || name;
+
+const ERRORS = {
+  engine_start_failed: () => 'O motor do PoB não subiu. Confira se a pasta vendor/ está completa.',
+  engine_stopped: () => 'O motor do PoB parou no meio da conta. Tente de novo.',
+  engine_protocol: () => 'O motor do PoB respondeu algo inesperado. Tente de novo.',
+  engine_failed: (_, message) => `O PoB deu erro na conta: ${message}`,
+  unknown_item: p => p.slot ? `Não reconheci o item em ${slotName(p.slot)}.` : 'Não reconheci o item.',
+  unknown_slot: p => `Espaço desconhecido: ${p.slot}.`,
+  empty_slot: p => `Não há nada em ${slotName(p.slot)}: equipe um item ou diga a base.`,
+  no_trade_category: p => `O trade não tem categoria para ${slotName(p.slot)}.`,
+  does_not_fit: () => 'Não cabe em nenhum espaço do personagem.',
+  build_unreadable: p => `Não consegui ler o build ${p.path}.`,
+  build_invalid: () => 'O arquivo do build está com defeito. Salve de novo no PoB.',
+  no_main_skill: () => 'O build não tem gemas na skill principal.',
+  root_not_found: () => 'Não achei a pasta do Path of Building. Reinstale o app.',
+  no_builds: () => 'Nenhum build ainda. Salve um personagem no Path of Building.',
+  invalid_build_name: p => `Nome de build inválido: ${p.name}.`,
+  build_not_found: p => `Não achei o build ${p.name}.`,
+  file_failed: p => `Não consegui ler ou gravar ${p.path}.`,
+  file_invalid: p => `O arquivo ${p.path} está com defeito.`,
+  missing_result: p => `O PoB não devolveu o resultado de ${p.name}.`,
+  unknown_stat: p => `O trade não tem um filtro para "${p.text}".`,
+  no_useful_mods: p => `Nenhum mod em ${slotName(p.slot)} melhora o objetivo escolhido.`,
+  support_not_socketed: p => `${p.name} não está na skill principal.`,
+  invalid_argument: () => 'Pedido inválido. Confira os campos e tente de novo.',
+  too_many_jobs: p => `Envie de 1 a ${p.max} cenários.`,
+  already_collecting: () => 'Já estou recalculando.',
+  agent_not_installed: p => `Não achei o ${p.agent} nesta máquina.`,
+  agent_start_failed: p => `Não consegui iniciar o ${p.agent}.`,
+  agent_busy: () => 'Ainda estou respondendo a pergunta anterior.',
+  agent_stopped: p => `O agente parou: ${p.reason}`,
+  agent_error: (_, message) => message,
+  agent_silent: () => 'O agente parou com erro.',
+  agent_io: () => 'A conversa com o agente falhou. Tente de novo.',
+  overreach: () => 'O agente tentou rodar um comando na sua máquina, e o app encerrou a resposta.',
+  unknown_agent: () => 'Agente desconhecido.',
+  invalid_session: () => 'Não dá para continuar esta conversa. Comece uma nova.',
+  exway_missing: () => 'Não achei o exway ao lado do app. Reinstale o app.',
+  shortcut_invalid: p => `Não entendi o atalho ${keyLabel(p.key)}.`,
+  shortcut_needs_modifier: () => 'Use Ctrl, Alt ou Shift junto, para não atrapalhar o jogo.',
+  shortcut_in_use: p => `O atalho ${keyLabel(p.key)} já está em uso por outro programa.`,
+  no_item: () => 'Nenhum item sob o cursor. Passe o mouse num item e aperte de novo.',
+  not_an_item: () => 'O que está copiado não é um item.',
+  link_refused: () => 'Só abro links https.',
+  link_failed: () => 'Não consegui abrir o navegador.',
+  update_failed: () => 'Não consegui falar com o servidor de atualizações.',
+  up_to_date: () => 'Você já está na versão mais nova.'
+};
+function errorText(e) {
+  const known = ERRORS[e?.code];
+  return known ? known(e.params || {}, e.message) : e?.message || String(e);
+}

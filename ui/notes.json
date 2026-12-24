@@ -1,0 +1,93 @@
+{
+  "caveats": {
+    "Hit and Run": "only after moving some distance; Path of Building always counts it",
+    "Garukhan's Resolve": "needs Combo; Path of Building always counts it",
+    "Inexorable Critical": "Path of Building assumes 10 s without a critical hit; in practice about +3.5%",
+    "Avowed Inexorable Critical": "same caveat as Inexorable Critical",
+    "Minion Pact I": "only works with a minion that has life left to drain; Path of Building always counts it",
+    "Minion Pact II": "only works with a minion that has life left to drain; Path of Building always counts it"
+  },
+  "actions": [
+    {
+      "id": "blade_of_night",
+      "title": "Socket Blade of Night and open packs with it",
+      "why": "It applies Engulfed in Darkness: each Impale from Whirling Blades on those targets generates Darkness, which charges Eclipse. It is also what extracts the Impales, since the skill that applies Impale does not extract it. Path of Building does not calculate this.",
+      "cost": {
+        "kind": "gems",
+        "amount": 1
+      },
+      "effects": [
+        {
+          "label": "Eclipse",
+          "text": "charged by Impale"
+        },
+        {
+          "label": "Impale",
+          "text": "starts being extracted"
+        }
+      ],
+      "go": "#gems",
+      "until": {
+        "gem": "Blade of Night"
+      },
+      "skill": "Whirling Blades"
+    },
+    {
+      "id": "glory_maces",
+      "title": "Two Glory maces in weapon set II",
+      "why": "Only for Eclipse: together they add up to more than 100% Glory retention.",
+      "cost": {
+        "kind": "currency",
+        "amount": 12,
+        "currency": "chaos"
+      },
+      "effects": [
+        {
+          "label": "Glory",
+          "text": "always retained"
+        }
+      ],
+      "links": [
+        {
+          "label": "Maces",
+          "url": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/H4sIAAAAAAACA3WQwQqDMAyGX2XkLAPH1NXrLnuHIdK1EQrVupqKQ3z3RTfFw9ZT--fLn_wdoSNJoYN8BNeScQ3k0KEKXj4swhQtdS7fR6BXi1xVLjQEEfTSBpz7asNNMaOVsYT-AxvNKA6tNcrQcTYpT9lZJCJJkxP7fgnlZUWo_wMaeRsvfzLFVOyGjuDxWe6eu6vt7bKpHCDP0iWV3wQhWNA4bMJlDmM45CrEcTrxidYvuLqGDYKiw03WNXqY3hAHetZIAQAA"
+        }
+      ],
+      "until": {
+        "gear": "of Glory on use"
+      },
+      "skill": "Whirling Blades"
+    },
+    {
+      "id": "chakra_of_rhythm",
+      "title": "Take the notable Chakra of Rhythm",
+      "why": "1 point away from your path: 6% attack speed.",
+      "cost": {
+        "kind": "points",
+        "amount": 1
+      },
+      "effects": [],
+      "go": "#tree",
+      "until": {
+        "node": 28963
+      },
+      "skill": "Whirling Blades"
+    }
+  ],
+  "keep": {
+    "Grim Bargain": {
+      "until_gem": "Blade of Night",
+      "why": "Without Blade of Night, it is your only source of Darkness. Turn it off only after socketing Blade of Night."
+    }
+  },
+  "swap": {
+    "Dominus' Grasp": "Boss swap: Dominus' Grasp only doubles the chains, so it adds nothing on a single target but helps to clear packs. Close Combat is at its best right next to the target and fades beyond 3.5 m."
+  },
+  "utility": [
+    "Chain III",
+    "Retreat III"
+  ],
+  "unique_bases": {
+    "The Honoured Dead": "Closed Helm"
+  }
+}

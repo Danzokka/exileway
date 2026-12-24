@@ -1,0 +1,121 @@
+use serde_json::{json, Value};
+use std::io;
+use std::path::{Path, PathBuf};
+
+/// Result of an operation of this crate.
+pub type Result<T, E = Error> = std::result::Result<T, E>;
+
+/// Why a measurement, a build or a setting is not available.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum Error {
+    /// The engine or a build file failed.
+    #[error(transparent)]
+    Pob(#[from] exileway_pob::Error),
+    /// A mod has no filter on the trade site.
+    #[error(transparent)]
+    UnknownStat(#[from] exileway_trade::UnknownStat),
+    /// The folder with Path of Building was not found.
+    #[error("Path of Building not found: run inside the ExileWay folder or set EXILEWAY_ROOT")]
+    RootNotFound,
+    /// There is no build yet.
+    #[error("no builds yet: save a character in Path of Building")]
+    NoBuilds,
+    /// The build name could leave the builds folder.
+    #[error("invalid build name: {0}")]
+    InvalidBuildName(String),
+    /// No build has this name.
+    #[error("build not found: {0}")]
+    BuildNotFound(String),
+    /// A file could not be read or written.
+    #[error("{path}: {source}")]
+    File {
+        /// File that failed.
+        path: PathBuf,
+        /// Cause.
+        source: io::Error,
+    },
+    /// A file does not have the expected content.
+    #[error("invalid content in {path}: {source}")]
+    InvalidFile {
+        /// File that failed.
+        path: PathBuf,
+        /// Cause.
+        source: serde_json::Error,
+    },
+    /// An engine worker crashed.
+    #[error("a Path of Building engine crashed")]
+    EngineCrashed,
+    /// The engine did not return a needed result.
+    #[error("no result for {0}")]
+    MissingResult(String),
+    /// No tool has this name.
+    #[error("unknown tool: {0}")]
+    UnknownTool(String),
+    /// A tool argument is missing or invalid.
+    #[error("invalid argument {name}: {reason}")]
+    InvalidArgument {
+        /// Argument name.
+        name: &'static str,
+        /// What is wrong with it.
+        reason: String,
+    },
+    /// The support to replace is not in the main skill.
+    #[error("{0} is not in the main skill")]
+    SupportNotSocketed(String),
+    /// Nothing in this slot improves the goal.
+    #[error("no mod in {0} improves the requested goal")]
+    NoUsefulMods(String),
+    /// The panels were never calculated.
+    #[error("nothing collected yet: click Recalculate in the app or run exway collect")]
+    NotCollected,
+    /// No build file was found in the game planner.
+    #[error("no build in the game planner: download a .build file and put it in the BuildPlanner folder")]
+    NoPlan,
+    /// The followed build has no such stage.
+    #[error("unknown stage; available: {0}")]
+    UnknownStage(String),
+}
+
+impl Error {
+    /// Stable identifier, for interfaces that translate the message.
+    pub fn code(&self) -> &str {
+        match self {
+            Error::Pob(error) => error.code(),
+            Error::UnknownStat(_) => "unknown_stat",
+            Error::RootNotFound => "root_not_found",
+            Error::NoBuilds => "no_builds",
+            Error::InvalidBuildName(_) => "invalid_build_name",
+            Error::BuildNotFound(_) => "build_not_found",
+            Error::File { .. } => "file_failed",
+            Error::InvalidFile { .. } => "file_invalid",
+            Error::EngineCrashed => "engine_stopped",
+            Error::MissingResult(_) => "missing_result",
+            Error::UnknownTool(_) => "unknown_tool",
+            Error::InvalidArgument { .. } => "invalid_argument",
+            Error::SupportNotSocketed(_) => "support_not_socketed",
+            Error::NoUsefulMods(_) => "no_useful_mods",
+            Error::NotCollected => "not_collected",
+            Error::NoPlan => "no_plan",
+            Error::UnknownStage(_) => "unknown_stage",
+        }
+    }
+
+    /// Values that complete the message of [`Error::code`].
+    pub fn params(&self) -> Value {
+        match self {
+            Error::Pob(error) => error.params(),
+            Error::UnknownStat(stat) => json!({ "text": stat.0 }),
+            Error::InvalidBuildName(name) | Error::BuildNotFound(name) | Error::MissingResult(name) => json!({ "name": name }),
+            Error::File { path, .. } | Error::InvalidFile { path, .. } => json!({ "path": path }),
+            Error::UnknownTool(name) | Error::SupportNotSocketed(name) => json!({ "name": name }),
+            Error::InvalidArgument { name, .. } => json!({ "name": name }),
+            Error::NoUsefulMods(slot) => json!({ "slot": slot }),
+            _ => json!({}),
+        }
+    }
+
+    pub(crate) fn file(path: &Path) -> impl FnOnce(io::Error) -> Self + '_ {
+        move |source| Error::File { path: path.into(), source }
+    }
+}

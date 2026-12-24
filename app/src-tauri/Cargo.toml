@@ -1,16 +1,31 @@
 [package]
-name = "poe2lab-app"
+name = "exileway-app"
+description = "ExileWay desktop app"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
 
 [build-dependencies]
 tauri-build = "2"
 
 [dependencies]
 anyhow.workspace = true
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+dirs = "7"
+exileway-assistant.workspace = true
+exileway-core.workspace = true
+exileway-pob.workspace = true
+serde.workspace = true
 serde_json.workspace = true
-poe2lab-core = { path = "../../crates/core" }
 tauri = { version = "2.13", features = ["custom-protocol"] }
+tauri-plugin-global-shortcut = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-updater = "2"
-arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_DataExchange", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
