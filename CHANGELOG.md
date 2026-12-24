@@ -3,6 +3,10 @@
 ## 0.2.2
 
 - O app agora se chama ExileWay. A atualização leva o seu personagem, as builds e as escolhas.
+- Telas novas: Trilha, Personagem, Equipamento, Gemas, Árvore, Atlas, E se, Fila de upgrades e Comparar. A barra da esquerda recolhe com Ctrl+B, e Ctrl+K busca telas e itens.
+- Cada mod mostra tier, faixa e se é prefixo ou sufixo; cada peça mostra qualidade e runas.
+- O caminho de melhorias mede um passo em cima do outro, e o E se liga e desliga cada um.
+- Assistente num painel à direita, em qualquer tela.
 - Logo, cores e ícones novos.
 - Medir um item do jogo: passe o mouse nele e aperte Alt+X. O resultado aparece sobre o jogo, sem tirar o foco dele. O atalho pode ser trocado ou desligado em Configurações.
 - O app não acompanha mais tudo o que você copia: ele copia e lê uma vez a cada aperto do atalho, como a GGG pede.

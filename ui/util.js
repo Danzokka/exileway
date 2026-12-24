@@ -1,4 +1,5 @@
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FORMATS = {};
 const fmt = (n, d = 0) => n == null || isNaN(n) ? '—' : (FORMATS[d] ??= new Intl.NumberFormat('pt-BR', { maximumFractionDigits: d, minimumFractionDigits: d })).format(n);

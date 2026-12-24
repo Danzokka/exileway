@@ -4,38 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ExileWay</title>
-<meta name="theme-color" content="#12161f">
+<meta name="theme-color" content="#0a0b0d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600&family=Red+Hat+Display:wght@600&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#view">Pular para o conteúdo</a>
-<div class="shell">
-  <aside class="rail">
-    <a class="brand" href="#character"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M32 3C46 11 55 23 55 37V60H9V37C9 23 18 11 32 3zM30 27C29.95 28.83 31.54 30.67 32.99 32.5C34.45 34.33 35.12 36.17 33.79 38C32.46 39.83 29.38 41.67 26.85 43.5C24.31 45.33 22.62 47.17 22.17 49C21.73 50.83 22.29 52.67 22.62 54.5C22.95 56.33 23.02 58.17 22.5 60L41.5 60C40.98 58.17 39.89 56.33 38.57 54.5C37.24 52.67 35.71 50.83 35.21 49C34.71 47.17 35.5 45.33 37.15 43.5C38.81 41.67 41.05 39.83 41.59 38C42.13 36.17 40.71 34.33 38.59 32.5C36.47 30.67 34.05 28.83 34 27z"/><path fill="var(--accent)" d="M32 12.3L36.6 18.5L32 24.7L27.4 18.5z"/></svg><span>ExileWay</span></a>
-    <nav id="nav" aria-label="Telas"></nav>
-    <div class="rail-foot"><span class="engine" id="engine"><i></i><span>Motor local desligado</span></span><br><span translate="no">PoB 0.26.0</span> <span id="league"></span><button type="button" class="btn sm primary" id="update" hidden></button></div>
-  </aside>
-  <div class="main">
-    <div class="bar-top">
-      <div class="crumbs" id="crumbs"></div>
-      <div class="acts">
-        <select id="stage-pick" aria-label="Etapa da build seguida"></select>
-        <button class="btn primary" id="btn-calc" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Recalcular</button>
-      </div>
+<div id="app">
+  <div class="bar" data-tauri-drag-region>
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M32 3C46 11 55 23 55 37V60H9V37C9 23 18 11 32 3zM30 27C29.95 28.83 31.54 30.67 32.99 32.5C34.45 34.33 35.12 36.17 33.79 38C32.46 39.83 29.38 41.67 26.85 43.5C24.31 45.33 22.62 47.17 22.17 49C21.73 50.83 22.29 52.67 22.62 54.5C22.95 56.33 23.02 58.17 22.5 60L41.5 60C40.98 58.17 39.89 56.33 38.57 54.5C37.24 52.67 35.71 50.83 35.21 49C34.71 47.17 35.5 45.33 37.15 43.5C38.81 41.67 41.05 39.83 41.59 38C42.13 36.17 40.71 34.33 38.59 32.5C36.47 30.67 34.05 28.83 34 27z"/><path fill="var(--ac)" d="M32 12.3L36.6 18.5L32 24.7L27.4 18.5z"/></svg><span>ExileWay</span></div>
+    <div class="isl"><button id="isl" type="button" aria-label="Avisos" aria-expanded="false" aria-live="polite"></button><div id="log" class="shut"></div></div>
+    <div class="win" id="win" hidden>
+      <button type="button" data-w="minimize" aria-label="Minimizar"><svg width="12" height="12" stroke="currentColor"><path d="M1 6h10"/></svg></button>
+      <button type="button" data-w="toggleMaximize" aria-label="Maximizar"><svg width="12" height="12" stroke="currentColor" fill="none"><rect x="1.5" y="1.5" width="9" height="9" rx="1"/></svg></button>
+      <button type="button" data-w="close" class="close" aria-label="Fechar"><svg width="12" height="12" stroke="currentColor"><path d="m1.5 1.5 9 9m0-9-9 9"/></svg></button>
     </div>
-    <main id="view" tabindex="-1"><p class="loading">Carregando o personagem…</p></main>
   </div>
-  <aside class="hud" id="hud" aria-label="Ficha do personagem"></aside>
+  <nav id="nav" aria-label="Telas"></nav>
+  <main class="main">
+    <header class="top" id="top"></header>
+    <div class="body">
+      <div class="page" id="page" tabindex="-1"></div>
+      <aside class="side shut" id="side" aria-label="Detalhes"></aside>
+      <aside class="chat shut" id="chat" aria-label="Assistente"></aside>
+    </div>
+  </main>
 </div>
+<div id="cmd" hidden role="dialog" aria-label="Ir para"><div><input id="q" placeholder="Ir para uma tela ou ação" aria-label="Buscar" autocomplete="off"><ul id="res"></ul></div></div>
 <div id="tip" role="tooltip" hidden></div>
 <script src="util.js"></script>
 <script src="strings.js"></script>
 <script src="icons.js"></script>
-<script src="tree.js"></script>
+<script src="ui.js"></script>
+<script src="charts.js"></script>
+<script src="item.js"></script>
 <script src="app.js"></script>
-<script src="tools.js"></script>
+<script src="tree.js"></script>
+<script src="pages/character.js"></script>
+<script src="pages/leveling.js"></script>
+<script src="pages/gear.js"></script>
+<script src="pages/gems.js"></script>
+<script src="pages/tree.js"></script>
+<script src="pages/atlas.js"></script>
+<script src="pages/lab.js"></script>
+<script src="pages/upgrades.js"></script>
+<script src="pages/compare.js"></script>
+<script src="pages/settings.js"></script>
+<script src="assistant.js"></script>
+<script src="main.js"></script>
 </body>
 </html>

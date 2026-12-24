@@ -43,6 +43,13 @@ pub(crate) async fn tool(lab: Shared<'_>, name: String, args: Value) -> Result<V
     blocking(move || lab.tool(&name, &args)).await
 }
 
+/// Icon of an item that is not on the character, downloaded on the first time.
+#[tauri::command]
+pub(crate) async fn item_icon(lab: Shared<'_>, title: String, base: String, rarity: String) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(lab.icons(&json!({ "title": title, "base": base, "rarity": rarity }), true)["item"].take())).await
+}
+
 #[tauri::command]
 pub(crate) async fn recollect(app: AppHandle, lab: Shared<'_>) -> Result<()> {
     let lab = lab.inner().clone();

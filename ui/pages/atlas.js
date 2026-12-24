@@ -1,0 +1,55 @@
+const ATLAS_NAMES = { Generic: 'Geral' };
+/* nodes the suggested route goes through, in order */
+const ATLAS_ROUTE = [10745, 53033, 46509, 64838, 55675, 58273];
+function atlasRoute() {
+  const nodes = new Map(A.filter(n => n.t === 'Generic').map(n => [n.id, n])), near = new Map([...nodes.keys()].map(id => [id, new Set()]));
+  nodes.forEach(n => n.c.forEach(c => { if (nodes.has(c)) { near.get(n.id).add(c); near.get(c).add(n.id); } }));
+  const start = [...nodes.values()].reduce((a, b) => b.y > a.y ? b : a).id, route = [start];
+  for (const goal of ATLAS_ROUTE.filter(id => nodes.has(id))) {
+    const from = route.at(-1), back = new Map([[from, null]]), queue = [from];
+    while (queue.length && !back.has(goal)) { const at = queue.shift(); [...near.get(at)].sort((a, b) => a - b).forEach(n => { if (!back.has(n)) { back.set(n, at); queue.push(n); } }); }
+    const leg = []; for (let at = goal; at != null && at !== from; at = back.get(at)) leg.unshift(at);
+    route.push(...leg);
+  }
+  return [...new Set(route)].slice(1);
+}
+const atlasTrees = () => [...new Set(A.map(n => n.t))].sort((a, b) => (b === 'Generic') - (a === 'Generic') || a.localeCompare(b)).map(t => [t, ATLAS_NAMES[t] || t]);
+const atlasPlan = () => state.atlasPlans[state.atlasTree] || (state.atlasTree === 'Generic' ? atlasRoute() : []);
+
+PAGES.atlas = {
+  title: 'Atlas', need: needAtlas,
+  top: () => `${select('atlas-tree', atlasTrees(), state.atlasTree, { label: 'Árvore do atlas' })}<span class="d t2">${state.atlasTree === 'Generic' && !state.atlasPlans.Generic ? 'Sugestão para juntar moeda' : 'Seu plano'}</span><span class="sp"></span>${state.atlasTree === 'Generic' ? button('Usar a sugestão', { data: 'id="atlas-reset"', kind: 'gh' }) : ''}${button('Limpar', { data: 'id="atlas-clear"' })}`,
+  html: () => treeBox('atlas-canvas', 'Árvore do atlas', legendDot('var(--ac)', 'feito') + legendDot('var(--ink)', 'próximo') + legendDot('var(--wa)', 'depois')),
+  async run() {
+    const [sheet, frames] = await Promise.all([loadImg('img/atlas.webp'), loadImg('img/tree/frame.webp')]), art = T.art.sprites['frame.webp'];
+    if (!$('#atlas-canvas')) return;
+    const sheets = { icons: sheet, iconsDim: sheet && dimmed(sheet), frames, framesDim: frames && dimmed(frames, .35) }, SIZES = { keystone: [52, 76], notable: [40, 60] };
+    const nodes = A.filter(n => n.t === state.atlasTree).map(n => { const [ir, fr] = SIZES[n.k] || [28, 41]; return { id: n.id, x: n.x, y: n.y, ir, fr, kind: n.k, name: n.n, stats: n.s, icon: n.i }; }), byId = new Map(nodes.map(n => [n.id, n]));
+    const edges = A.filter(n => byId.has(n.id)).flatMap(n => n.c.filter(c => byId.has(c) && n.id < c).map(c => ({ a: byId.get(n.id), b: byId.get(c) })));
+    let plan = atlasPlan().filter(id => byId.has(id)), done = new Set(state.atlasDone);
+    const paint = () => {
+      const next = plan.find(id => !done.has(id)), order = new Map(plan.map((id, i) => [id, i]));
+      nodes.forEach(n => { const planned = order.has(n.id); n.on = planned && done.has(n.id); n.mark = !planned || n.on ? null : n.id === next ? 'next' : 'plan'; n.frame = art[n.kind === 'small' ? `PSSkillFrame${n.on ? 'Active' : ''}` : `${n.kind === 'keystone' ? 'KeystoneFrame' : 'NotableFrame'}${n.on ? 'Allocated' : 'Unallocated'}`]; });
+      edges.forEach(e => { const both = order.has(e.a.id) && order.has(e.b.id); e.state = !both ? null : e.a.on && e.b.on ? 'on' : 'plan'; });
+    };
+    paint();
+    const view = treeView($('#atlas-canvas'), { nodes, edges, sheets, focus: nodes.filter(n => plan.includes(n.id)), describe: n => nodeTip(n.name, plan.includes(n.id) ? `ponto ${plan.indexOf(n.id) + 1} do plano` : 'clique para pôr no plano', n.stats), onClick: n => { plan = plan.includes(n.id) ? plan.filter(id => id !== n.id) : [...plan, n.id]; keep(); } });
+    onZoom(view);
+    const list = () => {
+      const count = plan.filter(id => done.has(id)).length, top = $('#side').scrollTop;
+      openSide('Ordem dos pontos', plan.length ? `<div class="vals"><span>${count} de ${plan.length} feitos</span><span style="flex:1">${meter(count / plan.length)}</span></div><section class="sec">${plan.map((id, i) => `<button type="button" class="nd stp" data-node="${id}">${check(done.has(id))}<span><p>${i + 1}. ${esc(byId.get(id).name)}</p><small>${esc(byId.get(id).stats.join(', '))}</small></span></button>`).join('')}</section>` : empty('Plano vazio', 'Clique nas passivas para montar a ordem.'));
+      $('#side').scrollTop = top;
+      $('#side').onclick = e => {
+        const b = e.target.closest('[data-node]'); if (!b) return;
+        const id = +b.dataset.node;
+        if (!e.target.closest('.chk')) return view.focus(byId.get(id));
+        done.has(id) ? done.delete(id) : done.add(id); state.atlasDone = [...done]; save(); paint(); view.draw(); list();
+      };
+    };
+    const keep = () => { state.atlasPlans[state.atlasTree] = plan; save(); paint(); view.draw(); list(); };
+    if (innerWidth > 1180) list();
+    onSelect('atlas-tree', atlasTrees(), k => { state.atlasTree = k; save(); go('atlas'); });
+    $('#atlas-clear').onclick = () => { plan = []; keep(); };
+    $('#atlas-reset')?.addEventListener('click', () => { delete state.atlasPlans.Generic; save(); go('atlas'); });
+  }
+};

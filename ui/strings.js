@@ -1,13 +1,14 @@
 /* Portuguese for the codes and names that come from Rust; app.js, tools.js and overlay.js write the rest */
 const SLOT_NAMES = { 'Weapon 1': 'Arma principal', 'Weapon 2': 'Secundária', 'Weapon 1 Swap': 'Arma principal II', 'Weapon 2 Swap': 'Secundária II', Helmet: 'Elmo', 'Body Armour': 'Corpo', Gloves: 'Luvas', Boots: 'Botas', Amulet: 'Amuleto', 'Ring 1': 'Anel 1', 'Ring 2': 'Anel 2', 'Ring 3': 'Anel 3', Belt: 'Cinto', 'Flask 1': 'Frasco 1', 'Flask 2': 'Frasco 2', 'Charm 1': 'Charm 1', 'Charm 2': 'Charm 2', 'Charm 3': 'Charm 3' };
 const ATTRIBUTE_NAMES = { Str: 'força', Dex: 'destreza', Int: 'inteligência' };
+const ORIGIN_NAMES = { fractured: 'fraturado', desecrated: 'profanado', crafted: 'da bancada' };
 const slotName = slot => SLOT_NAMES[slot] || slot;
 const stageName = name => name === 'own' ? 'Seu personagem' : name.replace('Act ', 'Ato ').replace('Level', 'nível').replace('Early maps', 'Primeiros mapas');
 const sourceName = source => source === 'tree_and_class' ? 'Árvore e classe' : source;
 const keyLabel = key => key.replace(/Key|Digit/g, '').split('+').join(' + ');
 
 const PART_NAMES = { first_swap: 'a primeira troca de suporte', quest_rewards: 'as recompensas de quest marcadas', capped_resists: 'as resistências em 75%', skills_off: 'as skills fora da build desligadas' };
-const EFFECT_NAMES = { CombinedDPS: 'DPS', TotalEHP: 'EHP', SpiritUnreserved: 'Spirit livre', Resists: 'Resistências' };
+const EFFECT_NAMES = { CombinedDPS: 'DPS', TotalEHP: 'Vida efetiva', SpiritUnreserved: 'Spirit livre', Resists: 'Resistências' };
 const resistsText = values => values.map(v => fmt(v)).join(' / ');
 
 const CAVEATS = {
@@ -36,8 +37,8 @@ const KEEP_REASONS = {
 
 const ACTIONS = {
   quest_rewards: a => ({
-    title: 'Marcar as recompensas de quest no PoB',
-    why: `${a.count} recompensas estão desmarcadas no seu build. Confira no jogo se Spirit e resistências batem.`
+    title: `Marcar ${a.count} recompensas de quest`,
+    why: 'Estão desmarcadas no seu build do Path of Building. Confira no jogo se Spirit e resistências batem.'
   }),
   note: a => ({ title: a.title, why: a.why, ...NOTES[a.id] }),
   cap_resists: a => ({
@@ -46,7 +47,7 @@ const ACTIONS = {
   }),
   swap_support: a => ({
     title: `Trocar ${a.from} por ${a.to}`,
-    why: [SWAP_REASONS[a.from] || a.why || `Tirar o ${a.from} não muda o DPS no PoB; o ${a.to} é o melhor dos ${a.tried} que testei no lugar.`,
+    why: [SWAP_REASONS[a.from] || a.why || `O ${a.from} é o suporte que menos soma${a.worth > 1 ? `, ${fmt(a.worth)} de DPS` : ''}. O ${a.to} foi o melhor dos ${a.tried} testados no lugar.`,
       ...Object.entries(a.missing).map(([k, v]) => `Falta ${fmt(v)} de ${ATTRIBUTE_NAMES[k]}.`)].join(' ')
   }),
   raise_gem: a => ({

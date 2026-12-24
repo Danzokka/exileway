@@ -56,6 +56,7 @@ fn main() -> anyhow::Result<()> {
             commands::health,
             commands::calc,
             commands::tool,
+            commands::item_icon,
             commands::recollect,
             commands::choices,
             commands::choose,

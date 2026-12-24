@@ -53,7 +53,7 @@ impl Facts<'_> {
                 }
             }
             let mut action = json!({
-                "kind": "swap_support", "from": from, "to": to, "tried": TRIED, "missing": missing_attributes(best),
+                "kind": "swap_support", "from": from, "to": to, "tried": TRIED, "worth": self.worth(from), "missing": missing_attributes(best),
                 "cost": { "kind": "gems", "amount": 1 }, "effects": [effect("CombinedDPS", before, after)],
                 "apply": { "swap": [from, to] }, "go": "#gems",
             });
@@ -66,6 +66,11 @@ impl Facts<'_> {
             previous = Some(to.clone());
         }
         Ok(out)
+    }
+
+    fn worth(&self, support: &str) -> f64 {
+        let without = self.without.iter().find(|w| w["name"] == support);
+        without.map_or(0.0, |w| (self.dps() - number(w, "dps")).round())
     }
 
     fn weakest_supports(&self) -> Vec<&str> {

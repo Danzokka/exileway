@@ -149,7 +149,7 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         let (max, driver) = highest(&needs);
         stage_attributes.push(json!({ "name": stage.name, "max": max, "driver": driver, "needs": needs }));
     }
-    let groups = groups(&character, &first, &catalog);
+    let groups = groups(&character, base, &first, &catalog);
     let gem_levels = gem_levels(main)
         .map(|l| Ok(json!({ "level": l, "dps": first.need(&format!("gem|{l}"))?["CombinedDPS"] })))
         .collect::<Result<Vec<_>>>()?;
@@ -299,14 +299,16 @@ fn stage_json(character: &Character, stage: &planner::Stage, goals: &StageGoals,
     })
 }
 
-fn groups(character: &Character, first: &Results, catalog: &Value) -> Vec<Value> {
+fn groups(character: &Character, base: &Value, first: &Results, catalog: &Value) -> Vec<Value> {
     let gem_json = |gem: &Gem| {
         let unknown = json!({ "name": gem.name, "level": gem.level, "quality": gem.quality, "color": "White", "tags": "", "support": false, "tier": 0 });
         merged(unknown, &catalog["gems"][gem.name.as_str()])
     };
     let group_json = |(i, group): (usize, &exileway_pob::Group)| {
         let dps = first.get(&format!("group|{}", i + 1)).map(|r| r["CombinedDPS"].clone());
-        json!({ "gems": group.gems.iter().map(gem_json).collect::<Vec<_>>(), "slot": group.slot, "dps": dps })
+        let off = first.get(&format!("off|{}", i + 1)).filter(|r| r["error"].is_null());
+        let spirit = off.map(|r| number(r, "SpiritUnreserved") - number(base, "SpiritUnreserved"));
+        json!({ "gems": group.gems.iter().map(gem_json).collect::<Vec<_>>(), "slot": group.slot, "dps": dps, "spirit": spirit })
     };
     character.groups.iter().enumerate().map(group_json).collect()
 }
