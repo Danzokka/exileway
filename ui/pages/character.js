@@ -6,7 +6,7 @@ const holdsText = item => item.drop ? `<div class="vals"><span style="--k:var(--
 function openGear(slot) {
   const item = D.gear[slot];
   if (!item) return openSide(slotName(slot), `<div class="void"><p>Nada equipado neste espaço.</p>${button('Procurar no trade', { icon: 'ext', data: 'data-find' })}</div>`), wireGear(slot);
-  openSide(slotName(slot), itemSheet(item, { extra: holdsText(item), actions: `${button('Procurar melhor', { icon: 'search', data: 'data-find' })}${outLink(item.trade, 'Parecidos no trade', 'gh')}` }));
+  openSide(slotName(slot), itemSheet(item, { extra: holdsText(item), actions: `${outLink(item.trade, 'Parecidos no trade', 'gh')}` }));
   wireGear(slot);
 }
 function wireGear(slot) {

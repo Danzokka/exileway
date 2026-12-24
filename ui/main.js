@@ -121,6 +121,10 @@ async function start() {
   if (TAURI) { checkUpdate(); setInterval(checkUpdate, 6 * 3600e3); }
   // data from another version of the app is collected again with the build already in use
   if (data?.version === DATA_VERSION) { adopt(data); if (TAURI) checkEngine(); }
-  else { await welcome(); if (data) recollect(); }
+  else if (data && TAURI) {
+    $('#app').classList.add('blank'); $('#top').innerHTML = '<h1>Atualizando</h1>';
+    $('#page').innerHTML = empty('Medindo o seu personagem de novo', 'Esta versão mostra mais coisas, e os dados salvos são da anterior. Leva um ou dois minutos.');
+    await recollect(); if (!D) welcome();
+  } else welcome();
 }
 start();
