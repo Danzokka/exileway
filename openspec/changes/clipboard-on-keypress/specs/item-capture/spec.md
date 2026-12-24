@@ -32,3 +32,22 @@ A pessoa SHALL poder trocar ou desligar o atalho, e a escolha SHALL valer ao rea
 #### Scenario: Desligado
 - **WHEN** a pessoa desliga o atalho
 - **THEN** a combinação volta a ficar livre para os outros programas
+
+#### Scenario: Vários itens com a tecla segurada
+- **WHEN** a pessoa mantém o Alt e aperta X em outro item
+- **THEN** o app mede o novo item
+
+#### Scenario: Área de transferência ocupada
+- **WHEN** outro programa está com a área de transferência aberta
+- **THEN** o app espera um instante e, se não conseguir, diz que ela está ocupada
+
+### Requirement: Cartão sai do caminho
+O cartão SHALL fechar quando a pessoa clica fora dele, aperta Esc ou troca de janela. O clique e a tecla SHALL chegar ao jogo normalmente.
+
+#### Scenario: Clique fora
+- **WHEN** o cartão está aberto e a pessoa clica no jogo
+- **THEN** o cartão fecha
+
+#### Scenario: Clique no cartão
+- **WHEN** a pessoa clica dentro do cartão
+- **THEN** ele continua aberto e o jogo mantém o foco

@@ -71,6 +71,13 @@ pub(crate) fn fit_overlay(window: WebviewWindow, anchor: State<'_, Anchor>, heig
     let _ = native::show(&window, PhysicalPosition::new(x as i32, y as i32), PhysicalSize::new(width as u32, height as u32));
 }
 
+/// Takes the previous card away before a new measurement.
+pub(crate) fn dismiss(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(LABEL) {
+        let _ = native::hide(&window);
+    }
+}
+
 #[tauri::command]
 pub(crate) fn hide_overlay(window: WebviewWindow) {
     let _ = native::hide(&window);
@@ -80,15 +87,22 @@ pub(crate) fn hide_overlay(window: WebviewWindow) {
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod native {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    use std::thread;
+    use std::time::Duration;
     use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow};
-    use windows_sys::Win32::Foundation::HWND;
+    use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE, VK_LBUTTON, VK_RBUTTON};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, GWL_STYLE, HWND_TOPMOST, SWP_FRAMECHANGED,
-        SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE, WS_CAPTION, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX,
-        WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+        GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, IsWindowVisible, SetWindowLongPtrW, SetWindowPos, ShowWindow,
+        GWL_EXSTYLE, GWL_STYLE, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE, WS_CAPTION, WS_EX_APPWINDOW,
+        WS_EX_TOOLWINDOW, WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
     };
 
     const FRAME: u32 = WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+
+    const WATCH: Duration = Duration::from_millis(30);
+    static WATCHING: AtomicBool = AtomicBool::new(false);
 
     /// Tiling window managers place any window with a frame in their grid, so the card must not look like one.
     fn make_floating(handle: HWND) {
@@ -107,7 +121,42 @@ mod native {
         make_floating(handle);
         // SAFETY: the handle belongs to a window that lives as long as the app.
         unsafe { SetWindowPos(handle, HWND_TOPMOST, at.x, at.y, size.width as i32, size.height as i32, flags) };
+        if !WATCHING.swap(true, SeqCst) {
+            let window = window.clone();
+            thread::spawn(move || {
+                hide_when_dismissed(&window);
+                WATCHING.store(false, SeqCst);
+            });
+        }
         Ok(())
+    }
+
+    /// The card has no focus, so its page never hears about clicks and keys that go to the game.
+    fn hide_when_dismissed(window: &WebviewWindow) {
+        let Ok(handle) = window.hwnd().map(|h| h.0) else { return };
+        // SAFETY: only reads the state of the keyboard and of windows; a closed window reports itself as not visible.
+        unsafe {
+            let front = GetForegroundWindow();
+            while IsWindowVisible(handle) != 0 {
+                let clicked = is_down(VK_LBUTTON) || is_down(VK_RBUTTON);
+                if (clicked && !is_cursor_over(handle)) || is_down(VK_ESCAPE) || GetForegroundWindow() != front {
+                    ShowWindow(handle, SW_HIDE);
+                }
+                thread::sleep(WATCH);
+            }
+        }
+    }
+
+    fn is_down(key: u16) -> bool {
+        // SAFETY: only reads the state of one key.
+        unsafe { GetAsyncKeyState(key.into()) < 0 }
+    }
+
+    fn is_cursor_over(handle: HWND) -> bool {
+        let (mut at, mut card) = (POINT::default(), RECT::default());
+        // SAFETY: both structures outlive the calls.
+        let known = unsafe { GetCursorPos(&mut at) != 0 && GetWindowRect(handle, &mut card) != 0 };
+        known && (card.left..card.right).contains(&at.x) && (card.top..card.bottom).contains(&at.y)
     }
 
     pub(super) fn hide(window: &WebviewWindow) -> tauri::Result<()> {

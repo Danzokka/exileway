@@ -30,6 +30,7 @@ pub(crate) fn plugin() -> TauriPlugin<Wry> {
 }
 
 fn measure(app: &AppHandle) {
+    overlay::dismiss(app);
     overlay::anchor_to_cursor(app);
     let text = match game::copy_item() {
         Ok(text) => text,
@@ -46,6 +47,7 @@ impl From<CopyError> for CommandError {
         match error {
             CopyError::NoItem => CommandError::new("no_item", "no item under the cursor"),
             CopyError::NotAnItem => CommandError::new("not_an_item", "the clipboard does not have an item"),
+            CopyError::ClipboardBusy => CommandError::new("clipboard_busy", "another program is using the clipboard"),
         }
     }
 }

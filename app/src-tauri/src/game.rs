@@ -1,6 +1,11 @@
 //! The only contact with the game: one copy and one clipboard read for each key press, as GGG allows.
 
 use exileway_pob::Item;
+use std::thread::sleep;
+use std::time::Duration;
+
+const OPEN_ATTEMPTS: u32 = 10;
+const OPEN_PAUSE: Duration = Duration::from_millis(30);
 
 /// Why there is no item to measure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -9,6 +14,8 @@ pub(crate) enum CopyError {
     NoItem,
     /// The clipboard has something else.
     NotAnItem,
+    /// Another program held the clipboard the whole time.
+    ClipboardBusy,
 }
 
 /// Copies the item under the cursor. Outside the game nothing is typed, and what the player already copied counts.
@@ -16,12 +23,24 @@ pub(crate) fn copy_item() -> Result<String, CopyError> {
     if input::is_game_in_front() && !input::copy() {
         return Err(CopyError::NoItem);
     }
-    let text = arboard::Clipboard::new().and_then(|mut c| c.get_text()).unwrap_or_default();
+    let text = read_clipboard()?;
     if Item::is_copied(&text) {
         Ok(text)
     } else {
         Err(CopyError::NotAnItem)
     }
+}
+
+/// One read. It only repeats when the clipboard could not be opened, because other overlays open it at the same moment.
+fn read_clipboard() -> Result<String, CopyError> {
+    for _ in 0..OPEN_ATTEMPTS {
+        match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.get_text()) {
+            Ok(text) => return Ok(text),
+            Err(arboard::Error::ClipboardOccupied) => sleep(OPEN_PAUSE),
+            Err(_) => return Err(CopyError::NotAnItem),
+        }
+    }
+    Err(CopyError::ClipboardBusy)
 }
 
 #[cfg(windows)]
@@ -31,15 +50,16 @@ mod input {
     use std::time::Duration;
     use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-        MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, VK_CONTROL, VK_MENU,
-        VK_SHIFT,
+        MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, VK_CONTROL, VK_SHIFT,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW};
 
     const TITLES: [&str; 2] = ["Path of Exile", "Path of Exile 2"];
     const KEY_C: u16 = 0x43;
     const POLL: Duration = Duration::from_millis(20);
-    const POLLS: usize = 25;
+    const POLLS: usize = 40;
+    /// The game reads the keyboard once per frame and misses a key that goes down and up inside one.
+    const HOLD: Duration = Duration::from_millis(45);
 
     pub(super) fn is_game_in_front() -> bool {
         let mut title = [0u16; 64];
@@ -55,6 +75,11 @@ mod input {
         INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki } }
     }
 
+    fn send(keys: &[INPUT]) {
+        // SAFETY: pointer, count and element size describe the slice.
+        unsafe { SendInput(keys.len() as u32, keys.as_ptr(), size_of::<INPUT>() as i32) };
+    }
+
     fn clipboard_version() -> u32 {
         // SAFETY: no arguments and no preconditions.
         unsafe { GetClipboardSequenceNumber() }
@@ -63,11 +88,10 @@ mod input {
     /// Presses Ctrl+C once and waits until the clipboard changes and settles.
     pub(super) fn copy() -> bool {
         let before = clipboard_version();
-        // Alt and Shift from the shortcut are still down. Ctrl goes first: Alt released alone would open the window menu.
-        let keys =
-            [key(VK_CONTROL, false), key(VK_MENU, true), key(VK_SHIFT, true), key(KEY_C, false), key(KEY_C, true), key(VK_CONTROL, true)];
-        // SAFETY: pointer, count and element size describe the array above.
-        unsafe { SendInput(keys.len() as u32, keys.as_ptr(), size_of::<INPUT>() as i32) };
+        // Alt stays as the player left it: with it the game copies the detailed text, and the next press still works.
+        send(&[key(VK_CONTROL, false), key(VK_SHIFT, true), key(KEY_C, false)]);
+        sleep(HOLD);
+        send(&[key(KEY_C, true), key(VK_CONTROL, true)]);
         // The number changes when the clipboard is emptied, before the text is there.
         let mut last = before;
         for _ in 0..POLLS {
