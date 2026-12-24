@@ -1,5 +1,5 @@
 const COLOR_NAMES = { Str: 'Força', Dex: 'Destreza', Int: 'Inteligência' };
-const supportDot = g => `<span class="c${g.color}" data-tip="${esc(g.name)}">${gemPic(g.name)}</span>`;
+const supportDot = g => `<span class="c${esc(g.color)}" data-tip="${esc(g.name)}">${gemPic(g.name)}</span>`;
 
 function openSkill(i) {
   const { gems: [skill, ...supports], dps, spirit } = D.groups[i], main = +i === D.main - 1, worth = new Map(D.without.map(w => [w.name, Math.round(D.base.CombinedDPS - w.dps)]));

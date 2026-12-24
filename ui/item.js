@@ -15,7 +15,7 @@ function tierTag({ tier, of }) {
   return `<span class="t ${tier === 1 ? 'best' : tier < 4 ? 'good' : ''}" data-tip="${esc(tier === 1 ? `O melhor de ${of} tiers` : `${tier}º melhor de ${of} tiers`)}">T${tier}</span>`;
 }
 const rangeText = ranges => (ranges || []).filter(([a, b]) => a !== b).map(([a, b]) => `${fmt(a, a % 1 ? 1 : 0)} a ${fmt(b, b % 1 ? 1 : 0)}`).join(' e ');
-const modRow = (mod, kind = mod.origin || 'explicit') => `<div class="mod">${modGlyph(mod.line)}<div><p class="M${kind}">${esc(mod.line)}</p>${(note => note && `<small>${esc(note)}</small>`)([mod.name, rangeText(mod.ranges), ORIGIN_NAMES[mod.origin], mod.worst && `ou T${mod.worst}`].filter(Boolean).join(', '))}</div>${tierTag(mod)}</div>`;
+const modRow = (mod, kind = mod.origin || 'explicit') => `<div class="mod">${modGlyph(mod.line)}<div><p class="M${esc(kind)}">${esc(mod.line)}</p>${(note => note && `<small>${esc(note)}</small>`)([mod.name, rangeText(mod.ranges), ORIGIN_NAMES[mod.origin], mod.worst && `ou T${mod.worst}`].filter(Boolean).join(', '))}</div>${tierTag(mod)}</div>`;
 const runeRow = rune => `<div class="mod">${picture(artOf('items', rune.name)) || glyph('m_dot')}<div><p class="Mrune">${esc(rune.name)}</p><small>${rune.lines.map(esc).join('<br>')}</small></div></div>`;
 const section = (title, rows, note = '') => rows.length ? `<section class="sec"><h3>${title}<span>${note}</span></h3>${rows.join('')}</section>` : '';
 

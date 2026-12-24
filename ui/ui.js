@@ -116,7 +116,7 @@ function onPick(id, open, first) {
   if (first != null && innerWidth > 1180) go(first);
 }
 
-const sideHead = title => `<div class="hd">${title}<span class="sp"></span>${button('', { icon: 'x', kind: 'gh', name: 'Fechar', data: 'data-close' })}</div>`;
+const sideHead = title => `<div class="hd">${esc(title)}<span class="sp"></span>${button('', { icon: 'x', kind: 'gh', name: 'Fechar', data: 'data-close' })}</div>`;
 function closeSide() {
   $('#side').classList.add('shut');
   $$('#page [aria-pressed=true][data-i]').forEach(b => b.setAttribute('aria-pressed', 'false'));

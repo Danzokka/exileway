@@ -1,4 +1,4 @@
-/* Portuguese for the codes and names that come from Rust; app.js, tools.js and overlay.js write the rest */
+/* Portuguese for the codes and names that come from Rust; the screens write the rest */
 const SLOT_NAMES = { 'Weapon 1': 'Arma principal', 'Weapon 2': 'Secundária', 'Weapon 1 Swap': 'Arma principal II', 'Weapon 2 Swap': 'Secundária II', Helmet: 'Elmo', 'Body Armour': 'Corpo', Gloves: 'Luvas', Boots: 'Botas', Amulet: 'Amuleto', 'Ring 1': 'Anel 1', 'Ring 2': 'Anel 2', 'Ring 3': 'Anel 3', Belt: 'Cinto', 'Flask 1': 'Frasco 1', 'Flask 2': 'Frasco 2', 'Charm 1': 'Charm 1', 'Charm 2': 'Charm 2', 'Charm 3': 'Charm 3' };
 const ATTRIBUTE_NAMES = { Str: 'força', Dex: 'destreza', Int: 'inteligência' };
 const ORIGIN_NAMES = { fractured: 'fraturado', desecrated: 'profanado', crafted: 'da bancada' };

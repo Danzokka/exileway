@@ -16,7 +16,7 @@ Instala em `%LOCALAPPDATA%\Programs\ExileWay`, sem administrador, e se atualiza 
 
 - **Painéis** do personagem: dano, defesa, atributos, equipamento, gemas, árvore, progressão por nível.
 - **Próximos passos** com o ganho de cada um, medido e não estimado.
-- **Laboratório**: muda mod, item, gema ou nível e vê o resultado na hora.
+- **E se**: muda mod, item, gema ou nível e vê o resultado na hora.
 - **Compras**: pesa cada mod possível de um espaço para o seu personagem e abre uma busca no trade com esses pesos. Depois, mede os itens que você copiar.
 - **Build seguida**: compara você com cada etapa de um guia do Mobalytics, pelo arquivo do planner do jogo.
 - **Assistente**: responde sobre build, itens e mecânica fazendo as contas no Path of Building.

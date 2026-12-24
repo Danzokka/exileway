@@ -9,7 +9,7 @@ const pickedStage = () => stageAt(state.stage) || D.stages[Math.max(0, reachedSt
 
 function stageItems(stage) {
   return stage.slots.map(s => {
-    const slot = /^(Flask|Charm)1$/.test(s.inventory_id) ? `${s.inventory_id.slice(0, 5)} ${s.slot_x + 1}` : INVENTORY[s.inventory_id], [base, ...mods] = (s.additional_text || '').split('\n');
+    const slot = /^(Flask|Charm)1$/.test(s.inventory_id) ? `${s.inventory_id.slice(0, 5)} ${(Number(s.slot_x) || 0) + 1}` : INVENTORY[s.inventory_id], [base, ...mods] = (s.additional_text || '').split('\n');
     return slot && { slot, name: cleanName(s.unique_name || base || slotName(slot)), rarity: s.unique_name ? 'Unique' : 'Rare', mods: mods.map(m => m.replace(/^\d+\.\s*/, '')), trade: s.trade };
   }).filter(Boolean);
 }
