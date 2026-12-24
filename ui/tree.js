@@ -15,8 +15,8 @@ function arcOf(A, B, orb) {
   let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
   return [cx, cy, r, a1, d];
 }
-const EDGE = { on: '#d9b266', plan: '#2dd4bf', off: '#37332c' };
-const RING = { plan: '#2dd4bf', extra: '#f87171', hit: '#ffffff' };
+const EDGE = { on: '#7fb2ff', plan: '#f2c14e', off: '#2c3444' };
+const RING = { plan: '#f2c14e', extra: '#ff7a6b', hit: '#ffffff' };
 function treeView(canvas, { nodes, edges, bgs = [], labels = [], onClick, describe, focus, sheets }) {
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, s = 1, tx = 0, ty = 0, hover = null, dragging = null, query = false;
@@ -30,7 +30,7 @@ function treeView(canvas, { nodes, edges, bgs = [], labels = [], onClick, descri
   }
   function draw() {
     const dpr = devicePixelRatio || 1;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#07080a'; ctx.fillRect(0, 0, W, H);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.translate(tx, ty); ctx.scale(s, s);
     const vx0 = -tx / s, vy0 = -ty / s, vx1 = (W - tx) / s, vy1 = (H - ty) / s;
     for (const b of bgs) if (b.img) { ctx.globalAlpha = b.alpha ?? 1; ctx.drawImage(b.img, ...b.rect, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); }
@@ -44,7 +44,7 @@ function treeView(canvas, { nodes, edges, bgs = [], labels = [], onClick, descri
       ctx.globalAlpha = query && !n.hit ? .3 : 1;
       if (art && n.icon) ctx.drawImage(n.on ? sheets.icons : sheets.iconsDim, ...n.icon, n.x - n.ir, n.y - n.ir, n.ir * 2, n.ir * 2);
       if (art && n.frame) ctx.drawImage(n.on ? sheets.frames : sheets.framesDim, ...n.frame, n.x - n.fr, n.y - n.fr, n.fr * 2, n.fr * 2);
-      if (!art) { ctx.beginPath(); ctx.arc(n.x, n.y, Math.max(n.ir, 1.8 / s), 0, Math.PI * 2); ctx.fillStyle = n.on ? EDGE.on : n.mark === 'plan' ? EDGE.plan : '#5a554b'; ctx.fill(); }
+      if (!art) { ctx.beginPath(); ctx.arc(n.x, n.y, Math.max(n.ir, 1.8 / s), 0, Math.PI * 2); ctx.fillStyle = n.on ? EDGE.on : n.mark === 'plan' ? EDGE.plan : '#4d5a70'; ctx.fill(); }
       const ring = n.hit && n.showHit !== false ? RING.hit : RING[n.mark];
       if (ring) { ctx.beginPath(); ctx.arc(n.x, n.y, n.fr * (art ? 1.04 : 1.2), 0, Math.PI * 2); ctx.lineWidth = Math.max(2 / s, n.fr * .12); ctx.strokeStyle = ring; ctx.stroke(); }
     }
