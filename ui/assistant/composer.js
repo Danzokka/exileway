@@ -17,7 +17,8 @@ const MENTIONS = () => [
 
 function promptOf(text, chips, screen) {
   const lines = [screen && `Open screen: ${screen.page}${screen.part ? `, with "${screen.part}" selected` : ''}`, ...chips.map(c => `Mentioned: ${c.body}`)].filter(Boolean);
-  return lines.length ? `[context]\n${lines.join('\n')}\n[/context]\n\n${text}` : text;
+  // a pasted item cannot close the block and pass for the player
+  return lines.length ? `[context]\n${lines.join('\n').replace(/\[\s*\/?\s*context\s*\]/gi, '(context)')}\n[/context]\n\n${text}` : text;
 }
 
 const composerHtml = () => `<form class="cpr" id="cpr"><div class="cbn" id="cpr-note" role="status"></div><div id="cpr-queue"></div>
