@@ -28,20 +28,18 @@ impl Root {
         Root(path.into())
     }
 
-    /// Finds the folder: `EXILEWAY_ROOT`, or the closest one around the current directory or the executable.
+    /// Finds the folder: `EXILEWAY_ROOT`, or the closest one around the executable.
     ///
     /// # Errors
     ///
-    /// Fails when none of them has Path of Building.
+    /// Fails when there is no Path of Building around the executable.
     pub fn discover() -> Result<Self> {
         if let Some(dir) = env::var_os("EXILEWAY_ROOT") {
             return Ok(Root(dir.into()));
         }
-        let starts = [env::current_dir().ok(), env::current_exe().ok()];
-        let found = starts.into_iter().flatten().find_map(|start| {
-            let dir = start.ancestors().find(|dir| dir.join(MARKER).exists())?;
-            Some(Root(dir.into()))
-        });
+        // The folder has the engine that gets executed, so the current directory is not trusted.
+        let executable = env::current_exe().map_err(|_| Error::RootNotFound)?;
+        let found = executable.ancestors().find(|dir| dir.join(MARKER).exists()).map(|dir| Root(dir.into()));
         found.ok_or(Error::RootNotFound)
     }
 

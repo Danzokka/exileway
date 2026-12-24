@@ -16,7 +16,7 @@ pub enum Error {
     #[error(transparent)]
     UnknownStat(#[from] exileway_trade::UnknownStat),
     /// The folder with Path of Building was not found.
-    #[error("Path of Building not found: run inside the ExileWay folder or set EXILEWAY_ROOT")]
+    #[error("Path of Building not found: reinstall ExileWay or set EXILEWAY_ROOT")]
     RootNotFound,
     /// There is no build yet.
     #[error("no builds yet: save a character in Path of Building")]
