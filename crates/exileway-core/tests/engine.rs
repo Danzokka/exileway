@@ -85,3 +85,32 @@ fn refusals_carry_a_code() {
     assert_eq!(after_refusals["class"], "Monk");
     fs::remove_dir_all(&root).unwrap();
 }
+
+fn witch(gems: &str) -> String {
+    format!(
+        r#"<PathOfBuilding2><Build level="90" targetVersion="0_1" className="Witch" ascendClassName="None" mainSocketGroup="1" viewMode="TREE"/><Skills activeSkillSet="1"><SkillSet id="1"><Skill enabled="true" mainActiveSkill="1" set1="true" set2="true">{gems}</Skill></SkillSet></Skills><Items activeItemSet="1"/><Config/></PathOfBuilding2>"#
+    )
+}
+
+#[test]
+#[ignore = "needs vendor/"]
+fn damage_is_found_outside_the_first_part_of_the_skill() {
+    let root = root("parts");
+    let build = env::temp_dir().join(format!("exileway-parts-{}/builds/monk.xml", std::process::id()));
+    let dps = |gems: &str, args: Value| {
+        fs::write(&build, witch(gems)).unwrap();
+        let mut tools = Tools::new(root.clone());
+        tools.call("simulate", &args).unwrap()["changes"]["CombinedDPS"].clone()
+    };
+    let up = json!({ "gem_level": 20 });
+
+    let minion = dps(r#"<Gem enabled="true" quality="0" count="1" level="10" nameSpec="Skeletal Arsonist"/>"#, up.clone());
+    assert!(minion["before"].as_f64().unwrap() > 0.0, "{minion}");
+    assert!(minion["after"].as_f64() > minion["before"].as_f64(), "{minion}");
+
+    let projectile = dps(r#"<Gem enabled="true" quality="0" count="1" level="10" nameSpec="Essence Drain"/>"#, up.clone());
+    let over_time = r#"<Gem enabled="true" quality="0" count="1" level="10" nameSpec="Essence Drain"><StatSetIndex grantedEffect="EssenceDrainPlayer" index="2"/></Gem>"#;
+    let over_time = dps(over_time, up);
+    assert_ne!(projectile["after"], over_time["after"]);
+    fs::remove_dir_all(&root).unwrap();
+}

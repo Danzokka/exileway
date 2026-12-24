@@ -30,6 +30,7 @@ local KEYS = { "CombinedDPS", "TotalDPS", "AverageDamage", "Speed", "CritChance"
   "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken",
   "ChaosMaximumHitTaken", "EvadeChance", "BlockChance", "SpellSuppressionChance", "LifeRegenRecovery", "Accuracy",
   "ManaRegenRecovery", "AreaOfEffectRadiusMetres" }
+local OFFENCE = { "CombinedDPS", "TotalDPS", "AverageDamage", "Speed", "CritChance", "CritMultiplier", "HitChance" }
 local DAMAGE = { "Physical", "Lightning", "Cold", "Fire", "Chaos" }
 
 -- A refusal that Rust and the interface recognize by its code
@@ -50,6 +51,15 @@ end
 local function rebuild()
   build.buildFlag = true
   runCallback("OnFrame")
+end
+
+-- Minion skills leave the player's own damage at zero: the damage is on the minion
+local function with_minion(out)
+  local minion = out.Minion
+  if minion and (out.CombinedDPS or 0) == 0 then
+    for _, k in ipairs(OFFENCE) do out[k] = minion[k] end
+  end
+  return out
 end
 
 local function node_ids(version)
@@ -76,6 +86,16 @@ end
 
 -- XML of the build in memory while no scenario is applied to it
 local clean
+
+-- The pasted text has no room for the part of the skill, or the minion, that the player chose
+local PART = { "statSet", "skillPart", "skillStageCount", "skillMinion", "skillMinionItemSet", "skillMinionSkill",
+  "skillMinionSkillStatSetIndexLookup" }
+
+local function keep_part(from, to)
+  if from and to and from.nameSpec == to.nameSpec then
+    for _, k in ipairs(PART) do to[k] = type(from[k]) == "table" and copyTable(from[k]) or from[k] end
+  end
+end
 
 local function run(xml, job)
   if job.passives or job.nodes then xml = with_nodes(xml, job) end
@@ -112,15 +132,17 @@ local function run(xml, job)
       disabled[selected], original.enabled = original.enabled, false
     end
     build.skillsTab:PasteSocketGroup(job.skill)
+    if disabled[selected] ~= nil and original then keep_part(original.gemList[1], groups[#groups].gemList[1]) end
     build.mainSocketGroup = #groups
   end
   rebuild()
-  local out, res = build.calcsTab.mainOutput, { name = job.name }
+  local out, res = with_minion(build.calcsTab.mainOutput), { name = job.name }
   for _, k in ipairs(KEYS) do
     if type(out[k]) == "number" then res[k] = out[k] end
   end
   res.damage = {}
-  local hand = out.MainHand or out
+  local hand = out.MainHand or (out.Minion and out.CombinedDPS == out.Minion.CombinedDPS and out.Minion) or out
+  res.minion = out.Minion and out.Minion.Life and { life = out.Minion.Life, ehp = out.Minion.TotalEHP } or nil
   for _, t in ipairs(DAMAGE) do
     res.damage[t] = hand[t .. "HitAverage"] or 0
   end
@@ -285,7 +307,10 @@ local GOALS = { damage = { 1, 0 }, defence = { 0, 1 }, balanced = { 1, 1 } }
 
 local function scorer(goal, base)
   local dps, ehp = unpack(GOALS[goal] or GOALS.balanced)
+  with_minion(base)
   return function(out, from)
+    with_minion(out)
+    with_minion(from)
     return dps * ((out.CombinedDPS or 0) - (from.CombinedDPS or 0)) / math.max(base.CombinedDPS or 0, 1)
       + ehp * ((out.TotalEHP or 0) - (from.TotalEHP or 0)) / math.max(base.TotalEHP or 0, 1)
   end
