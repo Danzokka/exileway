@@ -12,7 +12,7 @@ function rated(item) {
   return `${head(item.title, `${item.base} · ${slotName(item.slot)}`)}
     <p class="lead ${tone(dps)}">${sgn(item.dps ? dps / item.dps * 100 : 0, 1)}% <small>de DPS (${sgn(dps)})</small></p>
     <dl>${ROWS.map(([k, l]) => `<div><dt>${l}</dt><dd class="${tone(item.delta[k])}">${sgn(item.delta[k])}</dd></div>`).join('')}</dl>
-    ${short.length ? `<p class="short">Para equipar, faltam ${LIST.format(short)}.</p>` : ''}`;
+    ${short.length ? `<p class="short">A troca deixa faltando ${LIST.format(short)}.</p>` : ''}`;
 }
 const VIEWS = { busy: () => head('Medindo no seu personagem…'), failed: m => head(errorText(m.error)), rated: m => rated(m.item) };
 

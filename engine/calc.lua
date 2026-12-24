@@ -326,6 +326,12 @@ end
 local EQUIPPED = { "Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Ring 3", "Belt" }
 local RATED = { "CombinedDPS", "Life", "EnergyShield", "TotalEHP", "FireResist", "ColdResist", "LightningResist", "ChaosResist", "SpiritUnreserved" }
 
+-- Attribute points still needed when the item adds to what the character already lacks
+local function added_shortfall(out, base, attribute)
+  local function lacking(stats) return math.max(0, (stats["Req" .. attribute] or 0) - (stats[attribute] or 0)) end
+  return lacking(out) > lacking(base) and lacking(out) or 0
+end
+
 -- Items copied from the game or from the trade site, each one in the best slot it fits
 local function rate(xml, ask)
   if clean ~= xml then loadBuildFromXML(xml, "lab") end
@@ -343,9 +349,7 @@ local function rate(xml, ask)
           if not best or value > best.score or (value == best.score and tie > best.tie) then
             best = { slot = slot, score = value, tie = tie, delta = {}, missing = {} }
             for _, k in ipairs(RATED) do best.delta[k] = (out[k] or 0) - (base[k] or 0) end
-            for _, a in ipairs(ATTRS) do
-              best.missing[a] = math.max(0, (out["Req" .. a] or 0) - (out[a] or 0))
-            end
+            for _, a in ipairs(ATTRS) do best.missing[a] = added_shortfall(out, base, a) end
           end
         end
       end
