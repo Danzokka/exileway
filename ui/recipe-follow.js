@@ -1,5 +1,7 @@
-/* o craft da liga que a pessoa segue, dividido entre a tela e o cartão sobre o jogo, que são da mesma origem */
+/* o craft da liga ou o guia da pessoa que ela segue, dividido entre a tela e o cartão sobre o jogo, que são da mesma origem */
 const FOLLOW_KEY = 'exileway-recipe';
+/* os guias que a pessoa montou têm este começo no identificador */
+const isMyGuide = id => id.startsWith('mine-');
 function readFollow() {
   try { const { id, at } = JSON.parse(localStorage.getItem(FOLLOW_KEY)); return id && Number.isInteger(at) && at >= 0 ? { id, at } : null; } catch { return null; }
 }

@@ -50,12 +50,12 @@ async function sendAsk(ask) {
   let failure = null;
   try {
     if (!CHAT.listening) { await listen('assistant-event', onAnswer); CHAT.listening = true; }
-    await api.ask(talk.agent, ask.prompt, state.effort, modelOf(talk.agent) || null, talk.session);
+    await api.ask(talk.agent, ask.prompt, state.effort, modelOf(talk.agent) || null, talk.session, talk.scope || null);
   } catch (e) { failure = errorText(e); }
   const { stopped, next } = CHAT.run;
   settle(msg); msg.ms = Date.now() - started;
   if (stopped) { msg.stopped = true; delete msg.error; } else if (failure) msg.error ||= failure;
-  CHAT.run = null; keepTalk(talk, TALK.current === talk);
+  CHAT.run = null; keepTalk(talk, TALK.current === talk); ask.after?.();
   // after a stop or an error, what waits in this conversation is only sent by the person
   if (!next && (stopped || msg.error)) CHAT.queue.forEach(a => { if (a.talk === talk) a.held = true; });
   if (TALK.current === talk) paintRun(msg);

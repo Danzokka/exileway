@@ -17,7 +17,7 @@ mod screen;
 mod state;
 mod update;
 
-use exileway_core::{library, prices, Root, Settings};
+use exileway_core::{craft_video, library, prices, Root, Settings};
 use serde_json::json;
 use state::Lab;
 use std::sync::Arc;
@@ -34,6 +34,7 @@ fn main() -> anyhow::Result<()> {
     let settings = Settings::load(&root);
     // O Desfazer de uma remoção só vale enquanto o app está aberto.
     library::empty_trash(&root);
+    craft_video::forget(&root);
     let lab = Arc::new(Lab::new(root));
     if !settings.craft_key().is_empty() {
         let root = lab.root().clone();
@@ -111,6 +112,10 @@ fn main() -> anyhow::Result<()> {
             commands::wishlist,
             commands::patch_notes,
             commands::craft_history,
+            commands::craft_guides,
+            commands::check_craft_guide,
+            commands::read_craft_video,
+            commands::drop_craft_video,
             commands::area_guide,
             commands::area_names,
             commands::read_stash,

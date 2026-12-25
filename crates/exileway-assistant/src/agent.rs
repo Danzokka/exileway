@@ -1,10 +1,10 @@
 use crate::model::{models, ModelChoice};
-use exileway_pob::quiet_command;
+use exileway_pob::{find_program, quiet_command};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::str::FromStr;
-use std::{env, fmt, thread};
+use std::{fmt, thread};
 
 /// A supported AI agent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -41,7 +41,6 @@ impl Agent {
         }
     }
 
-    // A desktop app does not always inherit the PATH, so the usual install folders come after it.
     pub(crate) fn program(self) -> Option<PathBuf> {
         let names: &[&str] = match (self, cfg!(windows)) {
             (Agent::Claude, true) => &["claude.exe", "claude.cmd"],
@@ -49,11 +48,7 @@ impl Agent {
             (Agent::Claude, false) => &["claude"],
             (Agent::Codex, false) => &["codex"],
         };
-        let home = env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
-        let npm = env::var_os("APPDATA").map(|d| PathBuf::from(d).join("npm"));
-        let path = env::var_os("PATH").unwrap_or_default();
-        let folders = env::split_paths(&path).chain(home.map(|h| h.join(".local/bin"))).chain(npm);
-        folders.flat_map(|dir| names.iter().map(move |n| dir.join(n))).find(|p| p.is_file())
+        find_program(names)
     }
 }
 

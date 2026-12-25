@@ -39,14 +39,14 @@ function overlay(kept = {}) {
   const card = { matches: () => false, querySelector: s => part(s), getBoundingClientRect: () => ({ height: 0 }) };
   const calls = [], answers = {}, invoke = (name, args) => { calls.push([name, args]); return answers[name]; };
   const window = { __TAURI__: { core: { invoke, convertFileSrc: s => s }, event: { listen: (name, f) => { events[name] = f; } } } };
-  load(['util.js', 'strings.js', 'icons.js', 'item.js', 'craft-route.js', 'craft-steps.js', 'craft-diff.js', 'recipe-follow.js', 'recipe-card.js', 'overlay.js'], [], {
+  const { needRecipeCard: reload } = load(['util.js', 'strings.js', 'icons.js', 'item.js', 'craft-route.js', 'craft-steps.js', 'craft-diff.js', 'recipe-follow.js', 'recipe-card.js', 'overlay.js'], ['needRecipeCard'], {
     addEventListener: NOTHING, fetch: async () => ({ json: async () => ({ crafts: [RECIPE] }) }),
     localStorage: { getItem: k => kept[k] ?? null, setItem: (k, v) => { if (kept.full) throw new Error('full'); kept[k] = v; }, removeItem: k => { delete kept[k]; } },
     window, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ marginTop: '0' }), setTimeout: NOTHING,
     document: { querySelector: s => s === '#card' ? card : part(s) }
   });
   const press = (what, v = '') => card.onclick({ target: { closest: () => ({ dataset: { do: what, v: String(v) } }) } });
-  return { card, press, calls, answers, rows: part('#others'), send: (name, payload) => events[name]({ payload }) };
+  return { card, press, calls, answers, reload, rows: part('#others'), send: (name, payload) => events[name]({ payload }) };
 }
 const stats = value => Object.fromEntries(['CombinedDPS', 'TotalEHP', 'Life', 'EnergyShield', 'FireResist', 'ColdResist', 'LightningResist', 'ChaosResist'].map(k => [k, value]));
 const measured = dps => ({ title: 'Test', slot: 'Boots', dps: 100, now: stats(100), delta: { ...stats(0), CombinedDPS: dps }, missing: {} });
@@ -216,4 +216,13 @@ test('a step that was not kept is said, and a damaged or unknown craft shows not
     const { card } = await following({ [FOLLOW]: text });
     assert.doesNotMatch(card.innerHTML, /passo \d de|Rotas sugeridas/); assert.match(card.innerHTML, /class="steps"/);
   }
+});
+
+test('a guide of the player is followed on the same card, with its unknown names marked', async () => {
+  const kept = { [FOLLOW]: '{"id":"mine-1","at":0}' }, o = overlay(kept);
+  const mine = { ...RECIPE, id: 'mine-1', title: 'My ring', names: { 'Chaos Orb': 'unrecognized', 'Divine Orb': 'both' } };
+  o.answers.craft_guides = [mine]; await o.reload();
+  o.send('measurement', { status: 'crafted', item: toCraft, icons: {}, text: 'one', pin: NO_PIN });
+  assert.match(o.card.innerHTML, /My ring<\/b>, passo 1 de 2.*Nome não reconhecido: Chaos Orb.*Troque um mod/s);
+  o.press('recipe', 1); assert.match(o.card.innerHTML, /passo 2 de 2/); assert.doesNotMatch(o.card.innerHTML, /Nome não reconhecido/);
 });

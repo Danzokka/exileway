@@ -1,5 +1,6 @@
 use crate::error::{CommandError, Result};
-use exileway_assistant::{self as assistant, Effort, Question, Running};
+use exileway_assistant::{self as assistant, Effort, Question, Running, Scope};
+use exileway_core::craft_video::Reading;
 use exileway_core::game_log::GameLog;
 use exileway_core::item_tags::{self, Piece};
 use exileway_core::prices::Stack;
@@ -29,6 +30,8 @@ pub(crate) struct Lab {
     others_turn: AtomicU64,
     collecting: Mutex<()>,
     answering: Running,
+    /// A leitura da legenda de um vídeo.
+    pub(crate) captions: Reading,
     game_log: Mutex<GameLog>,
 }
 
@@ -36,7 +39,16 @@ impl Lab {
     pub(crate) fn new(root: Root) -> Self {
         let (tools, game_log) = (Mutex::new(Tools::new(root.clone())), Mutex::new(GameLog::open(&root)));
         let others = Mutex::new(Tools::new(root.clone()));
-        Lab { tools, others, others_turn: AtomicU64::new(0), root, collecting: Mutex::new(()), answering: Running::default(), game_log }
+        Lab {
+            tools,
+            others,
+            others_turn: AtomicU64::new(0),
+            root,
+            collecting: Mutex::new(()),
+            answering: Running::default(),
+            captions: Reading::default(),
+            game_log,
+        }
     }
 
     pub(crate) fn root(&self) -> &Root {
@@ -236,6 +248,7 @@ impl Lab {
         let _ = fs::remove_dir_all(self.root.as_path().join(SNAPSHOTS));
     }
 
+    #[expect(clippy::too_many_arguments, reason = "um para cada campo do comando")]
     pub(crate) fn ask(
         &self,
         app: &AppHandle,
@@ -244,13 +257,14 @@ impl Lab {
         effort: Effort,
         model: Option<&str>,
         session: Option<&str>,
+        scope: Scope,
     ) -> Result<()> {
         let agent = agent.parse().map_err(assistant::Error::from)?;
         let model = model.map(str::parse).transpose().map_err(assistant::Error::from)?;
         let session = session.map(str::parse).transpose().map_err(assistant::Error::from)?;
         let server = env::current_exe().map(|exe| exe.with_file_name(format!("exway{EXE_SUFFIX}"))).ok().filter(|exe| exe.exists());
         let server = server.ok_or_else(|| CommandError::new("exway_missing", "exway is not next to the app"))?;
-        let question = Question { agent, text, effort, model, session, server: &server, root: self.root.as_path() };
+        let question = Question { agent, text, effort, model, session, scope, server: &server, root: self.root.as_path() };
         assistant::ask(&question, &self.answering, |event| {
             let _ = app.emit("assistant-event", event);
         })?;

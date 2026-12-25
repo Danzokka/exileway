@@ -108,6 +108,9 @@ pub enum Error {
     /// O assistente citou um nome ou trecho que não está nas notas de patch.
     #[error("{0}: this name with this quote is not in the patch notes: copy both from patch_notes")]
     NotInNotes(String),
+    /// A legenda de um vídeo não veio.
+    #[error(transparent)]
+    Video(#[from] crate::craft_video::Problem),
     /// The followed build has no such stage.
     #[error("unknown stage; available: {0}")]
     UnknownStage(String),
@@ -146,6 +149,7 @@ impl Error {
             Error::NoGameLog => "no_game_log",
             Error::NotInNotes(_) => "not_in_notes",
             Error::UnknownStage(_) => "unknown_stage",
+            Error::Video(problem) => problem.code(),
         }
     }
 
@@ -161,6 +165,7 @@ impl Error {
             }
             Error::InvalidArgument { name, .. } => json!({ "name": name }),
             Error::NoUsefulMods(slot) => json!({ "slot": slot }),
+            Error::Video(crate::craft_video::Problem::Failed(reason)) => json!({ "reason": reason }),
             _ => json!({}),
         }
     }

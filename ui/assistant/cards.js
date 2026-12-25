@@ -25,6 +25,9 @@ const STEPS = {
   lookup: i => [`Consultando ${quoted(i.text)}`, `Consultou ${quoted(i.text)}`, n => `consultou ${plural(n, 'mecânica')}`],
   next_steps: () => ['Lendo os próximos passos', 'Leu os próximos passos', () => 'leu os próximos passos'],
   patch_notes: () => ['Lendo as notas de patch', 'Leu as notas de patch', () => 'leu as notas de patch'],
+  video_captions: () => ['Lendo a legenda', 'Leu a legenda', () => 'leu a legenda'],
+  known_names: i => [`Procurando o nome ${quoted(i.text)}`, `Procurou o nome ${quoted(i.text)}`, n => `procurou ${plural(n, 'nome')}`],
+  craft_guide: i => ['Montando o guia', `Montou ${quoted(i.title)}`, n => `montou ${plural(n, 'guia')}`],
   patch_point: i => ['Conferindo o trecho', `Conferiu o trecho de ${quoted(i.name)}`, n => `conferiu ${plural(n, 'trecho')}`],
   followed_build: () => ['Lendo a build que você segue', 'Leu a build que você segue', () => 'leu a build que você segue'],
   stash: i => [i.text ? `Procurando ${quoted(i.text)} no stash` : 'Lendo o stash', i.text ? `Procurou ${quoted(i.text)} no stash` : 'Leu o stash', () => 'leu o stash'],
@@ -42,7 +45,7 @@ function workSummary(steps) {
   return capital(LIST.format(parts.length > 3 ? [...parts.slice(0, 2), `mais ${plural(parts.length - 2, 'passo')}`] : parts));
 }
 const STEP_MARKS = { on: '<i class="spin"></i>', no: glyph('x'), cut: glyph('minus') };
-const STEP_ICONS = { fight_damage: 'k_dps', market_prices: 'm_rar', character: 'm_attr', simulate: 'swap', suggest_change: 'spark', find_upgrades: 'search', best_piece: 'k_up', trade_link: 'globe', craft_route: 'm_attr', rate_items: 'm_arm', measure_set: 'm_arm', lookup: 'book', next_steps: 'k_up', followed_build: 'k_node', stash: 'm_rar', saved_builds: 'book', patch_notes: 'book', patch_point: 'book', character_history: 'k_clock', WebSearch: 'globe', WebFetch: 'globe' };
+const STEP_ICONS = { fight_damage: 'k_dps', market_prices: 'm_rar', character: 'm_attr', simulate: 'swap', suggest_change: 'spark', find_upgrades: 'search', best_piece: 'k_up', trade_link: 'globe', craft_route: 'm_attr', rate_items: 'm_arm', measure_set: 'm_arm', lookup: 'book', next_steps: 'k_up', followed_build: 'k_node', stash: 'm_rar', saved_builds: 'book', patch_notes: 'book', patch_point: 'book', video_captions: 'book', known_names: 'search', craft_guide: 'book', character_history: 'k_clock', WebSearch: 'globe', WebFetch: 'globe' };
 const stepMark = s => `<span class="st">${STEP_MARKS[s.state] || (s.pic ? gemPic(s.pic) : glyph(STEP_ICONS[s.name] || 'check'))}</span>`;
 const gainText = (value, unit = '%') => Math.abs(value) < .05 ? '<span class="d">igual</span>' : `<span class="${value > 0 ? 'ok' : 'no'}">${sgn(value, 1)}${unit}</span>`;
 function workHtml({ steps }, live, open) {

@@ -38,7 +38,7 @@ A sessão de jogo, o dinheiro e o craft.
 | [`item-tags`](changes/item-tags/proposal.md) | Etiquetas e notas nos itens | #41 | pronto; falta conferir no jogo |
 | [`craft-or-buy`](changes/craft-or-buy/proposal.md) | Craftar ou comprar, com a rota fixada no overlay | #38, #42 | pronto; falta conferir no jogo |
 | [`craft-history`](changes/craft-history/proposal.md) | O item antes e depois do craft | #23 | pronto; falta conferir no jogo |
-| [`craft-guides`](changes/craft-guides/proposal.md) | Guias de craft a partir de vídeo | #32 | crafts da liga prontos, com o passo a passo no overlay; falta conferir no jogo e o guia a partir de um vídeo da pessoa |
+| [`craft-guides`](changes/craft-guides/proposal.md) | Guias de craft a partir de vídeo | #32 | pronto; falta montar um guia de verdade com o assistente e conferir o cartão no jogo |
 | [`respec-simulation`](changes/respec-simulation/proposal.md) | Simular a troca de build antes de gastar ouro | #21 | pronto; falta a fórmula do ouro |
 | [`atlas-recommendations`](changes/atlas-recommendations/proposal.md) | Árvores de atlas recomendadas por objetivo, com fontes da comunidade | #33 | pronto; falta conferir no jogo |
 | [`patch-alert`](changes/patch-alert/proposal.md) | Notas de patch lidas pelo olhar da pessoa | #37 | pronto para notas coladas; aviso automático espera uma fonte que permita a leitura |

@@ -1,6 +1,6 @@
 use crate::format::{list, number, signed, text, whole};
 use anyhow::{bail, Context, Result};
-use exileway_assistant::{self as assistant, Agent, Effort, Event, Question, Running};
+use exileway_assistant::{self as assistant, Agent, Effort, Event, Question, Running, Scope};
 use exileway_core::{Root, Settings, Tools};
 use exileway_pob::{Goal, LookupKind};
 use exileway_trade::Price;
@@ -94,6 +94,7 @@ pub(crate) fn ask(root: &Root, question: &str, chosen: Option<Agent>) -> Result<
         effort: Effort::default(),
         model: None,
         session: None,
+        scope: Scope::Lab,
         server: &server,
         root: root.as_path(),
     };

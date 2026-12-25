@@ -1,6 +1,7 @@
 //! MCP server over standard input and output: JSON-RPC 2.0, one message per line.
 
-use exileway_core::tools::available;
+use crate::Scope;
+use exileway_core::tools::{available, video};
 use exileway_core::{Root, Tools};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
@@ -20,14 +21,14 @@ const METHOD_NOT_FOUND: i64 = -32601;
 /// # Errors
 ///
 /// Fails when the input or the output breaks.
-pub fn serve(root: Root, input: impl BufRead, mut output: impl Write) -> io::Result<()> {
+pub fn serve(root: Root, scope: Scope, input: impl BufRead, mut output: impl Write) -> io::Result<()> {
     let mut tools = Tools::new(root);
     for line in input.lines() {
         let line = line?;
         if line.trim().is_empty() {
             continue;
         }
-        if let Some(reply) = reply(&mut tools, &line) {
+        if let Some(reply) = reply(&mut tools, scope, &line) {
             writeln!(output, "{reply}")?;
             output.flush()?;
         }
@@ -39,7 +40,7 @@ fn failure(id: &Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
 }
 
-fn reply(tools: &mut Tools, line: &str) -> Option<Value> {
+fn reply(tools: &mut Tools, scope: Scope, line: &str) -> Option<Value> {
     let Ok(message) = serde_json::from_str::<Value>(line) else { return Some(failure(&Value::Null, PARSE_ERROR, "invalid JSON")) };
     // A message without id is a notification and gets no answer.
     let id = message.get("id")?;
@@ -49,19 +50,24 @@ fn reply(tools: &mut Tools, line: &str) -> Option<Value> {
             "protocolVersion": params["protocolVersion"].as_str().unwrap_or(PROTOCOL),
             "capabilities": { "tools": {} },
             "serverInfo": { "name": NAME, "version": env!("CARGO_PKG_VERSION") },
-            "instructions": INSTRUCTIONS,
+            "instructions": if scope == Scope::Lab { INSTRUCTIONS } else { "" },
         }),
         "ping" => json!({}),
-        "tools/list" => json!({ "tools": available(tools.root()) }),
-        "tools/call" => call(tools, params),
+        "tools/list" => json!({ "tools": if scope == Scope::Lab { available(tools.root()) } else { video::schemas() } }),
+        "tools/call" => call(tools, scope, params),
         method => return Some(failure(id, METHOD_NOT_FOUND, &format!("unknown method: {method}"))),
     };
     Some(json!({ "jsonrpc": "2.0", "id": id, "result": result }))
 }
 
-fn call(tools: &mut Tools, params: &Value) -> Value {
+fn call(tools: &mut Tools, scope: Scope, params: &Value) -> Value {
     let arguments = params.get("arguments").filter(|a| a.is_object()).cloned().unwrap_or_else(|| json!({}));
-    let (text, failed) = match tools.call(params["name"].as_str().unwrap_or_default(), &arguments) {
+    let name = params["name"].as_str().unwrap_or_default();
+    let answer = match scope {
+        Scope::Lab => tools.call(name, &arguments),
+        Scope::CraftVideo => video::call(tools.root(), name, &arguments),
+    };
+    let (text, failed) = match answer {
         Ok(answer) => (answer.to_string(), false),
         Err(error) => (error.to_string(), true),
     };
@@ -73,9 +79,13 @@ mod tests {
     use super::*;
 
     fn talk(lines: &[Value]) -> Vec<Value> {
+        talk_in(Scope::Lab, lines)
+    }
+
+    fn talk_in(scope: Scope, lines: &[Value]) -> Vec<Value> {
         let input = lines.iter().map(|l| l.to_string() + "\n").collect::<String>();
         let mut out = Vec::new();
-        serve(Root::new("/nowhere"), input.as_bytes(), &mut out).unwrap();
+        serve(Root::new("/nowhere"), scope, input.as_bytes(), &mut out).unwrap();
         String::from_utf8(out).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
     }
 
@@ -90,6 +100,19 @@ mod tests {
         assert_eq!(replies[0]["result"]["protocolVersion"], "2025-03-26");
         let tools = replies[1]["result"]["tools"].as_array().unwrap();
         assert!(tools.iter().any(|t| t["name"] == "simulate") && tools.iter().all(|t| t["inputSchema"]["type"] == "object"));
+    }
+
+    #[test]
+    fn a_video_reaches_neither_the_data_of_the_player_nor_the_other_tools() {
+        let used = |name: &str| json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": name } });
+        let list = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" });
+        let replies = talk_in(Scope::CraftVideo, &[list, used("stash"), used("character")]);
+        let names: Vec<_> = replies[0]["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["video_captions", "known_names", "craft_guide"]);
+        for reply in &replies[1..] {
+            assert!(reply["result"]["content"][0]["text"].as_str().unwrap().starts_with("unknown tool"));
+        }
+        assert!(talk(&[used("craft_guide")])[0]["result"]["isError"] == true);
     }
 
     #[test]

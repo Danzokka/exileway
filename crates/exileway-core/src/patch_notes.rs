@@ -375,7 +375,7 @@ fn mine<'a>(root: &Root, names: &Names, passive: impl Fn(u32) -> Option<&'a str>
 }
 
 /// Bases e únicos que o Path of Building conhece.
-fn item_names(root: &Root) -> Result<Vec<String>> {
+pub(crate) fn item_names(root: &Root) -> Result<Vec<String>> {
     let base = Regex::new(r#"(?m)^\tname = "([^"]+)""#).expect("fixed pattern");
     let unique = Regex::new(r"\[\[\r?\n([^\r\n]+)").expect("fixed pattern");
     let mut found = Vec::new();

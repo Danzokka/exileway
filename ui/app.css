@@ -465,3 +465,6 @@ div.sell .tx{grid-column:2/-1}.sellh{display:grid;gap:8px;justify-items:start;pa
 /* vendas */
 .salr{grid-template-columns:40px minmax(0,1fr) auto;min-height:56px}.salr>img,.salr>.big{width:36px;height:36px}.salr .tx{padding:8px 0;text-align:left}.salr .tx b{font-weight:600;overflow-wrap:anywhere}.salr .tx small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:2px;color:var(--ink2);font-size:12px;line-height:17px}.salr>.r small{display:block;font-size:12px}
 .salp{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px}.salp .sel{height:var(--h);min-height:0}.salt{white-space:pre-line;overflow-wrap:anywhere}
+
+/* guias de craft da pessoa */
+.gdf{display:grid;gap:10px}.gdf h3{margin:0}.gdf .acts{flex-wrap:wrap}.gdf blockquote{margin:0}

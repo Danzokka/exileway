@@ -3,6 +3,8 @@
 pub mod area_guide;
 pub mod art;
 pub mod collect;
+pub mod craft_guides;
+pub mod craft_video;
 pub mod game_log;
 pub mod history;
 pub mod item_tags;

@@ -5,6 +5,7 @@ mod hit;
 mod knowledge;
 mod patch;
 mod schemas;
+pub mod video;
 
 use crate::item_set::{combine, together, Candidate};
 use crate::root::read_json;

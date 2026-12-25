@@ -2,11 +2,11 @@ use crate::capture;
 use crate::error::{CommandError, Result};
 use crate::state::{modified_ms, Lab};
 use crate::{native, presence};
-use exileway_assistant::Effort;
+use exileway_assistant::{Effort, Scope};
 use exileway_core::library::Source;
 use exileway_core::{
-    area_guide, history, item_tags, ledger, library, patch_notes, pin, prices, respec, sequence, share, stash, stash_tab, wishlist, Build,
-    Settings,
+    area_guide, craft_guides, craft_video, history, item_tags, ledger, library, patch_notes, pin, prices, respec, sequence, share, stash,
+    stash_tab, wishlist, Build, Settings,
 };
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -288,6 +288,39 @@ pub(crate) async fn patch_notes(lab: Shared<'_>, new: Option<patch_notes::Source
     blocking(move || Ok(patch_notes::open(lab.root(), new)?)).await
 }
 
+/// Lê a legenda de um vídeo de craft e a deixa pronta para o assistente.
+#[tauri::command]
+pub(crate) async fn read_craft_video(lab: Shared<'_>, origin: craft_video::Origin) -> Result<craft_video::Preview> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(lab.captions.read(lab.root(), &origin)?)).await
+}
+
+/// Cancela a leitura e apaga a legenda.
+#[tauri::command]
+pub(crate) async fn drop_craft_video(lab: Shared<'_>) -> Result<()> {
+    let lab = lab.inner().clone();
+    lab.captions.cancel();
+    blocking(move || {
+        craft_video::forget(lab.root());
+        Ok(())
+    })
+    .await
+}
+
+/// Confere de novo um guia que a pessoa corrigiu, sem guardar.
+#[tauri::command]
+pub(crate) async fn check_craft_guide(lab: Shared<'_>, guide: craft_guides::Guide) -> Result<craft_guides::Guide> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(craft_guides::check(lab.root(), guide)?)).await
+}
+
+/// Os guias de craft da pessoa, depois da mudança quando a tela pede uma.
+#[tauri::command]
+pub(crate) async fn craft_guides(lab: Shared<'_>, change: Option<craft_guides::Change>) -> Result<Vec<craft_guides::Guide>> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(craft_guides::open(lab.root(), change)?)).await
+}
+
 /// Os passos de craft do item do cartão ou, sem ele, de todos, depois da mudança quando há uma.
 #[tauri::command]
 pub(crate) async fn craft_history(
@@ -407,6 +440,7 @@ pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) 
 }
 
 #[tauri::command]
+#[expect(clippy::too_many_arguments, reason = "um para cada campo do comando")]
 pub(crate) async fn ask(
     app: AppHandle,
     lab: Shared<'_>,
@@ -415,9 +449,10 @@ pub(crate) async fn ask(
     effort: Effort,
     model: Option<String>,
     session: Option<String>,
+    scope: Option<Scope>,
 ) -> Result<()> {
     let lab = lab.inner().clone();
-    blocking(move || lab.ask(&app, &agent, &text, effort, model.as_deref(), session.as_deref())).await
+    blocking(move || lab.ask(&app, &agent, &text, effort, model.as_deref(), session.as_deref(), scope.unwrap_or_default())).await
 }
 
 #[tauri::command]

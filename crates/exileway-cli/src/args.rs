@@ -81,7 +81,11 @@ pub(crate) enum Command {
         agent: Option<Agent>,
     },
     /// MCP server over stdio, to use the tools in any agent
-    Mcp,
+    Mcp {
+        /// Só as ferramentas que montam um guia de craft da legenda escolhida no app
+        #[arg(long)]
+        craft_video: bool,
+    },
     /// Trade link for a base or a unique
     Trade {
         /// Base type

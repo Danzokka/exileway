@@ -12,6 +12,6 @@ pub use character::{paste_format, Character, Gem, Group};
 pub use engine::{single, Engine};
 pub use error::{Error, Rejection, Result};
 pub use item::Item;
-pub use process::quiet_command;
+pub use process::{find_program, quiet_command};
 pub use query::{Goal, LookupKind, UnknownValue};
 pub use scenario::Scenario;

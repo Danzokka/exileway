@@ -17,7 +17,7 @@ function paintShared() {
   };
 }
 
-const DATA_NAMES = { ...Object.fromEntries(SHARED_DATA), followed_build: 'Build que você segue', patch_notes: 'Notas de patch' };
+const DATA_NAMES = { ...Object.fromEntries(SHARED_DATA), followed_build: 'Build que você segue', patch_notes: 'Notas de patch', video_captions: 'Legenda do vídeo' };
 /* o que entrou na resposta, com a data de cada dado quando a ferramenta diz */
 function usedData(msg) {
   const read = msg.parts.flatMap(p => p.steps || []).filter(s => s.state === 'ok' && DATA_NAMES[s.name]);

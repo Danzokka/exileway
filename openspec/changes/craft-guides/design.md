@@ -8,7 +8,11 @@ O assistente já usa o agente da pessoa. A decisão de baixar o vídeo do link f
 ## Decisions
 - **Legenda primeiro, imagens só nos momentos importantes**, para gastar menos.
 - **O texto do vídeo é dado não confiável:** não vira instrução para o agente.
-- **O programa de download é baixado à parte, se a pessoa usar links**; arquivo local funciona sem ele.
+- **O app usa o yt-dlp que a pessoa já instalou e não baixa nem instala nada.** Sem ele, a tela diz como instalar e aceita um arquivo .vtt ou .srt. Só a legenda é baixada, nunca o vídeo, com `--ignore-config`, sem cookies e sem contornar bloqueio. Limites: 90 segundos, 8 MB e 300 mil letras.
+- **Só legenda por enquanto.** Imagens exigem baixar o vídeo e dar ao agente acesso a arquivos; ficam na tarefa 2.4.
+- **Conversa com ferramentas limitadas.** Quem monta o guia só tem `video_captions`, `known_names` e `craft_guide`: sem dados do personagem e sem web. O título do vídeo não entra na pergunta. Uma legenda maliciosa consegue, no pior caso, propor um guia ruim, que a pessoa revisa.
+- **Cada passo traz a frase da legenda que o sustenta.** O código confere se ela está perto do minuto citado e recusa minuto fora do vídeo. O fim do vídeo por arquivo é o fim da última legenda.
+- **Guias aprovados ficam em `craft-guides.json`**, fora do git, no formato dos crafts da liga, sem `patch` porque o vídeo não garante um. Num arquivo local o link é opcional e o autor é obrigatório.
 
 - **Base pública separada dos guias do jogador.** `ui/crafts.json` vai com o app e guarda só fatos, com as nossas palavras e o crédito de cada autor: nenhuma transcrição. O guia feito a partir de um vídeo que o jogador escolheu fica só no computador dele.
 - **Formato de `ui/crafts.json`:**
@@ -22,7 +26,7 @@ O assistente já usa o agente da pessoa. A decisão de baixar o vídeo do link f
 
 ## Risks / Trade-offs
 - Nome errado na legenda vira moeda errada no guia → conferir cada nome com o Path of Building e a tabela de preços e marcar o que não existe, sem corrigir em silêncio.
-- O site bloqueia o download → oferecer o arquivo local.
+- O site bloqueia o download → oferecer o arquivo de legenda.
 - Guia errado custa caro → riscos no topo e aprovação obrigatória.
 
 ## O que a legenda resolve

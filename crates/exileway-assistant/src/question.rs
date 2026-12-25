@@ -22,6 +22,8 @@ pub struct Question<'a> {
     pub model: Option<Model>,
     /// Conversation to continue.
     pub session: Option<SessionId>,
+    /// O que o agente alcança.
+    pub scope: Scope,
     /// The `exway` executable, which serves the tools over MCP.
     pub server: &'a Path,
     /// Folder of ExileWay.
@@ -50,6 +52,17 @@ impl Effort {
             Effort::High => Some("high"),
         }
     }
+}
+
+/// O que o agente alcança durante a resposta.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Scope {
+    /// As ferramentas do ExileWay e a leitura da web.
+    #[default]
+    Lab,
+    /// Só a legenda escolhida e os nomes: um texto de fora não chega aos dados da pessoa nem à web.
+    CraftVideo,
 }
 
 /// The answer in progress. When the agent ends, its MCP server ends too because its input closes.

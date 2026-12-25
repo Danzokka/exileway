@@ -9,7 +9,7 @@ mod tools;
 use anyhow::{bail, Result};
 use args::{Cli, Command};
 use clap::Parser;
-use exileway_assistant::mcp;
+use exileway_assistant::{mcp, Scope};
 use exileway_core::Root;
 use exileway_trade::{search_link, DEFAULT_LEAGUE};
 use serde_json::{json, Map, Value};
@@ -34,7 +34,9 @@ fn main() -> Result<()> {
     let build = build.as_deref();
     match command {
         Command::Trade { .. } => Ok(()),
-        Command::Mcp => Ok(mcp::serve(root, io::stdin().lock(), io::stdout().lock())?),
+        Command::Mcp { craft_video } => {
+            Ok(mcp::serve(root, if craft_video { Scope::CraftVideo } else { Scope::Lab }, io::stdin().lock(), io::stdout().lock())?)
+        }
         Command::Collect => library::recollect(&root, build),
         Command::Builds => library::list_builds(&root),
         Command::Use { name } => library::choose_build(&root, &name),
