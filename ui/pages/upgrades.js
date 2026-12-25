@@ -1,54 +1,66 @@
 const SEARCH_SLOTS = ['Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Amulet', 'Ring 1', 'Ring 2', 'Belt'];
 const GOALS = [['balanced', 'Equilíbrio'], ['damage', 'Dano'], ['defence', 'Defesa']];
 const COINS = [['chaos', 'Chaos'], ['exalted', 'Exalted'], ['divine', 'Divine'], ['regal', 'Regal'], ['annul', 'Annulment']];
+const GOAL_NOTES = { balanced: 'dano e vida efetiva, com o mesmo peso', damage: 'só o dano', defence: 'só a vida efetiva' };
 const FOUND = { answer: null, error: '', busy: false, turn: 0 };
-const findLabel = () => FOUND.busy ? `${busyMark}<span>Medindo</span>` : `${glyph('search')}<span>Medir os mods</span>`;
-const COST_GROUPS = [['Grátis', a => a.cost.kind === 'free'], ['Gemas e pontos', a => a.cost.kind === 'gems' || a.cost.kind === 'points'], ['Comprar', a => a.cost.kind === 'trade' || a.cost.kind === 'currency']];
+const findLabel = () => FOUND.busy ? `${busyMark}<span>Medindo</span>` : `${glyph(FOUND.answer ? 'refresh' : 'search')}<span>${FOUND.answer ? 'Medir de novo' : 'Medir os mods'}</span>`;
+const QUEUE_VIEWS = [['all', 'Tudo'], ['dps', 'Dano'], ['ehp', 'Defesa']];
 
-/* actions and copied items as one kind of row */
+/* actions and copied items as one kind of row; gains are in percent of the character */
 function queueRows() {
+  const part = (by, stat) => D.base[stat] ? by / D.base[stat] * 100 : 0;
   const actions = D.actions.map((a, i) => {
-    const text = actionText(a), step = pathStep(i), by = k => step ? Math.round(step.now[k] - step.before[k]) : 0;
-    return { group: COST_GROUPS.findIndex(([, is]) => is(a)), icon: actionIcon(a), name: text.title, note: text.why, cost: text.cost, dps: by('CombinedDPS'), ehp: by('TotalEHP'), spirit: by('SpiritUnreserved'), effects: text.effects, action: i };
+    const text = actionText(a), step = pathStep(i), by = k => step ? step.now[k] - step.before[k] : 0;
+    return { icon: actionIcon(a), name: text.title, note: text.why, cost: text.cost, free: a.cost.kind === 'free', check: isCheck(a), tags: a.missing ? reqTags(step?.now) || lackTags(a.missing) : '', dps: part(by('CombinedDPS'), 'CombinedDPS'), ehp: part(by('TotalEHP'), 'TotalEHP'), spirit: Math.round(by('SpiritUnreserved')), effects: text.effects, action: i };
   });
-  const items = RATED.items.filter(i => !i.error && (i.delta.CombinedDPS > 1 || i.delta.TotalEHP > 1)).map(i => ({ group: 2, icon: itemPic(i.title, i.base), name: i.title, note: `${slotName(i.slot)}, no lugar de ${i.worn?.title || 'nada'}`, cost: priceOf(i) ? `${fmt(priceOf(i), priceOf(i) % 1 ? 1 : 0)} ex` : 'sem preço', dps: Math.round(i.delta.CombinedDPS), ehp: Math.round(i.delta.TotalEHP), spirit: 0, item: i }));
-  return [...actions, ...items.sort((a, b) => b.dps - a.dps)].sort((a, b) => a.group - b.group);
+  const items = RATED.items.filter(i => !i.error && (i.delta.CombinedDPS > 1 || i.delta.TotalEHP > 1)).map(i => {
+    const dps = part(i.delta.CombinedDPS, 'CombinedDPS'), ehp = part(i.delta.TotalEHP, 'TotalEHP'), trade = dps > .5 && ehp < -.5 ? tag('swap', 'troca defesa por dano') : ehp > .5 && dps < -.5 ? tag('swap', 'troca dano por defesa') : '';
+    return { icon: itemPic(i.title, i.base), name: i.title, note: `${slotName(i.slot)}, no lugar de ${i.worn?.title || 'nada'}`, cost: priceOf(i) ? `${fmt(priceOf(i), priceOf(i) % 1 ? 1 : 0)} ex` : 'sem preço', tags: lackTags(i.missing) + trade, dps, ehp, spirit: 0, item: i };
+  });
+  const worth = r => r.dps + r.ehp + (r.spirit ? .1 : 0);
+  return [...actions, ...items].sort((a, b) => !!b.check - !!a.check || worth(b) - worth(a));
 }
 function openUpgrade(row) {
   if (row.item) return openItem(row.item);
-  openSide('Melhoria', `<div class="it"><div class="pic">${row.icon}</div><div><h2>${esc(row.name)}</h2><p>${esc(row.cost)}</p></div></div><section class="sec"><p>${esc(row.note)}</p></section>
-    <section class="sec"><dl>${row.effects.map(([l, v]) => `<div class="prop"><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${D.actions[row.action].apply ? `<div class="acts">${button('Testar no E se', { icon: 'refresh', data: 'data-try' })}</div>` : ''}</section>`);
+  openSide(row.check ? 'Conferir' : 'Melhoria', `<div class="it"><div class="pic">${row.icon}</div><div><h2>${esc(row.name)}</h2><p>${row.check ? 'no Path of Building' : esc(row.cost)}</p></div></div><section class="sec"><p>${esc(row.note)}</p>${row.tags ? `<div class="acts" style="gap:4px">${row.tags}</div>` : ''}</section>
+    <section class="sec"><h3>${row.check ? 'O que muda na conta' : 'O que muda'}</h3><dl>${row.effects.map(([l, v]) => `<div class="prop"><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${D.actions[row.action].apply ? `<div class="acts">${button('Testar no E se', { icon: 'swap', data: 'data-try' })}</div>` : ''}</section>`);
   const attempt = $('#side [data-try]');
-  if (attempt) attempt.onclick = () => { state.lab = { ...freshLab(), on: [row.action] }; forgetLab(); save(); paintCards(); go('lab'); };
+  if (attempt) attempt.onclick = () => { startLab({}, () => switchAction(row.action, true)); };
 }
 
 function paintFound() {
   const box = $('#found'), go_ = $('#find-go'), f = FOUND.answer; if (!box) return;
-  go_.disabled = FOUND.busy; go_.innerHTML = findLabel();
-  const top = f?.best_mods[0]?.gain_percent || 1;
-  box.innerHTML = FOUND.error ? `<p class="no" role="alert">${esc(FOUND.error)}</p>` : FOUND.busy ? `<div role="status" aria-label="Medindo cada mod no seu personagem">${Array.from({ length: 8 }, (_, i) => `<div class="mrow skel" style="grid-template-columns:18px minmax(0,260px) minmax(0,1fr) 52px"><i></i><i style="width:${88 - i * 7 % 40}%"></i><i></i><i></i></div>`).join('')}</div>`
-    : !f ? '<p class="d">Escolha um espaço: o app mede quanto cada mod rende em você e monta uma busca só.</p>'
-    : `${f.best_mods.slice(0, 8).map(m => { const line = modLine(m); return `<div class="mrow" style="grid-template-columns:18px minmax(0,260px) minmax(0,1fr) 52px" data-tip="${esc(tip(line, `valor típico do mod num item liso`))}">${modGlyph(line)}<span class="t2 Mexplicit">${esc(line)}</span>${meter(m.gain_percent / top)}<b class="ok">${sgn(m.gain_percent, 1)}%</b></div>`; }).join('')}<div class="acts" style="margin-top:10px">${outLink(f.link, 'Abrir a busca no trade', 'pri')}<span class="m">No site, clique em Sum para ordenar pelo que mais rende.</span></div>`;
+  go_.disabled = FOUND.busy; go_.innerHTML = findLabel(); go_.classList.toggle('pri', !f);
+  const columns_ = 'grid-template-columns:18px minmax(0,1fr) 120px 56px';
+  box.innerHTML = FOUND.error ? `<p class="no" role="alert">${esc(FOUND.error)}</p>` : FOUND.busy ? `<div role="status" aria-label="Medindo cada mod no seu personagem">${Array.from({ length: 8 }, (_, i) => `<div class="mrow skel" style="${columns_}"><i></i><i style="width:${88 - i * 7 % 40}%"></i><i></i><i></i></div>`).join('')}</div>`
+    : !f ? '<p class="m">Escolha um espaço. O app mede quanto cada mod rende no seu personagem e monta uma busca só.</p>'
+    : `<p class="m" style="margin-bottom:6px">Ganho sobre uma peça lisa, sem os mods da atual, contando ${GOAL_NOTES[state.search.goal]}.</p>${ranks(f.best_mods.slice(0, 8).map(m => { const line = modLine(m); return { icon: modGlyph(line), label: `<span class="Mexplicit">${esc(line)}</span>`, value: m.gain_percent, text: `${sgn(m.gain_percent, 1)}%`, tone: 'ok' }; }))}<div class="acts" style="margin-top:12px">${outLink(f.link, 'Abrir a busca no trade', 'pri')}<span class="m">No site, ordene pela coluna Sum: o que mais rende em você fica no topo.</span></div>`;
 }
 
 PAGES.upgrades = {
   title: 'Fila de upgrades', need: rateItems,
-  top: () => `<span class="sp"></span>${button('Medir um item', { icon: 'plus', data: 'data-go="compare/paste"' })}`,
+  top: () => `<span class="sp"></span>${button('Medir um item', { icon: 'paste', data: 'data-go="compare/paste"' })}`,
   html() {
-    const end = D.path.at(-1) || D.base, base = D.base, rows = queueRows(), s = state.search;
-    return stats([
-      { label: 'Hoje', value: fmt(base.CombinedDPS), note: 'de DPS', icon: 'k_dps', color: 'plain' }, { label: 'Com os ajustes', value: fmt(end.CombinedDPS), note: signed(pct(end.CombinedDPS, base.CombinedDPS), 1, '%'), icon: 'k_dps', color: 'ac' },
-      { label: 'Vida efetiva', value: fmt(end.TotalEHP), note: signed(pct(end.TotalEHP, base.TotalEHP), 1, '%'), icon: 'k_ehp', color: 'plain' }, { label: 'Spirit livre', value: sgn(end.SpiritUnreserved) || '0', note: signed(end.SpiritUnreserved - base.SpiritUnreserved), icon: 'k_spirit', color: 'spirit', tone: end.SpiritUnreserved < 0 ? 'no' : '' }])
-      + `<section class="pan" id="queue">${rows.length ? COST_GROUPS.map(([title], g) => { const mine = rows.filter(r => r.group === g); return mine.length ? `<div class="grp">${title}<span class="d">${mine.length}</span></div>${mine.map(r => `<button type="button" class="li two queued" data-i="${rows.indexOf(r)}" aria-pressed="false">${r.icon}<span class="t2"><span class="b">${esc(r.name)}</span><span class="m">${esc(r.note)}</span></span><span class="r">${r.dps ? `${signed(r.dps)} <span class="d">DPS</span>` : r.spirit ? `${signed(r.spirit)} <span class="d">Spirit</span>` : ''}</span><span class="r">${r.ehp ? `${signed(r.ehp)} <span class="d">vida ef.</span>` : ''}</span><span class="r ${r.group ? '' : 'd'}">${esc(r.cost)}</span></button>`).join('')}` : ''; }).join('') : empty('Fila vazia', 'Copie um item no jogo ou cole aqui para medir.')}</section>`
-      + panel('O que procurar no trade', `<div class="row" style="grid-template-columns:260px minmax(0,1fr);gap:24px"><div class="stack" style="gap:14px"><div class="field"><span class="m">Espaço</span>${select('find-slot', SEARCH_SLOTS.map(k => [k, slotName(k)]), s.slot, { label: 'Espaço', full: true })}</div><div class="field"><span class="m">O que pesa mais</span>${seg('find-goal', GOALS, s.goal)}</div>
-        <div class="field"><span class="m">Preço máximo</span><div style="display:grid;grid-template-columns:1fr 1.2fr;gap:8px"><input class="inp" id="find-max" inputmode="decimal" aria-describedby="find-max-note" placeholder="sem limite" aria-label="Preço máximo" value="${esc(s.max)}">${select('find-coin', COINS, s.coin, { label: 'Moeda', full: true })}</div><span class="no" id="find-max-note" role="status"></span></div><button type="button" class="btn pri" id="find-go" style="justify-content:center"></button></div><div id="found"></div></div>`, { fill: true, id: 'search' });
+    const s = state.search;
+    return panel('Do que mais rende ao que menos rende', '<div id="queue"></div>', { flush: true, icon: 'k_up', color: 'ok', action: seg('queue-view', QUEUE_VIEWS, state.queueView || 'all') })
+      + panel('O que procurar no trade', `<div class="row" style="grid-template-columns:360px minmax(0,1fr);gap:28px"><div class="stack" style="gap:16px"><div class="slots" id="find-slot" role="group" aria-label="Espaço">${SEARCH_SLOTS.map(k => `<button type="button" data-slot="${k}" aria-pressed="${k === s.slot}">${itemPic(D.gear[k]?.name, D.gear[k]?.base)}<span>${slotName(k).replace(' principal', '')}</span></button>`).join('')}</div><div class="field"><span class="m">O que pesa mais</span>${seg('find-goal', GOALS, s.goal)}</div>
+        <div class="field"><span class="m">Preço máximo</span><div style="display:grid;grid-template-columns:1fr 1.2fr;gap:8px"><input class="inp" id="find-max" inputmode="decimal" aria-describedby="find-max-note" placeholder="sem limite" aria-label="Preço máximo" value="${esc(s.max)}">${select('find-coin', COINS, s.coin, { label: 'Moeda' })}</div><span class="no" id="find-max-note" role="status"></span></div><button type="button" class="btn pri" id="find-go" style="justify-content:center;height:36px"></button></div><div id="found"></div></div>`, { fill: true, id: 'search', icon: 'search' });
   },
   run(part) {
-    const rows = queueRows(), s = state.search, keep = change => { Object.assign(s, change); save(); };
-    onPick('queue', i => openUpgrade(rows[i]), part || !rows.length ? null : 0);
+    const all = queueRows(), s = state.search, keep = change => { Object.assign(s, change); save(); };
+    let rows = all;
+    const row = (r, i, top) => `<button type="button" class="li two queued" data-i="${i}" aria-pressed="false">${r.icon}<span class="tx"><b>${esc(r.name)}</b><small>${r.check ? '' : `<span class="t2">${esc(r.note)}</span>`}${r.check ? tag('computer', 'conferir no Path of Building, não é compra') : ''}${r.tags}</small></span>${gainCell('CombinedDPS', Math.abs(r.dps) >= .05 ? r.dps : 0, { top, text: `${sgn(r.dps, 1)}%` })}${gainCell('TotalEHP', Math.abs(r.ehp) >= .05 ? r.ehp : 0, { top, text: `${sgn(r.ehp, 1)}%` })}${gainCell('SpiritUnreserved', r.spirit)}<span class="r cost">${r.check ? '' : r.free ? tag('', 'grátis', 'ok') : `<span class="m">${esc(r.cost)}</span>`}</span></button>`;
+    const show = view => {
+      state.queueView = view; save(); rows = view === 'all' ? all : all.filter(r => r[view] > .05).sort((a, b) => b[view] - a[view]);
+      const top = Math.max(1, ...rows.flatMap(r => [Math.abs(r.dps), Math.abs(r.ehp)]));
+      $('#queue').innerHTML = rows.length ? `<div class="queued qh"><span></span><span></span><span>DPS</span><span>Vida efetiva</span><span>Spirit</span><span>Custo</span></div>${rows.map((r, i) => row(r, i, top)).join('')}` : empty(view === 'all' ? 'Fila vazia' : 'Nada aqui', 'Copie um item no jogo ou cole aqui para medir.', button('Medir um item', { icon: 'paste', data: 'data-go="compare/paste"' }));
+    };
+    show(state.queueView || 'all'); onSeg('queue-view', show);
+    onPick('queue', i => openUpgrade(rows[i]), part || !rows.length ? null : Math.max(0, rows.findIndex(r => !r.check)));
     const forget = () => { FOUND.turn++; Object.assign(FOUND, { answer: null, error: '', busy: false }); paintFound(); };
     const checkMax = () => { const fine = markNumber($('#find-max')); $('#find-max-note').textContent = fine ? '' : 'Escreva só o número, como 35 ou 1.000.'; return fine; };
-    onSelect('find-slot', SEARCH_SLOTS.map(k => [k, slotName(k)]), k => { keep({ slot: k }); forget(); }); onSelect('find-coin', COINS, k => { keep({ coin: k }); forget(); });
+    $('#find-slot').onclick = e => { const b = e.target.closest('[data-slot]'); if (!b) return; $$('#find-slot button').forEach(x => x.setAttribute('aria-pressed', x === b)); keep({ slot: b.dataset.slot }); forget(); };
+    onSelect('find-coin', COINS, k => { keep({ coin: k }); forget(); });
     onSeg('find-goal', k => { keep({ goal: k }); forget(); });
     $('#find-max').oninput = e => { keep({ max: e.target.value }); checkMax(); forget(); };
     checkMax();
@@ -57,7 +69,7 @@ PAGES.upgrades = {
       const max = readNumber(s.max), price = max ? { max_price: max, currency: s.coin } : {}, turn = ++FOUND.turn, got = { answer: null, error: '', busy: false };
       Object.assign(FOUND, got, { busy: true }); paintFound();
       try { got.answer = await api.tool('find_upgrades', { slot: s.slot, goal: s.goal, max_level: D.char.level, ...price }); } catch (err) { got.error = errorText(err); }
-      if (turn === FOUND.turn) { Object.assign(FOUND, got); paintFound(); }
+      if (turn === FOUND.turn) { Object.assign(FOUND, got); paintFound(); if (document.activeElement === document.body) $('#find-go')?.focus(); }
     };
     if (part === 'search') { forget(); $('#search').scrollIntoView({ block: 'end' }); $('#find-go').click(); } else paintFound();
   }

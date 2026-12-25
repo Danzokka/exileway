@@ -1,25 +1,31 @@
 const UPDATE = { state: null, error: '', busy: '' };
 const ago = ms => { const days = Math.round((Date.now() - ms) / 864e5); return days < 1 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`; };
-const buildOptions = () => CHOICES.builds.map(b => [b.name, `${b.name}, ${ago(b.modified)}`]);
-const planOptions = () => [['', 'O mais recente da sua ascendência'], ...CHOICES.plans.map(p => [p.id, `${p.title}, de ${p.author || 'autor desconhecido'}`])];
+const buildOptions = () => CHOICES.builds.map(b => [b.name, b.name, { icon: `<span class="big">${navIcon('character')}</span>`, end: `salvo ${ago(b.modified)}`, note: D && b.name === D.build ? `${esc(D.char.asc || D.char.class)}, nível ${D.char.level}` : '' }]);
+const planOptions = () => [['', 'O mais recente da sua ascendência', { icon: `<span class="big">${glyph('spark')}</span>`, note: 'O app escolhe sozinho' }], ...CHOICES.plans.map(p => [p.id, p.title, { icon: `<span class="big">${glyph('book')}</span>`, note: `de ${esc(p.author || 'autor desconhecido')}` }])];
 
 /* what was picked and not saved yet, kept while the screen is painted again */
 const PICKED = {};
-const KEYS = { captureKey: ['Medir um item', 'Quanto ele muda no seu personagem', 'captureWorking'], craftKey: ['Ideia de craft', 'O próximo passo no item e o preço da moeda', 'craftWorking'] };
+const KEYS = { captureKey: ['Medir um item', 'Quanto ele muda no seu personagem', 'captureWorking', 'm_arm'], craftKey: ['Ideia de craft', 'O próximo passo no item e o preço da moeda', 'craftWorking', 'lab'] };
 const keyRow = id => {
-  const [name, note, works] = KEYS[id], key = CHOICES[id], taken = key && !CHOICES[works];
-  return `<div class="krow"><span><b>${name}</b><small class="${taken ? 'no' : 'd'}" role="status" data-note="${id}">${taken ? 'Outro programa já usa esse atalho. Escolha outro.' : note}</small></span>${button(key ? esc(keyLabel(key)) : 'Desligado', { data: `data-key="${id}"` })}${button('', { icon: 'x', kind: 'gh', name: `Desligar o atalho de ${name.toLowerCase()}`, data: `data-off="${id}" ${key ? '' : 'disabled'}` })}</div>`;
+  const [name, note, works, icon] = KEYS[id], key = CHOICES[id], taken = key && !CHOICES[works];
+  return `<div class="krow">${GLYPHS[icon] ? glyph(icon) : navIcon(icon).replace('class="nv"', 'class="g"')}<span><b>${name}</b><small class="${taken ? 'no' : 'm'}" role="status" data-note="${id}">${taken ? 'Outro programa já usa esse atalho. Escolha outro.' : note}</small></span><button type="button" class="keybtn" data-key="${id}" aria-label="Trocar o atalho de ${name.toLowerCase()}">${key ? keyCaps(key) : '<span>Escolher teclas</span>'}</button><button type="button" role="switch" aria-checked="${!!key}" aria-label="Atalho de ${name.toLowerCase()}" data-off="${id}"><span class="swt" style="display:block"><i></i></span></button></div>`;
 };
+const section_ = (icon, title, note, body) => `<section class="set"><div><h2>${GLYPHS[icon] ? glyph(icon) : navIcon(icon).replace('class="nv"', 'class="g"')}${title}</h2>${note ? `<p>${note}</p>` : ''}</div><div class="stack">${body}</div></section>`;
+const shortVersion = text => String(text).match(/\d+(\.\d+)+/)?.[0] || text;
+const agentRow = (a, on, extra = '') => `<button type="button" class="acct" role="radio" aria-checked="${on}" data-agent="${esc(a.agent)}">${agentMark(a.agent)}<span><b>${esc(a.name)}</b><small>versão ${esc(shortVersion(a.version))}</small></span>${on ? tag('check', 'em uso', 'ok') : extra}</button>`;
+const PRIVACY = () => [['lock', 'O personagem fica nesta máquina. Só vai junto das perguntas que você faz ao assistente.'], ['globe', `O app baixa preços do ${extLink('https://poe.ninja/poe2', 'poe.ninja')}, ícones do ${extLink('https://poe2db.tw', 'poe2db')} e as próprias atualizações.`], ['computer', 'As contas são do Path of Building Community. O jogo só é lido quando você aperta um atalho.']];
 
 PAGES.settings = {
   title: 'Configurações', need: needChoices, top: () => '<span class="sp"></span>',
   html() {
     if (!CHOICES) return empty('Abra pelo aplicativo', 'As configurações só existem no app instalado.');
-    const c = CHOICES;
-    return `<div class="row c2">${panel('Personagem', `<div class="stack" style="gap:14px"><div class="field"><span class="m">Build do Path of Building</span>${select('set-build', buildOptions(), PICKED.build ?? c.active, { label: 'Build', full: true })}</div><div class="field"><span class="m">Guia que você segue</span>${select('set-plan', planOptions(), PICKED.plan ?? (c.settings.plan || ''), { label: 'Guia', full: true })}</div><p class="d">Para seguir outro guia, baixe o arquivo .build no Mobalytics e ponha em Documentos, My Games, Path of Exile 2, BuildPlanner.</p><div class="acts"><button type="button" class="btn pri" id="set-save"></button></div></div>`)}
-      ${panel('Atalhos no jogo', `<div id="keys">${Object.keys(KEYS).map(keyRow).join('')}</div><p class="d" style="margin-top:10px">Deixe o mouse no item e aperte. O app copia e lê o item uma vez a cada aperto.</p>`)}</div>
-      <div class="row c2">${panel('Atualização', '<div class="stack" style="gap:12px" id="update-box"></div>')}${panel('Assistente', c.agents.length ? c.agents.map(a => `<div class="prop"><span>${esc(a.name)}</span><span class="r d">${esc(a.version)}</span></div>`).join('') : '<p class="d">Nenhum agente nesta máquina. Instale o Claude Code ou o Codex e entre na sua conta pelo terminal.</p>')}</div>
-      ${panel('Sobre', `<p>O ExileWay é gratuito e usa o motor do Path of Building Community. Os dados do personagem só saem desta máquina nas perguntas ao assistente. O app também baixa preços do ${extLink('https://poe.ninja/poe2', 'poe.ninja')}, ícones do ${extLink('https://poe2db.tw', 'poe2db')} e as próprias atualizações.</p><p class="d" style="margin-top:6px">This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>`)}`;
+    const c = CHOICES, used = c.agents.find(a => a.agent === state.agent)?.agent || c.agents[0]?.agent;
+    return `<div>${section_('character', 'Personagem', 'O build que o app mede, salvo no seu Path of Building.', `${select('set-build', buildOptions(), PICKED.build ?? c.active, { label: 'Build', full: true })}`)}
+      ${section_('book', 'Guia', 'A build que você segue. Ela aparece na Trilha e na Árvore.', `${select('set-plan', planOptions(), PICKED.plan ?? (c.settings.plan || ''), { label: 'Guia', full: true })}${button('Como trazer outro guia', { icon: 'down', kind: 'gh', data: 'id="guide-how" aria-expanded="false" style="justify-self:start;align-self:start"' })}<div id="guide-steps" hidden>${guideSteps()}</div><div class="acts" id="save-row"><button type="button" class="btn pri" id="set-save"></button><span class="m" id="save-note"></span></div>`)}
+      ${section_('keys', 'Atalhos no jogo', 'Deixe o mouse no item e aperte. O app lê o item uma vez a cada aperto.', `<div id="keys">${Object.keys(KEYS).map(keyRow).join('')}</div>`)}
+      ${section_('spark', 'Assistente', 'Usa a conta que você já tem. O app não pede nem guarda chave.', c.agents.length ? `<div id="agents" role="radiogroup" aria-label="Agente">${c.agents.map(a => agentRow(a, a.agent === used)).join('')}</div>` : `<p>Nenhum agente nesta máquina. Instale o ${extLink('https://code.claude.com/docs', 'Claude Code')} ou o ${extLink('https://developers.openai.com/codex', 'Codex')} e entre na sua conta pelo terminal.</p>`)}
+      ${section_('refresh', 'Atualização', '', '<div class="stack" style="gap:12px" id="update-box"></div>')}
+      ${section_('lock', 'Privacidade', '', `<ul class="facts3">${PRIVACY().map(([icon, text]) => `<li>${glyph(icon)}<span>${text}</span></li>`).join('')}</ul><p class="m" style="font-size:12px">This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>`)}</div>`;
   },
   run() {
     if (!CHOICES) return;
@@ -28,38 +34,43 @@ PAGES.settings = {
       try { await api.choose({ ...CHOICES.settings, build: chosen('set-build') || null, plan: chosen('set-plan') || null }); } catch (e) { return complain(e); }
       delete PICKED.build; delete PICKED.plan; recollect(); paintSave();
     };
-    $('#keys').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.off ? saveKey(b.dataset.off, '') : recordKey(b); };
+    $('#guide-how').onclick = e => { const b = e.currentTarget, on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); $('#guide-steps').hidden = !on; };
+    $('#keys').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.off) return recordKey(b); const id = b.dataset.off; if (CHOICES[id]) { state.lastKeys = { ...state.lastKeys, [id]: CHOICES[id] }; save(); saveKey(id, ''); } else if (state.lastKeys?.[id]) saveKey(id, state.lastKeys[id]); else recordKey($(`[data-key="${id}"]`)); };
+    $('#agents')?.addEventListener('click', e => { const b = e.target.closest('[data-agent]'); if (!b) return; state.agent = b.dataset.agent; save(); if ($('#ask')) pickAgent(b.dataset.agent); go('settings'); });
+    $('#agents')?.addEventListener('keydown', e => { const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], all = $$('#agents button'); if (!by) return; e.preventDefault(); const next = all[(all.indexOf(e.target.closest('button')) + by + all.length) % all.length].dataset.agent; $(`#agents [data-agent="${next}"]`).click(); setTimeout(() => $(`#agents [data-agent="${next}"]`)?.focus(), 60); });
     paintSave(); paintUpdate();
   }
 };
 function paintSave() {
   const b = $('#set-save'); if (!b) return;
   const busy = LIVE_ENGINE.collecting, changed = chosen('set-build') !== CHOICES.active || chosen('set-plan') !== (CHOICES.settings.plan || '');
-  b.disabled = busy || !changed; b.innerHTML = busy ? `${busyMark}<span>Recalculando</span>` : '<span>Usar e recalcular</span>';
+  $('#save-row').hidden = !busy && !changed; $('#save-note').textContent = busy ? 'Pode continuar usando o app.' : 'Leva um ou dois minutos.'; b.disabled = busy || !changed; b.innerHTML = busy ? `${busyMark}<span>Recalculando</span>` : '<span>Usar e recalcular</span>';
 }
 async function saveKey(id, key) {
   try { await api.choose({ ...CHOICES.settings, [id]: key }); say({ icon: glyph('check'), text: key ? 'Atalho trocado' : 'Atalho desligado', value: key ? esc(keyLabel(key)) : '' }); } catch (e) { complain(e); }
   go('settings');
 }
+/* the caps light up as the person holds them */
 function recordKey(b) {
   if ('recording' in b.dataset) return;
-  const id = b.dataset.key, label = $('span', b), note = $(`[data-note="${id}"]`), before = [label.textContent, note.textContent];
-  b.dataset.recording = ''; label.textContent = 'Aperte as teclas'; note.textContent = 'Use Ctrl, Alt ou Shift com outra tecla. Esc cancela.';
-  const stop = () => { delete b.dataset.recording; b.removeEventListener('keydown', press); b.removeEventListener('blur', cancel); };
-  const cancel = () => { stop(); [label.textContent, note.textContent] = before; };
+  const id = b.dataset.key, note = $(`[data-note="${id}"]`), before = [b.innerHTML, note.textContent], hint = '<span>Aperte as teclas</span>';
+  const caps = e => { const held = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean); b.innerHTML = held.length ? `<span class="keys">${held.map(k => `<kbd class="lit">${k}</kbd>`).join('')}<kbd>…</kbd></span>` : hint; };
+  b.dataset.recording = ''; b.innerHTML = hint; note.textContent = 'Use Ctrl, Alt ou Shift com outra tecla. Esc cancela.'; b.focus();
+  const stop = () => { delete b.dataset.recording; b.removeEventListener('keydown', press); b.removeEventListener('keyup', caps); b.removeEventListener('blur', cancel); };
+  const cancel = () => { stop(); [b.innerHTML, note.textContent] = before; };
   const press = e => {
     if (e.key === 'Tab') return;
     e.preventDefault(); e.stopPropagation();
     if (e.key === 'Escape') return cancel();
-    if (/^(Control|Alt|AltGraph|Shift|Meta)/.test(e.key)) return;
+    if (/^(Control|Alt|AltGraph|Shift|Meta)/.test(e.key)) return caps(e);
     stop(); saveKey(id, [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.code].filter(Boolean).join('+'));
   };
-  b.addEventListener('keydown', press); b.addEventListener('blur', cancel);
+  b.addEventListener('keydown', press); b.addEventListener('keyup', caps); b.addEventListener('blur', cancel);
 }
 function paintUpdate() {
   const box = $('#update-box'), u = UPDATE.state; if (!box) return;
-  box.innerHTML = `<p>${u ? `Versão ${esc(u.current)}. ${u.version ? `A ${esc(u.version)} está pronta para instalar.` : 'É a mais nova.'}` : UPDATE.error ? esc(UPDATE.error) : 'Procurando…'}</p>${u?.notes ? `<div class="md">${markdown(u.notes)}</div>` : ''}
-    <div class="acts">${u?.version ? button(esc(UPDATE.busy || 'Instalar e reabrir'), { kind: 'pri', data: `id="update-go" ${UPDATE.busy ? 'disabled' : ''}` }) : button('Procurar agora', { icon: 'refresh', data: 'id="update-check"' })}</div>`;
+  const loaded = +(UPDATE.busy.match(/\d+/)?.[0] ?? (UPDATE.busy ? 100 : 0));
+  box.innerHTML = `<div class="acts"><b class="b">${u ? `Versão ${esc(u.current)}` : 'ExileWay'}</b>${u && !(UPDATE.error && !u.version) ? u.version ? tag('down', `a ${esc(u.version)} está pronta`) : tag('check', 'é a mais nova', 'ok') : UPDATE.error ? tag('warn', esc(UPDATE.error), 'wa') : tag('', 'Procurando…')}<span class="sp"></span>${u?.version ? button(esc(UPDATE.busy || 'Instalar e reabrir'), { icon: UPDATE.busy ? '' : 'down', kind: 'pri', data: `id="update-go" ${UPDATE.busy ? 'disabled' : ''}` }) : button('Procurar agora', { icon: 'refresh', data: 'id="update-check"' })}</div>${UPDATE.busy ? meter(loaded / 100) : ''}${u?.notes ? `<div class="md">${markdown(u.notes)}</div>` : ''}`;
   $('#update-go')?.addEventListener('click', installUpdate); $('#update-check')?.addEventListener('click', checkUpdate);
 }
 async function checkUpdate() {

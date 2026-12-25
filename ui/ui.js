@@ -5,19 +5,28 @@ const check = on => `<span class="chk${on ? ' on' : ''}">${glyph('check')}</span
 const plural = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
 const signed = (n, d = 0, unit = '') => `<span class="${n > 0 ? 'ok' : n < 0 ? 'no' : 'd'}">${sgn(n, d)}${unit}</span>`;
 
-const panel = (title, body, { action = '', flush, fill, id } = {}) => `<section class="pan${fill ? ' fill' : ''}"${id ? ` id="${id}"` : ''}><header><h2>${title}</h2><span class="sp"></span>${action}</header>${flush ? body : `<div class="in">${body}</div>`}</section>`;
-const stats = items => `<div class="stats">${items.map(({ label, value = '', note = '', icon, color, id, tone = '' }) => `<div><span${color ? ` style="--k:var(--${color})"` : ''}>${icon ? glyph(icon) : ''}${label}</span><b class="${tone}"${id ? ` id="${id}"` : ''}>${value}</b><small>${note}</small></div>`).join('')}</div>`;
+const tinted = (icon, color) => glyph(icon).replace('<svg', `<svg style="--k:var(--${color})"`);
+const panel = (title, body, { action = '', flush, fill, id, icon, color = 'ink2' } = {}) => `<section class="pan${fill ? ' fill' : ''}"${id ? ` id="${id}"` : ''}><header>${icon ? icon.startsWith('<') ? icon : tinted(icon, color) : ''}<h2>${title}</h2><span class="sp"></span>${action}</header>${flush ? body : `<div class="in">${body}</div>`}</section>`;
+const keyCaps = key => `<span class="keys">${keyLabel(key).split(' + ').map(k => `<kbd>${esc(k)}</kbd>`).join('')}</span>`;
+/* small fact with its icon: a requirement, a gain, a state */
+const tag = (icon, text, tone = '') => `<span class="tag ${tone}">${icon ? glyph(icon) : ''}${text}</span>`;
+const STAT_LOOKS = { CombinedDPS: ['k_dps', 'ac', 'DPS'], TotalEHP: ['k_ehp', 'plain', 'Vida efetiva'], SpiritUnreserved: ['k_spirit', 'spirit', 'Spirit'], Life: ['k_life', 'life', 'Vida'], EnergyShield: ['k_es', 'es', 'Escudo'] };
+/* change of a stat: icon, value and, with `top`, a bar on the scale of the column */
+function gainCell(stat, by, { top, text } = {}) {
+  const [icon, color, name] = STAT_LOOKS[stat];
+  if (!by) return '<span class="gain"></span>';
+  return `<span class="gain ${by > 0 ? 'ok' : 'no'}" aria-label="${name} ${sgn(by)}"><b>${tinted(icon, color)}${text ?? sgn(by)}</b>${top ? `<i style="--f:${Math.min(1, Math.abs(by) / top)}"></i>` : ''}</span>`;
+}
 const busyMark = '<i class="spin"></i>';
 const button = (label, { icon, kind = '', id, name, data = '' } = {}) => `<button type="button" class="btn ${kind}${label ? '' : ' ic'}"${id ? ` id="${id}"` : ''}${name ? ` aria-label="${name}"` : ''} ${data}>${icon ? glyph(icon) : ''}${label ? `<span>${label}</span>` : ''}</button>`;
 const outLink = (url, label, kind = '') => extLink(url, `${glyph('ext')}<span>${label}</span>`, `class="btn ${kind}"`);
 const meter = (part, { color, mark } = {}) => `<span class="meter" style="--f:${Math.max(0, Math.min(1, part || 0))};${color ? `--c:${color};` : ''}${mark == null ? '' : `--at:${Math.min(100, mark * 100)}%`}"><i></i>${mark == null ? '' : '<u></u>'}</span>`;
+/* name above its bar and the value on the right */
+const ranks = rows => { const top = Math.max(...rows.map(r => Math.abs(r.value)), 1e-9); return `<div class="rks">${rows.map(r => `<div class="rk"${r.tip ? ` data-tip="${esc(r.tip)}"` : ''}>${r.icon || '<span></span>'}<div><p><span class="t2">${r.label}</span><b class="${r.tone || ''}">${r.text ?? fmt(r.value)}</b></p>${meter(Math.abs(r.value) / top, { color: r.color })}</div></div>`).join('')}</div>`; };
+/* parts of a whole: [{ value, color, label, text }] */
+const share = parts => `<div class="stk2">${parts.map(p => `<i style="--w:${p.value};--c:${p.color}"></i>`).join('')}</div>`;
+const legend = parts => `<div class="lgd">${parts.map(p => `<span><i style="--c:${p.color}"></i>${p.label} <b>${p.text ?? fmt(p.value)}</b></span>`).join('')}</div>`;
 const empty = (title, text, action = '') => `<div class="void"><b>${title}</b><p>${text}</p>${action}</div>`;
-
-/* one row per item: icon, name, bar and value */
-const bars = (items, { width = '130px', end = '56px', max } = {}) => {
-  const top = max ?? Math.max(...items.map(i => Math.abs(i.value)), 1e-9);
-  return items.map(i => `<div class="mrow"${i.tip ? ` data-tip="${esc(i.tip)}"` : ''} style="grid-template-columns:${i.icon ? '20px ' : ''}minmax(0,${width}) minmax(0,1fr) ${end}">${i.icon || ''}<span class="t2">${i.label}</span>${meter(Math.abs(i.value) / top, { color: i.color })}<b class="${i.tone || ''}">${i.text ?? fmt(i.value)}</b></div>`).join('');
-};
 
 /* segmented control */
 const seg = (id, options, on) => `<div class="seg" id="${id}" role="group"><i></i>${options.map(([k, l]) => `<button type="button" data-k="${esc(k)}" aria-pressed="${k === on}">${l}</button>`).join('')}</div>`;
@@ -35,51 +44,60 @@ function onSeg(id, pick) {
   };
 }
 
-/* select: a button that opens a listbox */
+/* options are [key, name, { icon, end, note, group }]; `icon`, `end` and `note` are markup */
+const optionFace = ([, name, { icon = '', end = '' } = {}]) => `${icon}<span class="sv">${esc(name)}</span>${end ? `<span class="end">${end}</span>` : ''}`;
 const select = (id, options, value, { label, full } = {}) => {
-  const [key, text] = options.find(o => o[0] === value) || options[0] || ['', ''];
-  return `<button type="button" class="btn sel${full ? ' full' : ''}" id="${id}" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="${label}" data-value="${esc(key)}"><span>${esc(text)}</span>${glyph('down')}</button>`;
+  const option = options.find(o => o[0] === value) || options[0] || ['', ''];
+  return `<button type="button" class="sel${full ? ' full' : ''}" id="${id}" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="${label}" data-value="${esc(option[0])}">${optionFace(option)}${glyph('down')}</button>`;
 };
 const chosen = id => $('#' + id).dataset.value;
 let closeMenu = () => {};
+/* list of options below any button; returns a function that paints other options in the open list */
+function openMenu(owner, options, { value, pick, width = 0, head = '' }) {
+  closeMenu(); hideTip();
+  const id = owner.id || 'menu', box = document.createElement('div');
+  let at = Math.max(0, options.findIndex(o => o[0] === value)), typed = '', typing = 0;
+  box.className = 'menu'; box.innerHTML = `${head}<ul role="listbox" tabindex="-1"></ul>`; document.body.append(box);
+  const list = $('ul', box), place = owner.getBoundingClientRect();
+  const move = (i, still) => {
+    at = Math.max(0, Math.min(options.length - 1, i));
+    $$('[role=option]', list).forEach((li, n) => li.classList.toggle('on', n === at));
+    if (!still) $(`[data-i="${at}"]`, list)?.scrollIntoView({ block: 'nearest' });
+    list.setAttribute('aria-activedescendant', `${id}-o${at}`);
+  };
+  const fill = () => {
+    list.innerHTML = options.map(([key, name, { icon = '', end = '', note = '', group } = {}], i) => `${group && group !== options[i - 1]?.[2]?.group ? `<li class="mgrp" role="presentation">${group}</li>` : ''}<li role="option" id="${id}-o${i}" data-i="${i}" aria-selected="${key === value}">${icon}<span class="mt"><span class="t2">${esc(name)}</span>${note ? `<small>${note}</small>` : ''}</span>${key === value && !end ? '<span class="end d">atual</span>' : end ? `<span class="end">${end}</span>` : ''}</li>`).join('');
+  };
+  const settleBox = () => {
+    box.style.minWidth = `${Math.max(place.width, width)}px`;
+    box.style.left = `${Math.max(8, Math.min(place.left, innerWidth - box.offsetWidth - 8))}px`;
+    const below = innerHeight - place.bottom - 14, above = place.top - 14, up = below < Math.min(box.scrollHeight, 260) && above > below;
+    box.style.maxHeight = `${Math.min(420, up ? above : below)}px`;
+    box.style.top = up ? `${place.top - Math.min(box.offsetHeight, above) - 6}px` : `${place.bottom + 6}px`;
+  };
+  const outside = e => { if (!box.contains(e.target) && !owner.contains(e.target)) close(); };
+  const close = back => { box.remove(); owner.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', outside, true); closeMenu = () => {}; if (back) owner.focus(); };
+  const take = i => { const option = options[i]; if (!option) return; close(true); pick(option[0], option); };
+  list.onpointermove = e => { const li = e.target.closest('[role=option]'); if (li) move(+li.dataset.i, true); };
+  list.onclick = e => { const li = e.target.closest('[role=option]'); if (li) take(+li.dataset.i); };
+  box.onkeydown = e => {
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: options.length - 1 }[e.key];
+    if (e.key === 'Escape' || e.key === 'Tab') { e.stopPropagation(); if (e.key === 'Escape') e.preventDefault(); close(true); }
+    else if (to != null) { e.preventDefault(); move(to); }
+    else if (e.key === 'Enter' || e.key === ' ' && !typed) { e.preventDefault(); take(at); }
+    else if (e.key.length === 1) {
+      e.preventDefault(); clearTimeout(typing); typed += e.key.toLowerCase(); typing = setTimeout(() => { typed = ''; }, 700);
+      const hit = options.findIndex(o => o[1].toLowerCase().startsWith(typed)); if (hit >= 0) move(hit);
+    }
+  };
+  addEventListener('pointerdown', outside, true); owner.setAttribute('aria-expanded', 'true'); closeMenu = close;
+  fill(); settleBox(); move(at); list.focus();
+  return fresh => { if (!box.isConnected) return; const key = options[at]?.[0]; options = fresh; fill(); settleBox(); move(options.findIndex(o => o[0] === key), true); };
+}
 function onSelect(id, options, pick = () => {}) {
   const owner = $('#' + id);
-  const open = () => {
-    closeMenu();
-    const menu = document.createElement('ul');
-    let at = Math.max(0, options.findIndex(o => o[0] === owner.dataset.value)), typed = '', typing = 0;
-    menu.className = 'menu'; menu.setAttribute('role', 'listbox'); menu.tabIndex = -1;
-    menu.innerHTML = options.map(([k, l], i) => `<li role="option" id="${id}-${i}" data-i="${i}" aria-selected="${k === owner.dataset.value}">${esc(l)}${glyph('check')}</li>`).join('');
-    document.body.append(menu);
-    const box = owner.getBoundingClientRect();
-    menu.style.minWidth = `${box.width}px`;
-    menu.style.left = `${Math.max(8, Math.min(box.left, innerWidth - menu.offsetWidth - 8))}px`;
-    menu.style.top = `${box.bottom + menu.offsetHeight + 12 > innerHeight ? Math.max(8, box.top - menu.offsetHeight - 4) : box.bottom + 4}px`;
-    owner.setAttribute('aria-expanded', 'true');
-    const move = i => {
-      at = Math.max(0, Math.min(options.length - 1, i));
-      $$('li', menu).forEach((li, n) => li.classList.toggle('on', n === at));
-      menu.children[at]?.scrollIntoView({ block: 'nearest' });
-      menu.setAttribute('aria-activedescendant', `${id}-${at}`);
-    };
-    const close = back => { menu.remove(); owner.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', outside, true); closeMenu = () => {}; if (back) owner.focus(); };
-    const outside = e => { if (!menu.contains(e.target) && !owner.contains(e.target)) close(); };
-    const take = i => { const [k, l] = options[i]; owner.dataset.value = k; $('span', owner).textContent = l; close(true); pick(k); };
-    menu.onpointermove = e => { const li = e.target.closest('li'); if (li) move(+li.dataset.i); };
-    menu.onclick = e => { const li = e.target.closest('li'); if (li) take(+li.dataset.i); };
-    menu.onkeydown = e => {
-      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: options.length - 1 }[e.key];
-      if (e.key === 'Escape' || e.key === 'Tab') { e.stopPropagation(); if (e.key === 'Escape') e.preventDefault(); close(true); }
-      else if (to != null) { e.preventDefault(); move(to); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); take(at); }
-      else if (e.key.length === 1) {
-        clearTimeout(typing); typed += e.key.toLowerCase(); typing = setTimeout(() => { typed = ''; }, 700);
-        const hit = options.findIndex(o => o[1].toLowerCase().startsWith(typed)); if (hit >= 0) move(hit);
-      }
-    };
-    addEventListener('pointerdown', outside, true);
-    closeMenu = close; move(at); menu.focus();
-  };
+  const take = (key, option) => { owner.dataset.value = key; owner.innerHTML = `${optionFace(option)}${glyph('down')}`; pick(key); };
+  const open = () => openMenu(owner, options, { value: owner.dataset.value, pick: take });
   owner.onclick = () => owner.getAttribute('aria-expanded') === 'true' ? closeMenu() : open();
   owner.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } };
 }
@@ -101,25 +119,26 @@ function popover(owner, html, { width = 280 } = {}) {
   closePopover = back => { box.remove(); owner.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', keys, true); closePopover = () => {}; if (back) owner.focus(); };
   box.addEventListener('focusout', e => { if (e.relatedTarget && !box.contains(e.relatedTarget) && e.relatedTarget !== owner) closePopover(); });
   addEventListener('pointerdown', outside, true); addEventListener('keydown', keys, true);
-  $('[aria-checked=true],[aria-current],button', box)?.focus({ focusVisible: false });
+  $('[aria-checked=true],[aria-current],button:not(:disabled)', box)?.focus({ focusVisible: false });
   return box;
 }
 
-/* slider for whole numbers */
-const slider = (id, { min, max, value, label }) => `<div class="rng" id="${id}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${value}" style="--f:${(value - min) / (max - min || 1)}"><i></i><u></u></div>`;
+/* slider for whole numbers; `body` replaces the track, with one column per value */
+const slider = (id, { min, max, value, label, body, now }) => `<div class="${body ? 'colsl' : 'rng'}" id="${id}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${value}" style="--f:${(value - min) / (max - min || 1)};--now:${((now ?? value) - min) / (max - min || 1)}">${body || '<s></s><i></i><u></u>'}</div>`;
 function onSlide(id, change) {
-  const box = $('#' + id), min = +box.ariaValueMin, max = +box.ariaValueMax;
+  const box = $('#' + id), min = +box.ariaValueMin, max = +box.ariaValueMax, columns = box.classList.contains('colsl');
   const set = value => {
     value = Math.max(min, Math.min(max, Math.round(value))); if (value === +box.ariaValueNow) return;
     box.setAttribute('aria-valuenow', value); box.style.setProperty('--f', (value - min) / (max - min || 1)); change(value);
   };
-  const drag = e => { const r = box.getBoundingClientRect(); set(min + (e.clientX - r.left - 8) / (r.width - 16) * (max - min)); };
+  const drag = e => { const r = box.getBoundingClientRect(), x = e.clientX - r.left; set(columns ? min + Math.floor(x / r.width * (max - min + 1)) : min + (x - 8) / (r.width - 16) * (max - min)); };
   box.onpointerdown = e => { box.setPointerCapture(e.pointerId); box.onpointermove = drag; drag(e); };
   box.onpointerup = box.onpointercancel = () => { box.onpointermove = null; };
   box.onkeydown = e => {
     const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5, Home: min - max, End: max - min }[e.key];
     if (by) { e.preventDefault(); set(+box.ariaValueNow + by); }
   };
+  return set;
 }
 
 /* text field that grows with its content; `value` is raw text */
@@ -137,7 +156,7 @@ function onPick(id, open, first) {
   if (first != null && $('.main').clientWidth > 960) go(first);
 }
 
-const sideHead = title => `<div class="hd">${esc(title)}<span class="sp"></span>${button('', { icon: 'x', kind: 'gh', name: 'Fechar', data: 'data-close' })}</div>`;
+const sideHead = title => `<div class="hd"><h3>${esc(title)}</h3><span class="sp"></span>${button('', { icon: 'x', kind: 'gh', name: 'Fechar', data: 'data-close' })}</div>`;
 let sideOwner = null;
 function closeSide() {
   const held = $('#side').contains(document.activeElement);
@@ -205,9 +224,13 @@ function say(msg, { keep, log = true } = {}) {
 }
 const complain = error => say({ icon: '<i class="dot" style="background:var(--no)"></i>', text: typeof error === 'string' ? error : errorText(error) });
 function paintLog() {
-  $('#log').innerHTML = ISLAND.log.map(m => `<div class="li"><span>${m.icon || ''}</span><span>${esc(m.text)} <span class="d">${m.at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></span><span class="r b">${m.value || ''}</span></div>`).join('') || '<div class="li"><span></span><span class="m">Nenhum aviso ainda.</span></div>';
+  const live = typeof LIVE_ENGINE === 'object' ? LIVE_ENGINE : {}, known = typeof D === 'object' && D;
+  const head = known ? `<div class="lh">${navIcon('character')}<span><b>${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</b><small>${esc(D.build)}, salvo ${ago(D.modified)}</small></span>${button('Recalcular', { icon: 'refresh', data: 'data-recalc' })}</div><p class="lm"><i class="dot${live.on ? '' : ' off'}"></i>${live.on ? 'Motor do Path of Building ligado' : 'Motor do Path of Building parado'}</p>` : '';
+  $('#log').innerHTML = head + ISLAND.log.map((m, i) => `<div class="li"><span>${m.icon || ''}</span><span>${esc(m.text)}</span><span class="r">${m.run ? button(m.value, { data: `data-log="${i}"` }) : m.value ? `<b class="b">${m.value}</b> ` : ''}<span class="d">${m.at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></span></div>`).join('');
 }
-function openLog(on) { $('#log').classList.toggle('shut', !on); $('#isl').setAttribute('aria-expanded', on); }
-$('#isl').onclick = () => { if (ISLAND.now?.run) { const { run } = ISLAND.now; rest(); run(); } else openLog($('#log').classList.contains('shut')); };
+function openLog(on) { if (on) paintLog(); $('#log').classList.toggle('shut', !on); $('#isl').setAttribute('aria-expanded', on); }
+/* an offer of the island works once, there or in the history */
+function takeOffer(msg) { const { run } = msg; ISLAND.log = ISLAND.log.map(m => m.run === run ? { ...m, run: null, value: '' } : m); rest(); openLog(false); run(); }
+$('#log').addEventListener('click', e => { const b = e.target.closest('[data-log]'); if (b) takeOffer(ISLAND.log[+b.dataset.log]); });
+$('#isl').onclick = () => { if (ISLAND.now?.run) takeOffer(ISLAND.now); else openLog($('#log').classList.contains('shut')); };
 addEventListener('click', e => { if (!e.target.closest('.isl')) openLog(false); });
-paintLog();

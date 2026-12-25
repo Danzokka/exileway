@@ -10,9 +10,9 @@ const COMMANDS_CHAT = [
 ];
 const screenContext = () => { const part = $('#side:not(.shut) h2')?.textContent; return PAGES[ROUTE.id] && { page: PAGES[ROUTE.id].title, part }; };
 const MENTIONS = () => [
-  ...Object.entries(D.gear).map(([slot, i]) => ({ kind: 'gear', label: i.name, note: slotName(slot), icon: itemPic(i.name, i.base), body: `"${i.name}", equipped in ${slot}` })),
-  ...RATED.items.filter(i => !i.error).map(i => ({ kind: 'item', label: i.title, note: 'copiado', icon: itemPic(i.title, i.base), body: `"${i.title}", an item the player copied and may buy:\n${state.items[i.index]?.text}` })),
-  ...D.groups.map(g => g.gems[0]).filter(Boolean).map(g => ({ kind: 'gem', label: g.name, note: `skill nível ${g.level}`, icon: gemPic(g.name), body: `the skill "${g.name}", level ${g.level}` }))
+  ...Object.entries(D.gear).map(([slot, i]) => ({ kind: 'gear', group: 'Equipados', label: i.name, note: slotName(slot), icon: itemPic(i.name, i.base), body: `"${i.name}", equipped in ${slot}` })),
+  ...RATED.items.filter(i => !i.error).map(i => ({ kind: 'item', group: 'Copiados', label: i.title, note: slotName(i.slot), icon: itemPic(i.title, i.base), body: `"${i.title}", an item the player copied and may buy:\n${state.items[i.index]?.text}` })),
+  ...D.groups.map(g => g.gems[0]).filter(Boolean).map(g => ({ kind: 'gem', group: 'Skills', label: g.name, note: `nível ${g.level}`, icon: gemPic(g.name), body: `the skill "${g.name}", level ${g.level}` }))
 ].filter((m, i, all) => all.findIndex(o => o.label === m.label) === i);
 
 function promptOf(text, chips, screen) {
@@ -23,7 +23,7 @@ function promptOf(text, chips, screen) {
 
 const composerHtml = () => `<form class="cpr" id="cpr"><div class="cbn" id="cpr-note" role="status"></div><div id="cpr-queue"></div>
   <div class="cbox"><div class="chips" id="cpr-chips"></div><textarea id="ask" rows="1" spellcheck="false" aria-label="Pergunta para o assistente" aria-controls="cpr-menu"></textarea>
-  <div class="cbar">${button('', { icon: 'plus', kind: 'gh', name: 'Citar um item ou skill', data: 'id="cpr-add" data-tip="Citar um item ou skill|Ou digite @"' })}<button type="button" class="btn gh" id="cpr-agent" aria-haspopup="menu"></button><span class="sp"></span><span class="d ctime" id="cpr-time"></span><button type="submit" class="send" id="send"></button></div></div></form>`;
+  <div class="cbar">${button('', { icon: 'at', kind: 'gh', name: 'Citar um item ou skill', data: 'id="cpr-add" data-put="@" data-tip="Citar um item ou skill|Ou digite @"' })}${button('', { icon: 'slash', kind: 'gh', name: 'Perguntas prontas', data: 'id="cpr-cmd" data-put="/" data-tip="Perguntas prontas|Ou digite / no começo"' })}<button type="button" class="btn gh" id="cpr-agent" aria-haspopup="menu"></button><span class="sp"></span><span class="d ctime" id="cpr-time"></span><button type="submit" class="send" id="send"></button></div></div></form>`;
 
 function paintChips() {
   const box = $('#cpr-chips'); if (!box) return;
@@ -59,7 +59,7 @@ function paintNote() {
 }
 function paintAgent() {
   const box = $('#cpr-agent'), effort = EFFORTS.find(e => e[0] === state.effort) || EFFORTS[1];
-  if (box) box.innerHTML = `<span>${esc(agent().name)}</span><span class="d">${effort[1]}</span>${glyph('down')}`;
+  if (box) box.innerHTML = `${agentMark(agent().agent)}<span>${esc(agent().name)}</span><span class="m" style="display:flex;align-items:center;gap:5px">${levelMark(EFFORTS.indexOf(effort) + 1)}${effort[1]}</span>${glyph('down')}`;
 }
 function pickAgent(id) {
   if (id === agent().agent) return;
@@ -68,27 +68,28 @@ function pickAgent(id) {
   TALK.current.agent = id; save(); drawTalk(true); paintQueue(); paintAgent(); paintBusy();
 }
 function openAgentMenu(owner) {
-  const row = (data, on, name, note) => `<button type="button" role="menuitemradio" aria-checked="${on}" ${data}><span><b>${esc(name)}</b><small>${esc(note)}</small></span>${glyph('check')}</button>`;
-  const box = popover(owner, `<small class="ph">Agente</small>${CHAT.agents.map(a => row(`data-use="${a.agent}"`, a.agent === agent().agent, a.name, `versão ${a.version.replace(/[^\d.].*$/, '') || a.version}`)).join('')}<small class="ph">Esforço</small>${EFFORTS.map(([k, name, note]) => row(`data-effort="${k}"`, k === state.effort, name, note)).join('')}${TALK.current.msgs.length && CHAT.agents.length > 1 ? '<p class="d">Trocar de agente começa outra conversa.</p>' : ''}`, { width: 280 });
-  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.effort) { state.effort = b.dataset.effort; save(); paintAgent(); } else pickAgent(b.dataset.use); closePopover(true); };
+  const html = () => { const on = agent().agent, effort = EFFORTS.find(e => e[0] === state.effort) || EFFORTS[1]; return `<small class="ph">Agente</small>${CHAT.agents.map(a => `<button type="button" class="apick" role="menuitemradio" aria-checked="${a.agent === on}" data-use="${esc(a.agent)}">${agentMark(a.agent)}<span><b>${esc(a.name)}</b><small>versão ${esc(shortVersion(a.version))}</small></span>${glyph('check')}</button>`).join('')}
+    <small class="ph">Esforço</small><div class="effs">${EFFORTS.map(([k, name], i) => `<button type="button" role="menuitemradio" aria-checked="${k === effort[0]}" data-effort="${k}">${levelMark(i + 1)}${name}</button>`).join('')}</div><p class="m">${effort[2]}.${TALK.current.msgs.length && CHAT.agents.length > 1 ? ' Trocar de agente começa outra conversa.' : ''}</p>`; };
+  const box = popover(owner, html(), { width: 320 });
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.effort) { state.effort = b.dataset.effort; save(); paintAgent(); box.innerHTML = html(); $(`[data-effort="${state.effort}"]`, box).focus({ focusVisible: false }); } else { pickAgent(b.dataset.use); closePopover(true); } };
 }
 
 /* menu of @ and /, driven from the field */
 function trigger() {
   const box = $('#ask'), before = box.value.slice(0, box.selectionStart), mention = before.match(/(?:^|\s)@([^@\n]{0,30})$/), command = box.value.match(/^\/(\S*)$/);
   if (command) { const q = plainText(command[1]); return { from: 0, rows: COMMANDS_CHAT.filter(([id, label]) => plainText(`${id} ${label}`).includes(q)).map(([id, label, text, icon]) => ({ icon: glyph(icon), label, note: `/${id}`, text })) }; }
-  if (mention && D) { const q = plainText(mention[1]), rows = MENTIONS().filter(m => plainText(`${m.label} ${m.note}`).includes(q)).slice(0, 8); return rows.length ? { from: before.length - mention[1].length - 1, rows } : null; }
+  if (mention && D) { const q = plainText(mention[1]), rows = MENTIONS().filter(m => plainText(`${m.label} ${m.note}`).includes(q)); return rows.length ? { from: before.length - mention[1].length - 1, rows } : null; }
   return null;
 }
 function paintMenu() {
   const found = trigger(), was = DRAFT.menu; $('#cpr-menu')?.remove();
   DRAFT.menu = found?.rows.length ? { ...found, at: 0 } : null; if (!DRAFT.menu) return;
-  $('.cbox').insertAdjacentHTML('beforebegin', `<ul class="menu up" id="cpr-menu" role="listbox">${found.rows.map((r, i) => `<li role="option" id="cm-${i}" data-n="${i}">${r.icon}<span class="t2">${esc(r.label)}</span><span class="d">${esc(r.note)}</span></li>`).join('')}</ul>`);
+  $('.cbox').insertAdjacentHTML('beforebegin', `<ul class="menu up" id="cpr-menu" role="listbox">${found.rows.map((r, i) => `${r.group && r.group !== found.rows[i - 1]?.group ? `<li class="mgrp" role="presentation">${r.group}</li>` : ''}<li role="option" id="cm-${i}" data-n="${i}">${r.icon}<span class="t2">${esc(r.label)}</span><span class="d">${esc(r.note)}</span></li>`).join('')}</ul>`);
   moveMenu(was && was.rows.length === found.rows.length ? was.at : 0);
-  $('#cpr-menu').onpointerdown = e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); takeMenu(+li.dataset.n); } };
-  $('#cpr-menu').onpointermove = e => { const li = e.target.closest('li'); if (li && +li.dataset.n !== DRAFT.menu.at) moveMenu(+li.dataset.n); };
+  $('#cpr-menu').onpointerdown = e => { const li = e.target.closest('[role=option]'); e.preventDefault(); if (li) takeMenu(+li.dataset.n); };
+  $('#cpr-menu').onpointermove = e => { const li = e.target.closest('[role=option]'); if (li && +li.dataset.n !== DRAFT.menu.at) moveMenu(+li.dataset.n); };
 }
-function moveMenu(i) { const m = DRAFT.menu; m.at = (i + m.rows.length) % m.rows.length; $$('#cpr-menu li').forEach((li, n) => { li.classList.toggle('on', n === m.at); li.setAttribute('aria-selected', n === m.at); }); $('#cm-' + m.at).scrollIntoView({ block: 'nearest' }); $('#ask').setAttribute('aria-activedescendant', `cm-${m.at}`); }
+function moveMenu(i) { const m = DRAFT.menu; m.at = (i + m.rows.length) % m.rows.length; $$('#cpr-menu [role=option]').forEach((li, n) => { li.classList.toggle('on', n === m.at); li.setAttribute('aria-selected', n === m.at); }); $('#cm-' + m.at).scrollIntoView({ block: 'nearest' }); $('#ask').setAttribute('aria-activedescendant', `cm-${m.at}`); }
 function takeMenu(i) {
   const box = $('#ask'), { from, rows } = DRAFT.menu, row = rows[i], end = box.selectionStart;
   if (row.text) fillAsk(row.text);
@@ -143,6 +144,7 @@ function wireComposer() {
     if (b.dataset.chip === 'screen') { DRAFT.screen = false; paintChips(); } else if (b.dataset.chip) { DRAFT.chips.splice(+b.dataset.chip, 1); paintChips(); }
     else if (b.dataset.use) pickAgent(b.dataset.use);
     else if (b.id === 'cpr-agent') openAgentMenu(b);
+    else if (b.id === 'cpr-cmd') { if (!box.value.trim()) { box.value = '/'; box.focus(); changedAsk(); } else say({ icon: glyph('slash'), text: 'As perguntas prontas entram com o campo vazio' }, { log: false }); }
     else if (b.id === 'cpr-add') { box.focus(); const at = box.selectionStart, gap = at && !/\s$/.test(box.value.slice(0, at)) ? ' ' : ''; box.setRangeText(`${gap}@`, at, box.selectionEnd, 'end'); changedAsk(); }
     else if (b.dataset.q) {
       const ask = CHAT.queue[+b.dataset.n];

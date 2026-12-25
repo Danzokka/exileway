@@ -1,32 +1,39 @@
 const COLOR_NAMES = { Str: 'Força', Dex: 'Destreza', Int: 'Inteligência' };
-const supportDot = g => `<span class="c${esc(g.color)}" data-tip="${esc(g.name)}">${gemPic(g.name)}</span>`;
+const supportDot = g => `<span data-tip="${esc(g.name)}">${gemRing(g, 's')}</span>`;
+const mainSpot = () => D.main - 1;
+const fromWeapon = g => /^Weapon/.test(g.slot || '');
 
 function openSkill(i) {
-  const { gems: [skill, ...supports], dps, spirit } = D.groups[i], main = +i === D.main - 1, worth = new Map(D.without.map(w => [w.name, Math.round(D.base.CombinedDPS - w.dps)]));
-  const row = s => { const by = worth.get(s.name), note = !main ? `Nível ${s.level}` : by ? `${by > 0 ? 'soma' : 'tira'} ${fmt(Math.abs(by))} de DPS` : 'não muda o DPS no Path of Building'; return `<div class="mod">${gemPic(s.name)}<div><p>${esc(s.name)}</p><small>${note}</small></div><span class="t">${COLOR_NAMES[s.color] || ''}</span></div>`; };
+  const { gems: [skill, ...supports], dps, spirit } = D.groups[i], main = +i === mainSpot();
+  const row = s => { const by = supportWorth(s.name), note = !main ? `Nível ${s.level}` : by ? `${by > 0 ? 'soma' : 'tira'} ${fmt(Math.abs(by))} de DPS` : 'não muda o DPS no Path of Building'; return `<div class="mod" style="grid-template-columns:30px 1fr auto;align-items:center">${gemRing(s, 's')}<div><p>${esc(s.name)}</p><small>${note}</small></div><span class="t">${COLOR_NAMES[s.color] || ''}</span></div>`; };
   openSide('Skill', `<div class="it"><div class="pic">${gemPic(skill.name)}</div><div><h2>${esc(skill.name)}</h2><p>Nível ${skill.level}${skill.quality ? `, qualidade ${skill.quality}%` : ''}</p><p>${esc(skill.tags)}</p></div></div>
     <div class="vals"><span style="--k:var(--ac)">${glyph('k_dps')}DPS <b>${dps > 1 ? fmt(dps) : 'não medido'}</b></span>${spirit ? `<span style="--k:var(--spirit)">${glyph('k_spirit')}Reserva <b>${fmt(spirit)}</b></span>` : ''}</div>
     ${section('Suportes', supports.map(row), supports.length ? `${supports.length} de 5` : '') || '<div class="vals">Sem suportes ligados.</div>'}`);
 }
+const skillRow = g => { const i = D.groups.indexOf(g), [skill, ...supports] = g.gems; return `<button type="button" class="li skl" data-i="${i}" aria-pressed="false">${gemPic(skill.name)}<span class="t2"><span class="b">${esc(skill.name)}</span> <span class="m">nível ${skill.level}</span></span><span class="sup">${supports.map(supportDot).join('')}</span><span class="r">${g.spirit > 0 ? `<span class="b">${fmt(g.spirit)}</span> <span style="display:inline-block;vertical-align:-3px">${tinted('k_spirit', 'spirit')}</span>` : g.dps > 1 ? `<span class="b">${fmt(g.dps)}</span> <span style="display:inline-block;vertical-align:-3px">${tinted('k_dps', 'ac')}</span>` : ''}</span></button>`; };
 
 PAGES.gems = {
   title: 'Gemas',
-  top: () => `<span class="d">${plural(D.groups.length, 'skill')}</span><span class="sp"></span>${button('Testar troca', { icon: 'refresh', data: 'data-go="lab"' })}`,
+  top: () => `<span class="m">${plural(D.groups.length, 'skill')}</span><span class="sp"></span>${button('Testar trocas', { icon: 'swap', data: 'data-go="lab"' })}`,
   html() {
-    const { base } = D, supports = D.groups.reduce((n, g) => n + g.gems.length - 1, 0), reserving = D.groups.filter(g => g.spirit > 0).sort((a, b) => b.spirit - a.spirit), reserved = base.Spirit - base.SpiritUnreserved, first = reserving.slice(0, 6), rest = reserving.slice(6).reduce((n, g) => n + g.spirit, 0);
-    const spirit = first.map(g => ({ icon: gemPic(g.gems[0].name), label: esc(g.gems[0].name), value: g.spirit })).concat(rest ? [{ icon: '<span></span>', label: 'As outras', value: rest }] : []);
-    return stats([
-      { label: 'DPS da principal', value: fmt(base.CombinedDPS), icon: 'k_dps', color: 'ac' }, { label: 'Suportes ligados', value: fmt(supports), icon: 'm_level', color: 'plain' }, { label: 'Mana por uso', value: fmt(base.ManaCost), note: `de ${fmt(base.Mana)}`, icon: 'm_mana', color: 'mana' },
-      { label: 'Spirit livre', value: sgn(base.SpiritUnreserved) || '0', note: base.SpiritUnreserved < 0 ? 'com tudo ligado' : '', icon: 'k_spirit', color: 'spirit', tone: base.SpiritUnreserved < 0 ? 'no' : '' }])
-      + `<div class="row fill stk" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)">${panel('Suas skills', `<div id="skills">${D.groups.map((g, i) => `<button type="button" class="li skl" data-i="${i}" aria-pressed="false">${gemPic(g.gems[0].name)}<span class="t2"><span class="b">${esc(g.gems[0].name)}</span> <span class="d">${g.gems[0].level}</span></span><span class="sup">${g.gems.slice(1).map(supportDot).join('')}</span><span class="r ${g.dps > 1 ? '' : 'd'}">${g.dps > 1 ? fmt(g.dps) : 'sem DPS'}</span></button>`).join('')}</div>`, { flush: true })}
-        <div class="stack">${panel('Suportes para testar', '<div id="tests"></div>', { action: seg('sure', [['yes', 'Sempre'], ['no', 'Condicional']], 'yes') })}${spirit.length ? panel('Spirit', `${bars(spirit)}<p class="m" style="margin-top:6px">Você tem ${fmt(base.Spirit)}, e tudo ligado reserva ${fmt(reserved)}.</p>`) : ''}</div></div>`;
+    const { base } = D, others = D.groups.filter((g, i) => i !== mainSpot()), reserving = others.filter(g => g.spirit > 0).sort((a, b) => b.spirit - a.spirit), weapon = others.filter(fromWeapon), rest = others.filter(g => !(g.spirit > 0) && !fromWeapon(g)).sort((a, b) => b.dps - a.dps);
+    const reserved = base.Spirit - base.SpiritUnreserved, over = -base.SpiritUnreserved, tones = [100, 82, 66, 52, 40, 30], swaps = [...D.swaps].sort((a, b) => b.dps - a.dps);
+    const spirit = reserving.map((g, i) => ({ value: g.spirit, color: `color-mix(in srgb, var(--spirit) ${tones[Math.min(i, 5)]}%, var(--bg3))`, label: esc(g.gems[0].name) }));
+    const groups = [['Outras skills', rest], ['Reservam Spirit', reserving], ['Vêm da arma', weapon]].filter(([, l]) => l.length);
+    return `<div class="row fill stk" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start"><div class="stack">
+        <section class="pan"><header>${gemPic(mainGem().name)}<h2>${esc(mainGem().name)}</h2><span class="m">nível ${mainGem().level}</span>${tag('', 'principal no Path of Building')}<span class="sp"></span><span style="padding-right:6px"><b style="font:600 22px/26px var(--display)">${fmt(base.CombinedDPS)}</b> <span class="m">DPS</span></span></header><div class="in" style="gap:14px">${socketRow()}${skillFacts()}</div></section>
+        <section class="pan" id="skills">${groups.map(([title, list]) => `<div class="grp">${title}</div>${list.map(skillRow).join('')}`).join('')}</section></div>
+      <div class="stack">${swaps.length ? panel('Trocas que compensam', `<div class="rks">${swaps.map(s => `<button type="button" class="rk" data-swap="${esc(s.from)}|${esc(s.to)}">${swapPic(s.from, s.to)}<div><p><span class="t2 b">${esc(s.to)}</span>${gainText(pct(s.dps, base.CombinedDPS))}</p><small class="m">no lugar de ${esc(s.from)}</small></div></button>`).join('')}</div>`, { icon: 'swap', color: 'ok' }) : ''}
+        ${reserving.length ? panel('Spirit', `<p style="margin-bottom:10px">${over > 0 ? `<span class="no b">Reserva ${fmt(reserved)} e você tem ${fmt(base.Spirit)}.</span> <span class="m">Nem todas ficam ligadas juntas: some até ${fmt(base.Spirit)} e desligue o resto.</span>` : `<b class="b">${fmt(reserved)}</b> <span class="m">de ${fmt(base.Spirit)} em uso</span>`}</p><div class="need" style="--at:${Math.min(1, base.Spirit / Math.max(reserved, 1)) * 100}%">${share(spirit)}${over > 0 ? '<u></u>' : ''}</div>${legend(spirit)}`, { icon: 'k_spirit', color: 'spirit' }) : ''}
+        ${panel('Se você tivesse mais um soquete', '<div id="tests"></div>', { action: seg('sure', [['yes', 'Sempre ativos'], ['no', 'Condicionais']], 'yes') })}</div></div>`;
   },
   run() {
-    onPick('skills', openSkill, D.main - 1);
+    onPick('skills', openSkill);
+    $$('[data-swap]').forEach(b => { b.onclick = () => { const [from, to] = b.dataset.swap.split('|'); putSwap(from, to); forgetLab(); save(); paintCards(); go('lab'); }; });
     const show = k => {
-      const list = D.supports.filter(s => !!D.caveats[s.name] === (k === 'no')).slice(0, 8);
-      $('#tests').innerHTML = list.length ? bars(list.map(s => ({ icon: gemPic(s.name), label: esc(s.name), value: Math.max(0, pct(s.dps, D.base.CombinedDPS)), text: `${sgn(pct(s.dps, D.base.CombinedDPS), 1)}%`, color: k === 'no' ? 'var(--ink3)' : '', tip: tip(s.name, `${fmt(s.dps)} de DPS`, ...CAVEATS[s.name] ? [CAVEATS[s.name]] : []) })), { width: '160px' })
-        + `<p class="m" style="margin-top:6px">${k === 'no' ? 'O Path of Building conta estes como sempre ativos. No jogo, dependem de uma condição.' : 'Ganho num soquete a mais. Para trocar, desconte o que o suporte atual soma.'}</p>` : '<p class="d">Nenhum nesta lista.</p>';
+      const list = D.supports.filter(s => !!D.caveats[s.name] === (k === 'no')).slice(0, 6);
+      $('#tests').innerHTML = list.length ? `<p class="m" style="margin-bottom:6px">${k === 'no' ? 'O Path of Building conta estes como sempre ativos. No jogo, dependem de uma condição.' : 'Ganho sem tirar nenhum suporte. Numa troca, desconte o que o atual soma.'}</p>`
+        + ranks(list.map(s => ({ icon: gemRing(s, 's'), label: esc(s.name), value: Math.max(0, pct(s.dps, D.base.CombinedDPS)), text: `${sgn(pct(s.dps, D.base.CombinedDPS), 1)}%`, color: k === 'no' ? 'var(--ink3)' : '', tip: tip(s.name, `${fmt(s.dps)} de DPS`, ...CAVEATS[s.name] ? [CAVEATS[s.name]] : []) }))) : '<p class="m">Nenhum nesta lista.</p>';
     };
     show('yes'); onSeg('sure', show);
   }

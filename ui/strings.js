@@ -37,8 +37,8 @@ const KEEP_REASONS = {
 
 const ACTIONS = {
   quest_rewards: a => ({
-    title: `Marcar ${a.count} recompensas de quest`,
-    why: 'Estão desmarcadas no seu build do Path of Building. Confira no jogo se Spirit e resistências batem.'
+    title: `Você já fez estas ${a.count} quests?`,
+    why: 'Elas dão Spirit, vida e resistência, e estão desmarcadas no seu build. Se já fez, marque em Path of Building, aba Config, e recalcule. No jogo nada muda.'
   }),
   note: a => ({ title: a.title, why: a.why, ...NOTES[a.id] }),
   cap_resists: a => ({
@@ -47,7 +47,7 @@ const ACTIONS = {
   }),
   swap_support: a => ({
     title: `Trocar ${a.from} por ${a.to}`,
-    why: [SWAP_REASONS[a.from] || a.why || `O ${a.from} é o suporte que menos soma${a.worth > 1 ? `, ${fmt(a.worth)} de DPS` : ''}. O ${a.to} foi o melhor dos ${a.tried} testados no lugar.`,
+    why: [SWAP_REASONS[a.from] || a.why || `${a.worth > 1 ? `Dos suportes que somam dano, o ${a.from} é o que menos soma: ${fmt(a.worth)} de DPS` : `O ${a.from} não soma DPS`}. O ${a.to} foi o melhor dos ${a.tried} testados no lugar.`,
       ...Object.entries(a.missing).map(([k, v]) => `Falta ${fmt(v)} de ${ATTRIBUTE_NAMES[k]}.`)].join(' ')
   }),
   raise_gem: a => ({
@@ -70,7 +70,7 @@ function effectText(e) {
   if (!e.stat) return [e.label, e.text];
   if (e.stat === 'Resists') return [EFFECT_NAMES.Resists, `${resistsText(e.from)} → ${resistsText(e.to)}`];
   const change = `${fmt(e.from)} → ${fmt(e.to)}`;
-  return [EFFECT_NAMES[e.stat] || e.stat, e.stat === 'SpiritUnreserved' ? change : `${change} (${sgn(pct(e.to, e.from))}%)`];
+  return [EFFECT_NAMES[e.stat] || e.stat, e.stat === 'SpiritUnreserved' ? change : `${change} (${sgn(pct(e.to, e.from), 1)}%)`];
 }
 /* `effects` keeps the order of the action, so the caller can pair both */
 function actionText(a) {

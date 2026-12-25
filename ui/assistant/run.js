@@ -18,7 +18,7 @@ function onAnswer({ payload: { kind, value } }) {
   else if (kind === 'text') { if (last?.kind === 'text' && last.open) { last.text = value; delete last.open; } else parts.push({ kind: 'text', text: value }); }
   else if (kind === 'tool') {
     if (last?.kind === 'text') delete last.open;
-    const step = { id: value.id, name: value.name, input: value.input, state: 'on' };
+    const step = { id: value.id, name: value.name, input: value.input, state: 'on', pic: value.input?.swap_support?.to };
     if (last?.kind === 'work') last.steps.push(step); else parts.push({ kind: 'work', steps: [step] });
   }
   else if (kind === 'tool_end') endStep(parts, value);
@@ -60,7 +60,7 @@ async function sendAsk(ask) {
 }
 function stopAsk() { if (CHAT.run && !CHAT.run.stopped) { CHAT.run.stopped = true; api.stop(); paintBusy(); } }
 /* sends a queued question in place of the answer in progress */
-function sendNow(ask) { CHAT.queue = CHAT.queue.filter(a => a !== ask); paintQueue(); if (CHAT.run) { CHAT.run.next = ask; stopAsk(); } else sendAsk(ask); }
+function sendNow(ask) { const rest = CHAT.queue.filter(a => a !== ask), taken = CHAT.run?.next; CHAT.queue = taken ? [ask, ...rest] : rest; paintQueue(); if (taken) return; if (CHAT.run) { CHAT.run.next = ask; stopAsk(); } else sendAsk(ask); }
 
 function finished(msg, talk) {
   const here = chatOpen() && TALK.current === talk;

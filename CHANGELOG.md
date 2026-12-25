@@ -8,6 +8,10 @@
 - O caminho de melhorias mede um passo em cima do outro, e o E se liga e desliga cada um.
 - Assistente num painel à direita, em qualquer tela (Ctrl+J): mostra cada teste enquanto roda, guarda as conversas, aceita fila de perguntas e propõe mudanças que só entram no E se quando você aprova.
 - Logo, cores e ícones novos.
+- E se: troque vários suportes de uma vez, com cada candidato já medido no soquete, e mude um mod da peça que você usa.
+- Comparar mostra um anel no lugar de cada um dos seus dois, com qualidade, runas e o ganho no topo.
+- O que exige atributo que você não tem diz quanto falta, e o que é só conferência no Path of Building não se mistura com compra.
+- O overlay abre com um veredito e os dois números que decidem: DPS e vida efetiva.
 - Medir um item do jogo: passe o mouse nele e aperte Alt+X. O resultado aparece sobre o jogo, sem tirar o foco dele. O atalho pode ser trocado ou desligado em Configurações.
 - Ideia de craft: com o mouse no item, Alt+C mostra os próximos passos, quanto cada mod rende no seu personagem e o preço das moedas no poe.ninja.
 - Medir um item depois de um teste no E se comparava com o personagem do teste. Agora compara sempre com o seu.

@@ -38,7 +38,7 @@ function treeView(canvas, { nodes, edges, bgs = [], labels = [], onClick, descri
     const lw = Math.max(1.2 / s, 9);
     for (const e of edges) if (!e.state) stroke(e, EDGE.off, lw);
     for (const e of edges) if (e.state) { stroke(e, '#000', lw * 1.9); stroke(e, EDGE[e.state], lw * 1.15); }
-    const art = sheets && s * 54 >= 5;
+    const art = sheets && s * 54 >= 2.5;
     for (const n of nodes) {
       if (n.x + n.fr < vx0 || n.x - n.fr > vx1 || n.y + n.fr < vy0 || n.y - n.fr > vy1) continue;
       ctx.globalAlpha = query && !n.hit ? .3 : 1;
@@ -70,6 +70,16 @@ function treeView(canvas, { nodes, edges, bgs = [], labels = [], onClick, descri
   return { draw, setQuery: q => { query = q; draw(); }, fit: () => { moved = false; fit(); draw(); }, zoom: f => zoomAt(f, W / 2, H / 2), focus: n => { moved = true; s = Math.max(s, .45); tx = W / 2 - n.x * s; ty = H / 2 - n.y * s; hover = n; draw(); } };
 }
 
+/* art of a node as the background of an element */
+function spriteOn(el, img, [x, y, w, h], size) {
+  if (!img) return;
+  const k = size / w; el.style.backgroundImage = `url("${img.src}")`; el.style.backgroundSize = `${img.width * k}px ${img.height * k}px`; el.style.backgroundPosition = `${-x * k}px ${-y * k}px`; el.style.height = `${h * k}px`;
+}
+async function paintNodeArt(root = document) {
+  const boxes = $$('[data-node-art]', root); if (!boxes.length) return;
+  const img = await loadImg('img/tree/skills.webp'), rects = T.art.sprites['skills.webp'];
+  boxes.forEach(el => { const rect = rects[T.art.icons[el.dataset.nodeArt]]; if (rect) spriteOn(el, img, rect, el.offsetWidth || 34); });
+}
 async function treeSheets() {
   const sp = T.art.sprites;
   const [icons, frames, cls, center] = await Promise.all(['img/tree/skills.webp', 'img/tree/frame.webp', 'img/tree/' + (D.char.portrait?.sheet || 'background-shadow.webp'), 'img/tree/center.webp'].map(loadImg));

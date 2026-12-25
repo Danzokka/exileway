@@ -18,7 +18,7 @@ const atlasPlan = () => state.atlasPlans[state.atlasTree] || (state.atlasTree ==
 
 PAGES.atlas = {
   title: 'Atlas', need: needAtlas,
-  top: () => `${select('atlas-tree', atlasTrees(), state.atlasTree, { label: 'Árvore do atlas' })}<span class="d t2">${state.atlasTree === 'Generic' && !state.atlasPlans.Generic ? 'Sugestão para juntar moeda' : 'Seu plano'}</span><span class="sp"></span>${state.atlasTree === 'Generic' ? button('Usar a sugestão', { data: 'id="atlas-reset"', kind: 'gh' }) : ''}${button('Limpar', { data: 'id="atlas-clear"' })}`,
+  top: () => `${select('atlas-tree', atlasTrees(), state.atlasTree, { label: 'Árvore do atlas' })}<span class="m t2">${state.atlasTree === 'Generic' && !state.atlasPlans.Generic ? 'Sugestão para juntar moeda' : 'Seu plano'}</span><span class="sp"></span>${state.atlasTree === 'Generic' ? button('Usar a sugestão', { data: 'id="atlas-reset"', kind: 'gh' }) : ''}${button('Lista', { icon: 'check', kind: 'gh', data: 'id="atlas-list"' })}${button('Limpar', { icon: 'trash', kind: 'gh', data: 'id="atlas-clear"' })}`,
   html: () => treeBox('atlas-canvas', 'Árvore do atlas', legendDot('var(--ac)', 'feito') + legendDot('var(--ink)', 'próximo') + legendDot('var(--wa)', 'depois')),
   async run() {
     const [sheet, frames] = await Promise.all([loadImg('img/atlas.webp'), loadImg('img/tree/frame.webp')]), art = T.art.sprites['frame.webp'];
@@ -37,19 +37,20 @@ PAGES.atlas = {
     onZoom(view);
     const list = () => {
       const count = plan.filter(id => done.has(id)).length, top = $('#side').scrollTop;
-      openSide('Ordem dos pontos', plan.length ? `<div class="vals"><span>${count} de ${plan.length} feitos</span><span style="flex:1">${meter(count / plan.length)}</span></div><section class="sec">${plan.map((id, i) => `<button type="button" class="nd stp" data-node="${id}">${check(done.has(id))}<span><p>${i + 1}. ${esc(byId.get(id).name)}</p><small>${esc(byId.get(id).stats.join(', '))}</small></span></button>`).join('')}</section>` : empty('Plano vazio', 'Clique nas passivas para montar a ordem.'));
+      openSide('Ordem dos pontos', plan.length ? `<div class="vals"><span><b>${count}</b> de ${plan.length} feitos</span><span style="flex:1">${meter(count / plan.length)}</span></div><section class="sec">${plan.map((id, i) => `<div class="nd stp" ${id === plan.find(x => !done.has(x)) ? 'aria-current="step"' : ''}><button type="button" role="checkbox" aria-checked="${done.has(id)}" aria-label="${esc(byId.get(id).name)} feito" data-done="${id}">${check(done.has(id))}</button><button type="button" class="go" data-node="${id}"><i class="spr"></i><span><p>${i + 1}. ${esc(byId.get(id).name)}</p><small>${esc(byId.get(id).stats.join(', '))}</small></span></button></div>`).join('')}</section>` : empty('Plano vazio', 'Clique nas passivas para montar a ordem.'));
+      $$('#side .stp .go').forEach(b => { const n = byId.get(+b.dataset.node); if (n.icon) spriteOn($('.spr', b), sheet, n.icon, 34); });
       $('#side').scrollTop = top;
       $('#side').onclick = e => {
-        const b = e.target.closest('[data-node]'); if (!b) return;
-        const id = +b.dataset.node;
-        if (!e.target.closest('.chk')) return view.focus(byId.get(id));
-        done.has(id) ? done.delete(id) : done.add(id); state.atlasDone = [...done]; save(); paint(); view.draw(); list();
+        const b = e.target.closest('button'); if (b?.dataset.node) return view.focus(byId.get(+b.dataset.node));
+        const id = +b?.dataset.done; if (!id) return;
+        done.has(id) ? done.delete(id) : done.add(id); state.atlasDone = [...done]; save(); paint(); view.draw(); list(); $(`#side [data-done="${id}"]`)?.focus();
       };
     };
     const keep = () => { state.atlasPlans[state.atlasTree] = plan; save(); paint(); view.draw(); list(); };
     if (innerWidth > 1180) list();
+    $('#atlas-list').onclick = () => { list(); $('#side button')?.focus(); };
     onSelect('atlas-tree', atlasTrees(), k => { state.atlasTree = k; save(); go('atlas'); });
-    $('#atlas-clear').onclick = () => { plan = []; keep(); };
+    $('#atlas-clear').onclick = () => { const was = plan, tree = state.atlasTree; if (!was.length) return; plan = []; keep(); say({ icon: glyph('trash'), text: 'Plano do atlas limpo', value: 'Desfazer', run: () => { state.atlasPlans[tree] = was; state.atlasTree = tree; save(); go('atlas'); } }); };
     $('#atlas-reset')?.addEventListener('click', () => { delete state.atlasPlans.Generic; save(); go('atlas'); });
   }
 };

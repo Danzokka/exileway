@@ -19,7 +19,7 @@ pub(crate) use pool::{Pool, Results};
 pub(crate) use stages::StageGoals;
 
 /// Version of the content of `data.json`; the screens collect again when they find another one.
-pub const DATA_VERSION: u32 = 3;
+pub const DATA_VERSION: u32 = 4;
 /// Name of the only stage of a player who follows no build.
 pub const OWN_STAGE: &str = "own";
 /// Slots shown on the character screen, in order.
@@ -64,6 +64,8 @@ pub(crate) struct GearPiece {
     pub(crate) slot: String,
     #[serde(flatten)]
     pub(crate) item: Item,
+    /// The item as Path of Building saves it, ready to be edited and measured.
+    text: String,
     pub(crate) drop: Option<Map<String, Value>>,
     /// Sockets, runes and the origin and tier of each mod.
     detail: Value,
@@ -218,8 +220,8 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
 fn equipped(character: &Character) -> Vec<GearPiece> {
     let extra = character.gear.keys().map(String::as_str).filter(|s| !SLOTS.contains(s));
     let piece = |slot: &str| {
-        let item = Item::parse(character.gear.get(slot)?);
-        Some(GearPiece { slot: slot.into(), item, drop: None, detail: Value::Null, trade: String::new() })
+        let text = character.gear.get(slot)?;
+        Some(GearPiece { slot: slot.into(), item: Item::parse(text), text: text.trim().into(), drop: None, detail: Value::Null, trade: String::new() })
     };
     SLOTS.into_iter().chain(extra).filter_map(piece).collect()
 }

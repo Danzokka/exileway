@@ -1,5 +1,5 @@
-const RATED_ROWS = [['TotalEHP', 'Vida efetiva', 'k_ehp', '#a6abb5'], ['Life', 'Vida', 'k_life', '#f0705f'], ['EnergyShield', 'Escudo', 'k_es', '#7fdcf0'], ['FireResist', 'Fogo', 'm_fire', '#f0835a'], ['ColdResist', 'Frio', 'm_cold', '#74a9f7'], ['LightningResist', 'Raio', 'm_light', '#e5c74f'], ['ChaosResist', 'Caos', 'm_chaos', '#d07fd0']];
-const SHOWN_MS = 12000, CRAFT_MS = 45000, AFTER_HOVER_MS = 2000, ROLL_MS = 420, FULL_BAR = .1, IN_DIVINE = 1;
+const RATED_ROWS = [['Life', 'Vida', 'k_life', '#ee5d73'], ['EnergyShield', 'Escudo', 'k_es', '#7fdcf0'], ['FireResist', 'Fogo', 'm_fire', '#f0835a'], ['ColdResist', 'Frio', 'm_cold', '#74a9f7'], ['LightningResist', 'Raio', 'm_light', '#e5c74f'], ['ChaosResist', 'Caos', 'm_chaos', '#d07fd0']];
+const SHOWN_MS = 12000, CRAFT_MS = 45000, AFTER_HOVER_MS = 2000, ROLL_MS = 420, IN_DIVINE = 1, RESIST_CAP = 75;
 const { core, event } = window.__TAURI__, card = $('#card');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let timer = 0, shown = null;
@@ -10,23 +10,24 @@ const art = src => src ? `<img src="${esc(core.convertFileSrc(src, 'art'))}" alt
 const CLOSE = `<button type="button" class="x" aria-label="Fechar">${glyph('x')}</button>`;
 const head = (picture, name, sub, rarity = '') => `<header class="top"><div class="pic">${picture}</div><div><h1 class="${esc(rarity)}">${esc(name)}</h1><p>${sub}</p></div>${CLOSE}</header>`;
 
-/* the longest bar is 10% of what the character has, or the biggest change when it is more than that */
-function bars({ delta, now }) {
-  const rows = RATED_ROWS.filter(([k]) => Math.abs(delta[k]) >= .5).map(([k, ...rest]) => ({ k, rest, by: delta[k], part: Math.abs(delta[k]) / Math.max(isResist(k) ? 75 : now[k], 1) }));
-  const full = Math.max(FULL_BAR, ...rows.map(r => r.part));
-  return rows.map(({ k, rest: [label, icon, color], by, part }) => `<li style="--k:${color}">${glyph(icon)}<span>${label}</span><span class="beam"><i class="${tone(by)}" style="width:${part / full * 48}%"></i></span><b class="${tone(by)}">${isResist(k) ? `${fmt(now[k] + by)}%` : sgn(by)}</b></li>`).join('');
-}
+const changes = ({ delta, now }) => RATED_ROWS.filter(([k]) => Math.abs(delta[k]) >= .5).map(([k, label, icon, color]) => {
+  const after = now[k] + delta[k], unit = isResist(k) ? '%' : '', wasted = isResist(k) && delta[k] > 0 && now[k] >= RESIST_CAP;
+  return `<li style="--k:${color}">${glyph(icon)}<span>${label}</span><span class="d">${fmt(now[k])}${unit} →</span><b class="${wasted ? 'd' : isResist(k) && after < RESIST_CAP && delta[k] < 0 ? 'down' : tone(delta[k])}">${fmt(after)}${unit}</b></li>`;
+}).join('');
+const big = (part, label, id = '') => `<div><b class="${Math.abs(part) < .05 ? 'd' : tone(part)}" ${id && `id="${id}" data-to="${part}"`}>${Math.abs(part) < .05 ? 'igual' : `${sgn(part, 1)}%`}</b><span>${label}</span></div>`;
+/* better only when nothing gets clearly worse */
+const verdictOf = (dps, ehp) => dps > .5 && ehp < -.5 ? ['mid', 'Mais dano, menos defesa'] : dps < -.5 && ehp > .5 ? ['mid', 'Mais defesa, menos dano'] : dps + ehp > .5 ? ['up', 'Melhor que a sua'] : dps + ehp < -.5 ? ['down', 'Pior que a sua'] : ['', 'Dá no mesmo'];
 function rated({ item, icons }) {
   if (item.error) return failed(item);
   const short = Object.entries(ATTRIBUTE_NAMES).filter(([k]) => item.missing[k] > 0).map(([k, l]) => `${fmt(item.missing[k])} de ${l}`);
-  const dps = item.delta.CombinedDPS, share = item.dps ? dps / item.dps * 100 : 0, rows = bars(item);
+  const dps = item.dps ? item.delta.CombinedDPS / item.dps * 100 : 0, ehp = item.now.TotalEHP ? item.delta.TotalEHP / item.now.TotalEHP * 100 : 0, rows = changes(item), [look, verdict] = verdictOf(dps, ehp);
   return `${head(art(icons.item), item.title, item.worn ? `no lugar de ${esc(item.worn.title)}` : `${esc(slotName(item.slot))}, hoje vazio`, item.rarity)}
-    <div class="sum">${Math.abs(share) < .05 ? '<b>Mesmo DPS</b>' : `<b class="${tone(dps)}" id="share" data-to="${share}">${sgn(share, 1)}%</b><span>de DPS</span>`}<span class="r">${fmt(item.dps + dps)}</span></div>
-    ${rows ? `<ul class="bars">${rows}</ul>` : '<p class="still">Vida, escudo e resistências não mudam.</p>'}${short.length ? `<p class="note">Falta ${LIST.format(short)} para equipar.</p>` : ''}`;
+    <p class="ver ${look}">${verdict}</p><div class="two">${big(dps, 'DPS', Math.abs(dps) < .05 ? '' : 'share')}${big(ehp, 'vida efetiva')}</div>
+    ${rows ? `<ul class="chg">${rows}</ul>` : '<p class="still">Vida, escudo e resistências não mudam.</p>'}${short.length ? `<p class="note">${glyph('warn')}Falta ${LIST.format(short)} para equipar</p>` : ''}`;
 }
 
 /* craft */
-const VERDICTS = { craft: 'Vale craftar', wear: 'Já pode usar', gamble: 'Só com sorte', skip: 'Não compensa para você' };
+const VERDICTS = { craft: ['up', 'Vale craftar'], wear: ['up', 'Já pode usar'], gamble: ['mid', 'Só com sorte'], skip: ['down', 'Não compensa para você'] };
 const SIDES = { Prefix: 'prefixo', Suffix: 'sufixo' };
 const gains = ({ dps, ehp }) => [[dps, 'DPS'], [ehp, 'vida ef.']].filter(([v]) => Math.abs(v) >= .05).map(([v, l]) => `<span class="${tone(v)}">${sgn(v, 1)}%</span> ${l}`).join(', ');
 const HOW = {
@@ -40,17 +41,18 @@ function priceText(divine, { exalted } = {}) {
   const [value, unit] = divine >= IN_DIVINE ? [divine, 'div'] : [divine * exalted, 'ex'];
   return `${fmt(value, value < 10 ? 1 : 0)} ${unit}`;
 }
-const aim = a => { const line = a.line.split('\n').join(', '); return `<li style="--k:${MOD_COLORS[modKind(line)] || '#a6abb5'}">${glyph(`m_${modKind(line)}`)}<span class="t2 Mexplicit">${esc(line)}</span>${a.tier ? `<span class="t">T${a.tier}</span>` : '<span></span>'}<b>${gains(a.gain)}</b></li>`; };
+const aim = a => { const line = a.line.split('\n').join(', '); return `<li style="--k:${MOD_COLORS[modKind(line)] || '#a6abb5'}">${glyph(`m_${modKind(line)}`)}<span class="t2 Mexplicit">${esc(line)}</span>${a.tier ? `<span class="t${a.tier === 1 ? ' best' : ''}">T${a.tier}</span>` : '<span></span>'}<b>${gains(a.gain)}</b></li>`; };
 const coin = (src, n) => art(src) || `<span class="n">${n}</span>`;
 const room = (item, side, label) => `<span>${label}<i>${Array.from({ length: item.rarity === 'MAGIC' ? 1 : item.limit }, (_, i) => `<u class="${i < item.count[side] ? '' : 'free'}"></u>`).join('')}</i></span>`;
 const minutes = at => Math.max(0, Math.round((Date.now() / 1000 - at) / 60));
 function crafted({ item, icons }) {
   const now = gains(item.now), why = item.corrupted ? 'O item não aceita mais moeda.' : !item.route.length ? 'Nenhum mod que ainda cabe muda o seu personagem.' : '';
-  const age = item.prices && minutes(item.prices.at);
+  const age = item.prices && minutes(item.prices.at), priced = item.route.filter(s => s.price != null), total = priced.reduce((n, s) => n + s.price, 0);
   return `${head(art(icons[item.base]), item.title, `${item.base !== item.title ? `${esc(item.base)}, ` : ''}nível ${esc(item.level ?? '?')}`, item.rarity)}
-    <div class="say"><b>${VERDICTS[item.verdict]}</b><p>${now ? `Como está: ${now}` : 'Como está, não muda nada'}${item.worn ? ` contra ${esc(item.worn.title)}` : ''}. ${why}</p></div>
+    <p class="ver ${VERDICTS[item.verdict][0]}">${VERDICTS[item.verdict][1]}</p><div class="say"><p>${now ? `Como está: ${now}` : 'Como está, não muda nada'}${item.worn ? ` contra ${esc(item.worn.title)}` : ''}. ${why}</p></div>
     ${item.count && item.rarity !== 'NORMAL' ? `<div class="room">${room(item, 'Prefix', 'Prefixos')}${room(item, 'Suffix', 'Sufixos')}</div>` : ''}
     ${item.route.length ? `<ol class="steps">${item.route.map((s, i) => `<li><span class="coin" data-coin="${esc(s.currency)}" data-n="${i + 1}">${coin(icons[s.currency], i + 1)}</span><div><h2>${esc(s.currency)}</h2><p class="how">${esc(HOW[s.action](s))}</p></div><span class="price">${priceText(s.price, item.prices)}</span>${s.aims.length ? `<ul class="aims">${s.aims.map(aim).join('')}</ul>` : ''}</li>`).join('')}</ol>` : ''}
+    ${priced.length > 1 ? `<p class="total"><span>${priced.length < item.route.length ? 'Moedas com preço' : 'Uma tentativa de cada passo'}</span><b>${priceText(total, item.prices)}</b></p>` : ''}
     <footer class="foot"><span>${item.route.length ? `Chance de cada mod: o jogo não publica.${item.prices ? ` Preço de ${age < 60 ? `${age} min` : `${Math.round(age / 60)} h`} atrás, poe.ninja.` : ' Sem preço agora.'}` : ''}</span><button type="button" class="btn" id="buy">${glyph('ext')}Comprar pronto</button></footer>`;
 }
 async function buy(slot) {

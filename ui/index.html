@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ExileWay</title>
-<meta name="theme-color" content="#0a0b0d">
+<meta name="theme-color" content="#0b0c0e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600&family=Red+Hat+Display:wght@600&display=swap">
@@ -30,7 +30,7 @@
   </main>
   <aside class="chatbox"><div id="chat-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largura do assistente" aria-valuemin="360" aria-valuemax="640" aria-valuenow="420"></div><section class="chat shut" id="chat" aria-label="Assistente"></section></aside>
 </div>
-<div id="cmd" hidden role="dialog" aria-label="Ir para"><div><input id="q" placeholder="Ir para uma tela ou ação" aria-label="Buscar" autocomplete="off"><ul id="res"></ul></div></div>
+<div id="cmd" hidden role="dialog" aria-label="Ir para"><div><input id="q" role="combobox" aria-expanded="true" aria-controls="res" placeholder="Buscar tela, item, skill ou ação" aria-label="Buscar" autocomplete="off"><ul id="res" role="listbox" aria-label="Resultados"></ul></div></div>
 <div id="tip" role="tooltip" hidden></div>
 <script src="util.js"></script>
 <script src="strings.js"></script>

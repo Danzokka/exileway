@@ -20,7 +20,9 @@ function starters() {
   return [here, spirit < 0 && ['k_spirit', 'Arrumar o Spirit', `Passou ${fmt(-spirit)} do que você tem`, COMMANDS_CHAT[4][2]], ['k_dps', 'O que mais trava o meu dano', 'Testa suportes, peças e mods', COMMANDS_CHAT[0][2]],
     low && ['k_ehp', `Subir a resistência a ${low[0].toLowerCase()}`, `Está em ${fmt(low[1])}%`, `A minha resistência a ${low[0].toLowerCase()} está em ${fmt(low[1])}%. Qual o jeito mais barato de subir?`], ['search', 'O que comprar primeiro', 'Monta a busca no trade', COMMANDS_CHAT[2][2]]].filter(Boolean).slice(0, 4);
 }
-const emptyTalk = () => `<div class="hello">${navIcon('assistant')}<h2>O que a gente ajusta hoje?</h2><div class="hi">${D ? starters().map(([icon, title, note, ask]) => `<button type="button" data-ask="${esc(ask)}">${glyph(icon)}<span><b>${esc(title)}</b><small>${esc(note)}</small></span></button>`).join('') : ''}</div><p class="d">As perguntas e os dados do personagem vão para a sua conta do ${esc(agent().name)}.</p></div>`;
+/* the first suggestion stands out, the others are a list */
+const leadAsk = ([icon, title, note, ask]) => `<button type="button" class="lead" data-ask="${esc(ask)}">${glyph(icon).replace('class="g"', 'class="g lk"')}<span><b>${esc(title)}</b><small>${esc(note)}</small></span>${glyph('right')}</button>`;
+const emptyTalk = () => `<div class="hello"><h2>O que a gente ajusta hoje?</h2>${D ? leadAsk(starters()[0]) : ''}<div class="hi">${D ? starters().slice(1).map(([icon, title, note, ask]) => `<button type="button" data-ask="${esc(ask)}">${glyph(icon)}<span><b>${esc(title)}</b><small>${esc(note)}</small></span></button>`).join('') : ''}</div><p class="pre">${agentMark(agent().agent)}<span>As perguntas e os dados do personagem vão para a sua conta do ${esc(agent().name)}.</span></p></div>`;
 
 /* messages */
 const chipRow = chips => chips?.length ? `<div class="chips">${chips.map(c => `<span class="cp">${c.kind === 'gem' ? gemPic(c.label) : itemPic(c.label)}<span class="t2">${esc(c.label)}</span></span>`).join('')}</div>` : '';
@@ -93,11 +95,11 @@ async function onTalkClick(e) {
 
 /* header */
 function openHistory(owner) {
-  const rows = () => state.talks.length ? state.talks.map(t => `<div class="hrow"><button type="button" data-talk="${t.id}" ${t === TALK.current ? 'aria-current="true"' : ''}><span class="t2">${esc(t.title || 'Conversa')}</span><small>${CHAT.run?.talk === t ? 'trabalhando' : ago(t.at)}</small></button>${button('', { icon: 'trash', kind: 'gh', name: `Apagar ${esc(t.title)}`, data: `data-drop="${t.id}"${CHAT.run?.talk === t ? ' disabled' : ''}` })}</div>`).join('') : '<p class="d">As conversas ficam guardadas aqui, só neste computador.</p>';
+  const rows = () => state.talks.length ? state.talks.map((t, i, all) => `${i && ago(all[i - 1].at) === ago(t.at) ? '' : `<small class="ph">${capital(ago(t.at))}</small>`}<div class="hrow"><button type="button" data-talk="${t.id}" ${t === TALK.current ? 'aria-current="true"' : ''}>${agentMark(t.agent)}<span class="t2">${esc(t.title || 'Conversa')}</span><small>${CHAT.run?.talk === t ? 'trabalhando' : new Date(t.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></button>${button('', { icon: 'trash', kind: 'gh', name: `Apagar ${esc(t.title)}`, data: `data-drop="${t.id}"${CHAT.run?.talk === t ? ' disabled' : ''}` })}</div>`).join('') : '<p class="d">As conversas ficam guardadas aqui, só neste computador.</p>';
   const box = popover(owner, rows(), { width: 340 });
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.drop) { if (CHAT.run?.talk.id === b.dataset.drop) return; const was = TALK.current; dropTalk(b.dataset.drop); box.innerHTML = rows(); if (TALK.current !== was) showTalk(TALK.current); return; }
+    if (b.dataset.drop) { if (CHAT.run?.talk.id === b.dataset.drop) return; const was = TALK.current, kept = [...state.talks], gone = talkById(b.dataset.drop); dropTalk(b.dataset.drop); box.innerHTML = rows(); say({ icon: glyph('trash'), text: 'Conversa apagada', value: 'Desfazer', run: () => { state.talks = [...state.talks, gone].sort((a, z) => z.at - a.at).slice(0, kept.length); save(); showTalk(gone); } }); if (TALK.current !== was) showTalk(TALK.current); return; }
     closePopover(); showTalk(talkById(b.dataset.talk));
   };
 }

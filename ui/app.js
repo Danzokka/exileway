@@ -1,5 +1,5 @@
 /* state, engine and the data every screen reads */
-const DATA_VERSION = 3;
+const DATA_VERSION = 4;
 const PAGES = {};
 const STORE = 'exileway';
 let D, T, A;
@@ -14,7 +14,7 @@ const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); }
 
 const ELEMENTS = [['Fire', 'Fogo', 'fire'], ['Cold', 'Frio', 'cold'], ['Lightning', 'Raio', 'light'], ['Chaos', 'Caos', 'chaos']];
 const DAMAGES = [['Physical', 'Físico', 'phys'], ...ELEMENTS];
-const ATTR = [['Str', 'Força', 'str'], ['Dex', 'Destreza', 'dex'], ['Int', 'Inteligência', 'int']];
+const ATTR = [['Str', 'Força', 'str', 'a_str'], ['Dex', 'Destreza', 'dex', 'a_dex'], ['Int', 'Inteligência', 'int', 'a_int']];
 const RESIST_CAP = 75;
 const color = name => `var(--${name})`;
 const tip = (...parts) => parts.map(p => String(p).replace(/\|/g, '/')).join('|');
@@ -84,29 +84,32 @@ async function findArt() {
   const lacking = RATED.items.filter(i => !i.error && !artOf('items', i.title) && !(i.title in FOUND_ART));
   lacking.forEach(i => { FOUND_ART[i.title] = null; });
   const got = await Promise.all(lacking.map(async i => { try { return FOUND_ART[i.title] = await api.icon(i); } catch { return null; } }));
-  if (got.some(Boolean) && ['compare', 'upgrades'].includes(ROUTE.id)) route();
+  if (got.some(Boolean) && ['compare', 'upgrades', 'lab'].includes(ROUTE.id)) route();
 }
 const splitItems = text => text.split(/\n(?=Item Class:)|\n---\n/).map(t => t.trim()).filter(Boolean);
 const MAX_ITEMS = 60;
+const ratedKey = () => JSON.stringify([D.build, D.modified, state.items.map(i => i.text)]);
 async function rateItems() {
-  if (!state.items.length) { RATED.items = []; return; }
-  RATED.error = '';
+  if (!state.items.length) { RATED.items = []; RATED.key = ''; return; }
+  if (RATED.key === ratedKey()) return;
+  RATED.error = ''; const key = ratedKey();
   try {
     const { items } = await api.tool('rate_items', { items: state.items.map(i => i.text), goal: 'balanced', detail: true });
     RATED.items = items.map(i => ({ ...i, price: state.items[i.index]?.price || '' }));
+    RATED.key = key;
     findArt();
   } catch (e) { RATED.error = errorText(e); }
 }
 /* returns the result of the last item added */
 async function addItems(text) {
   const fresh = splitItems(text), known = new Set(state.items.map(i => i.text));
-  if (!fresh.length) return null;
+  if (!fresh.length) return { item: null, good: 0, bad: 0 };
   state.items = [...state.items, ...fresh.filter(t => !known.has(t)).map(t => ({ text: t, price: '' }))].slice(-MAX_ITEMS); save();
   await rateItems();
-  const last = state.items.findIndex(i => i.text === fresh.at(-1)), result = RATED.items.find(i => i.index === last) || null;
+  const mine = RATED.items.filter(i => fresh.includes(state.items[i.index]?.text)), right = mine.filter(i => !i.error), kept = state.items[right.at(-1)?.index]?.text, counts = { good: right.length, bad: mine.length - right.length };
   const unknown = new Set(RATED.items.filter(i => i.error).map(i => i.index));
   if (unknown.size) { state.items = state.items.filter((_, i) => !unknown.has(i)); save(); await rateItems(); }
-  return result;
+  return { ...counts, item: kept ? RATED.items.find(i => state.items[i.index]?.text === kept) : mine.at(-1) || null };
 }
 /* what leaves the list can come back, together with what arrived meanwhile */
 async function dropItems(gone, text) {
@@ -132,7 +135,20 @@ function announce(item) {
   say({ icon: itemPic(item.title, item.base), text: `${item.title} medido`, value: Math.abs(gain) < .05 ? 'mesmo DPS' : `<span class="${gain > 0 ? 'ok' : 'no'}">${sgn(gain, 1)}% de DPS</span>` });
 }
 
-/* icon of an action in the lists */
-const ACTION_ICONS = { quest_rewards: () => glyph('k_spirit'), cap_resists: () => glyph('m_all'), note: () => glyph('k_node'), swap_support: a => gemPic(a.to), raise_gem: a => gemPic(a.gem), disable_skill: a => gemPic(a.gem) };
-const actionIcon = a => { const icon = ACTION_ICONS[a.kind](a); return icon.startsWith('<img') || icon.startsWith('<span') ? icon : `<span class="big">${icon}</span>`; };
+/* what an action changes, as pictures: the piece alone or what leaves and what enters */
+const ACTION_ICONS = { quest_rewards: () => glyph('quest'), cap_resists: () => glyph('m_all'), note: () => glyph('k_node'), swap_support: a => swapPic(a.from, a.to), raise_gem: a => gemPic(a.gem), disable_skill: a => gemPic(a.gem) };
+const swapPic = (from, to) => `<span class="duo">${gemPic(from)}${gemPic(to)}</span>`;
+const actionIcon = a => { const icon = ACTION_ICONS[a.kind](a); return icon.startsWith('<svg') ? `<span class="big quest">${icon}</span>` : icon; };
+const lackTags = missing => ATTR.filter(([k]) => missing?.[k] > 0).map(([k, l, , icon]) => tag(icon, `falta ${fmt(missing[k])} de ${l.toLowerCase()}`, 'wa')).join('');
+/* requirements the character does not meet in a measured scenario */
+const reqTags = now => ATTR.filter(([k]) => now?.[k] < now?.[`Req${k}`]).map(([k, l, , icon]) => tag(icon, `exige ${fmt(now[`Req${k}`])} de ${l.toLowerCase()}, você tem ${fmt(now[k])}`, 'wa')).join('');
+/* a setting to check in Path of Building, not something to do in the game */
+const isCheck = a => a.kind === 'quest_rewards';
+/* what is out of place on the character, worst first */
+function alerts(now = D.base) {
+  const low = ELEMENTS.filter(([k]) => now[`${k}Resist`] < RESIST_CAP), name = ([k, l]) => `${l.toLowerCase()} ${fmt(now[`${k}Resist`])}%`;
+  return [low.length && { icon: 'm_all', short: 'Resistências', by: low.reduce((n, [k]) => n + RESIST_CAP - now[`${k}Resist`], 0), text: `Abaixo de ${RESIST_CAP}%: ${low.map(name).join(', ')}` },
+    now.SpiritUnreserved < 0 && { icon: 'k_spirit', short: 'Spirit', by: -now.SpiritUnreserved, text: `Spirit: faltam ${fmt(-now.SpiritUnreserved)}` },
+    ...ATTR.filter(([k]) => now[k] < now[`Req${k}`]).map(([k, l, , icon]) => ({ icon, short: l, by: now[`Req${k}`] - now[k], text: `${l}: faltam ${fmt(now[`Req${k}`] - now[k])}` }))].filter(Boolean);
+}
 const pathStep = i => { const at = D.path.findIndex(p => p.action === i); return at < 0 ? null : { now: D.path[at], before: at ? D.path[at - 1] : D.base }; };

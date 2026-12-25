@@ -39,6 +39,8 @@ local function refuse(code, message, params)
 end
 
 local function item_from(text, slot)
+  -- the detailed copy writes 35(31-35), and Path of Building would keep only the range
+  text = text:gsub("(%d)%(%-?[%d%.]+%-%-?[%d%.]+%)", "%1")
   local item = new("Item"):Item(text)
   if not item.base then refuse("unknown_item", "this text is not an item that Path of Building knows", { slot = slot }) end
   return item
@@ -127,7 +129,7 @@ local function run(xml, job)
   clean = nil
   local groups, input = build.skillsTab.socketGroupList, build.configTab.input
   local selected, level, auto, mods = build.mainSocketGroup, build.characterLevel, build.characterLevelAutoMode, input.customMods
-  local misfits = {}
+  local misfits, skipped = {}, {}
   for slot, text in pairs(job.items or {}) do
     local target = slot_named(slot)
     if text == "" then
@@ -137,6 +139,9 @@ local function run(xml, job)
       build.itemsTab:AddItem(item, true)
       target:SetSelItemId(item.id)
       if not build.itemsTab:IsItemValidForSlot(item, slot) then misfits[#misfits + 1] = slot end
+      for _, line in ipairs(item.explicitModLines) do
+        if line.extra then skipped[#skipped + 1] = line.line end
+      end
     end
   end
   for key, value in pairs(job.config or {}) do input[key] = value end
@@ -166,6 +171,7 @@ local function run(xml, job)
   stale = true
   local out, res = with_minion(build.calcsTab.mainOutput), { name = job.name }
   if #misfits > 0 then res.misfits = misfits end
+  if #skipped > 0 then res.skipped = skipped end
   local unread = unread_lines(job.mods or "")
   if #unread > 0 then res.unread = unread end
   for _, k in ipairs(KEYS) do
@@ -549,18 +555,23 @@ local function rate(xml, ask)
   local score, overall, res = scorer(ask.goal, base), scorer("balanced", base), { name = "rate", items = {}, dps = base.CombinedDPS or 0 }
   for i, text in ipairs(ask.items) do
     local ok, entry = pcall(function()
-      local item, best = item_from(text)
+      local item, best, fits = item_from(text), nil, {}
       for _, slot in ipairs(EQUIPPED) do
         if can_wear(item, slot) and (not ask.slot or ask.slot == slot) then
           local out = calc({ repSlotName = slot, repItem = item })
           -- the balanced score breaks ties: by defence alone, a weapon is worth the same in both hands
           local value, tie = score(out, base), overall(out, base)
-          if not best or value > best.score or (value == best.score and tie > best.tie) then
-            best = { slot = slot, score = value, tie = tie, delta = {}, now = {}, missing = {}, worn = worn_in(slot) }
-            for _, k in ipairs(RATED) do best.now[k], best.delta[k] = base[k] or 0, (out[k] or 0) - (base[k] or 0) end
-            for _, a in ipairs(ATTRS) do best.missing[a] = added_shortfall(out, base, a) end
-          end
+          local fit = { slot = slot, score = value, tie = tie, delta = {}, now = {}, missing = {}, worn = worn_in(slot) }
+          for _, k in ipairs(RATED) do fit.now[k], fit.delta[k] = base[k] or 0, (out[k] or 0) - (base[k] or 0) end
+          for _, a in ipairs(ATTRS) do fit.missing[a] = added_shortfall(out, base, a) end
+          fits[#fits + 1] = fit
+          if not best or value > best.score or (value == best.score and tie > best.tie) then best = fit end
         end
+      end
+      if ask.detail and #fits > 1 then
+        local others = {}
+        for _, fit in ipairs(fits) do if fit ~= best then others[#others + 1] = fit end end
+        best.others = others
       end
       if not best then refuse("does_not_fit", "this item fits no slot of the character") end
       best.title, best.base, best.level = item.title or item.name, item.baseName, item.requirements and item.requirements.level or 0

@@ -1,6 +1,6 @@
-const NO_GUIDE = () => `<div class="void"><b>Você ainda não segue um guia</b><p>Com um guia do planner do jogo, o app mostra o que falta em cada etapa e mede cada árvore com o seu equipamento.</p>
-  <ol style="display:grid;gap:6px;text-align:left"><li>1. No Mobalytics, abra o guia e clique em Download Build File.</li><li>2. Ponha o arquivo em Documentos, My Games, Path of Exile 2, BuildPlanner.</li><li>3. Volte aqui e recalcule.</li></ol>
-  <div class="acts">${button('Recalcular', { icon: 'refresh', kind: 'pri', data: 'data-recalc' })}${button('Escolher guia', { data: 'data-go="settings"' })}</div></div>`;
+const GUIDE_STEPS = [['globe', 'Baixe no Mobalytics', 'Abra o guia e clique em Download Build File.'], ['folder', 'Ponha na pasta do jogo', 'Documentos, My Games, Path of Exile 2, BuildPlanner.'], ['refresh', 'Recalcule', 'O app mede cada etapa com o seu personagem.']];
+const guideSteps = () => `<ul class="facts3">${GUIDE_STEPS.map(([icon, title, text]) => `<li>${glyph(icon)}<span><b class="b">${title}</b><br><span class="m">${text}</span></span></li>`).join('')}</ul>`;
+const NO_GUIDE = () => `<div class="void first" style="text-align:left;justify-items:start"><h2>Você ainda não segue um guia</h2><p>Com um guia do planner do jogo, o app mostra o que falta em cada etapa e mede cada árvore com o seu equipamento.</p>${guideSteps()}<div class="acts">${button('Recalcular', { icon: 'refresh', kind: 'pri', data: 'data-recalc' })}${button('Escolher um guia', { icon: 'book', data: 'data-go="settings"' })}</div></div>`;
 
 const missingOf = (from, to) => { const has = new Set(to); return from.filter(id => !has.has(id)); };
 /* the stage whose tree is closest to the one of the character */
@@ -10,41 +10,36 @@ const pickedStage = () => stageAt(state.stage) || D.stages[Math.max(0, reachedSt
 function stageItems(stage) {
   return stage.slots.map(s => {
     const slot = /^(Flask|Charm)1$/.test(s.inventory_id) ? `${s.inventory_id.slice(0, 5)} ${(Number(s.slot_x) || 0) + 1}` : INVENTORY[s.inventory_id], [base, ...mods] = (s.additional_text || '').split('\n');
-    return slot && { slot, name: cleanName(s.unique_name || base || slotName(slot)), rarity: s.unique_name ? 'Unique' : 'Rare', mods: mods.map(m => m.replace(/^\d+\.\s*/, '')), trade: s.trade };
+    return slot && { slot, name: cleanName(s.unique_name || base || slotName(slot)), rarity: s.unique_name ? 'Unique' : 'Rare', mods: mods.map(m => m.replace(/^\d+\.\s*/, '')), trade: s.trade, from: s.level_interval?.[0] || 0 };
   }).filter(Boolean);
 }
-function stageGaps(stage) {
-  const owned = new Map(D.groups.map(g => [g.gems[0].name, new Set(g.gems.map(x => x.name))])), nodes = missingOf(D.tree.plans[stage.name] || [], D.tree.mine);
-  const named = nodes.map(id => T.nodes[id]).filter(n => n && n[2] !== 'small' && n[3]).map(n => n[3]), out = [];
-  if (nodes.length) out.push({ icon: `<span class="big">${glyph('k_node')}</span>`, title: `Alocar ${plural(nodes.length, 'ponto')}`, text: named.slice(0, 3).join(', ') || 'Só passivas pequenas', to: 'tree' });
-  for (const skill of stage.skills) {
-    const has = owned.get(skill.name), lack = skill.supports.filter(s => !has?.has(s));
-    if (!has) out.push({ icon: gemPic(skill.name), title: `Engastar ${skill.name}`, text: skill.supports.length ? `Com ${LIST.format(skill.supports)}` : 'Sem suportes', to: 'gems' });
-    else if (lack.length) out.push({ icon: gemPic(skill.name), title: skill.name, text: `Falta ${LIST.format(lack)}`, to: 'gems' });
-  }
-  const need = D.attributes.stages.find(s => s.name === stage.name)?.max || {}, short = ATTR.filter(([k]) => need[k] > D.attributes.current[k]).map(([k]) => `${fmt(need[k] - D.attributes.current[k])} de ${ATTRIBUTE_NAMES[k]}`);
-  if (short.length) out.push({ icon: `<span class="big">${glyph('m_attr')}</span>`, title: 'Subir atributos', text: `Faltam ${LIST.format(short)}`, to: 'gear' });
-  return out;
+const sameItem = item => { const mine = D.gear[item.slot]; return !!mine && (mine.name === item.name || item.rarity !== 'Unique' && mine.base === item.name); };
+/* skills of the stage, the main one first, with what the character still lacks */
+function stageSkills(stage) {
+  const owned = new Map(D.groups.map(g => [g.gems[0].name, new Set(g.gems.map(x => x.name))]));
+  return stage.skills.map(s => ({ ...s, has: owned.has(s.name), supports: s.supports.map(name => ({ name, has: !!owned.get(s.name)?.has(name) })) }))
+    .map(s => ({ ...s, lack: (s.has ? 0 : 1) + s.supports.filter(x => !x.has).length })).sort((a, b) => (b.name === mainGem().name) - (a.name === mainGem().name) || !!b.lack - !!a.lack);
 }
+const nodeSprite = (id, size) => `<i class="spr" data-node-art="${id}" style="width:${size}px;height:${size}px"></i>`;
 
 PAGES.leveling = {
   title: 'Trilha', need: needTree,
-  top: () => D.plan ? `<span class="d t2">${esc(D.plan.title)}, de ${esc(D.plan.author)}</span><span class="sp"></span>${outLink(D.plan.link, 'Abrir o guia', 'gh')}${button('Trocar de guia', { data: 'data-go="settings"' })}` : '<span class="sp"></span>',
+  top: () => D.plan ? `<span class="m t2">${esc(D.plan.title)}, de ${esc(D.plan.author)}</span><span class="sp"></span>${outLink(D.plan.link, 'Abrir o guia', 'gh')}${button('Trocar de guia', { icon: 'book', kind: 'gh', data: 'data-go="settings"' })}` : '<span class="sp"></span>',
   html() {
     if (!D.plan || !D.stages.length) return NO_GUIDE();
-    const at = reachedStage(), stage = pickedStage(), gaps = stageGaps(stage), items = stageItems(stage), points = missingOf(D.tree.plans[stage.name] || [], D.tree.mine).length;
-    return stats([
-      { label: 'Etapa atual', value: `${at + 1} de ${D.stages.length}`, icon: 'k_check', color: 'ac' }, { label: 'DPS da etapa', value: fmt(stage.dps), note: signed(pct(stage.dps, D.base.CombinedDPS), 0, '%'), icon: 'k_dps', color: 'ac' },
-      { label: 'Vida da etapa', value: fmt(stage.life), note: signed(stage.life - D.base.Life), icon: 'k_life', color: 'life' }, { label: 'Pontos a alocar', value: fmt(points), icon: 'k_node', color: 'plain' }, { label: 'Nível', value: D.char.level, icon: 'k_up', color: 'ok' }])
-      + panel('Etapas do guia', `<div class="trk" id="stages">${D.stages.map((s, i) => `<button type="button" data-stage="${esc(s.name)}" class="${i < at ? 'done' : i === at ? 'here' : ''}" aria-pressed="${s === stage}"><i>${i < at ? glyph('check') : ''}</i><span class="b">${esc(stageName(s.name))}</span><span class="m">${s.points} pontos${i === at ? ', você está aqui' : ''}</span><span>${fmt(s.dps)} <span class="d">DPS com as suas gemas</span></span></button>`).join('')}</div>`)
-      + `<div class="row fill" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">${panel('Falta para esta etapa', gaps.length ? `<div>${gaps.map(g => `<button type="button" class="li two" data-go="${g.to}" style="grid-template-columns:28px minmax(0,1fr)">${g.icon}<span class="t2"><span class="b">${esc(g.title)}</span><span class="m">${esc(g.text)}</span></span></button>`).join('')}</div>` : empty('Etapa completa', 'Árvore, gemas e atributos batem com o guia.'), { flush: true })}
-        <div class="stack">${panel('Vida efetiva por nível', '<div class="plot" id="by-level"></div>', { fill: true })}${items.length ? panel('Itens do guia', `<div id="wanted">${items.map((it, i) => `<button type="button" class="li" data-i="${i}" aria-pressed="false" style="grid-template-columns:28px minmax(0,1fr) auto">${itemPic(it.name)}<span class="t2 ${it.rarity}">${esc(it.name)}</span><span class="d">${esc(slotName(it.slot))}</span></button>`).join('')}</div>`, { flush: true }) : ''}</div></div>`;
+    const at = reachedStage(), stage = pickedStage(), skills = stageSkills(stage), items = stageItems(stage), lacking = missingOf(D.tree.plans[stage.name] || [], D.tree.mine), notables = lacking.filter(id => T.nodes[id] && T.nodes[id][2] !== 'small' && T.nodes[id][3]);
+    const need = D.attributes.stages.find(s => s.name === stage.name)?.max || {}, same = items.filter(sameItem).length, short = ATTR.filter(([k]) => need[k] > D.attributes.current[k]);
+    return panel('Etapas do guia', `<div class="trk" id="stages">${D.stages.map((s, i) => `<button type="button" data-stage="${esc(s.name)}" class="${i < at ? 'done' : i === at ? 'here' : ''}" aria-pressed="${s === stage}"><i>${i < at ? glyph('check') : ''}</i><span class="b">${esc(stageName(s.name))}</span><span class="m">${i === at ? 'você está aqui, ' : ''}${s.points} pontos</span><span class="aim">${glyph('k_dps')}<b class="b">${fmt(s.dps)}</b> ${signed(pct(s.dps, D.base.CombinedDPS), 1, '%')}</span></button>`).join('')}</div><p class="m" style="margin-top:10px">O DPS de cada etapa usa a árvore dela com as suas gemas e o seu equipamento.</p>`)
+      + `<div class="row fill stk" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start">${panel('Gemas da etapa', skills.map(s => `<button type="button" class="sgem" data-go="gems">${gemPic(s.name)}<span><p>${esc(s.name)}</p><small>${!s.has ? '<span class="wa">falta engastar</span>' : s.lack ? `falta ${esc(LIST.format(s.supports.filter(x => !x.has).map(x => x.name)))}` : '<span class="ok">igual ao guia</span>'}</small></span><span class="sup">${s.supports.map(x => `<span data-tip="${esc(tip(x.name, x.has ? 'você já usa' : 'falta'))}"><span class="gm s${x.has ? '' : ' off'}">${gemPic(x.name)}${x.has ? `<span class="ck">${glyph('check')}</span>` : ''}</span></span>`).join('')}</span></button>`).join(''), { flush: true, icon: 'm_level' })}
+        <div class="stack">${panel('Árvore', lacking.length ? `<p><b class="b">${plural(lacking.length, 'ponto')}</b> <span class="m">a alocar${notables.length ? ', com estes notáveis' : ', só passivas pequenas'}</span></p><div style="margin-top:8px">${notables.slice(0, 4).map(id => `<div class="nd ndi">${nodeSprite(id, 34)}<span><p>${esc(T.nodes[id][3])}</p><small class="t2">${esc(T.nodes[id][4][0] || '')}</small></span></div>`).join('')}</div>` : tag('k_check', 'Igual à do guia', 'ok'), { icon: 'k_node', action: button('Ver na árvore', { kind: 'gh', data: 'data-go="tree"' }) })}
+        ${short.length ? panel('Atributos que as gemas e itens do guia pedem', ATTR.map(([k, l, c, icon]) => `<div class="mrow" style="grid-template-columns:18px 90px minmax(0,1fr) auto">${tinted(icon, c)}<span>${l}</span>${meter(D.attributes.current[k] / Math.max(need[k] || 1, D.attributes.current[k]), { color: color(c) })}<span class="r">${need[k] > D.attributes.current[k] ? `<b class="wa">faltam ${fmt(need[k] - D.attributes.current[k])}</b>` : '<span class="ok">ok</span>'}</span></div>`).join(''), { icon: 'm_attr' }) : ''}
+        ${items.length ? panel('Itens, o seu e o do guia', `<div id="wanted">${items.map((it, i) => { const mine = D.gear[it.slot], ok = sameItem(it); return `<button type="button" class="li pair" data-i="${i}" aria-pressed="false">${itemPic(mine?.name, mine?.base)}${glyph('right')}${itemPic(it.name)}<span class="t2"><span class="${it.rarity}">${esc(it.name)}</span><br><span class="m" style="font-size:12px">${esc(slotName(it.slot))}</span></span>${ok ? it.rarity === 'Unique' ? tag('check', 'já usa', 'ok') : tag('', 'mesma base') : it.from > D.char.level ? tag('lock', `nível ${it.from}`, 'wa') : '<span></span>'}</button>`; }).join('')}</div>`, { flush: true, icon: 'm_arm', action: `<span class="m" style="padding-right:6px">${same} de ${items.length} no lugar</span>` }) : ''}</div></div>`;
   },
   run() {
     if (!D.plan || !D.stages.length) return;
-    const stage = pickedStage(), items = stageItems(stage), levels = D.levels;
+    const items = stageItems(pickedStage());
+    paintNodeArt();
     $('#stages').onclick = e => { const b = e.target.closest('button'); if (b) { state.stage = state.treeStage = b.dataset.stage; save(); go('leveling'); } };
-    lineChart('by-level', { labels: levels.map(l => String(l.level)), values: levels.map(l => l.TotalEHP), tip: i => [`Nível ${levels[i].level}`, [`${fmt(levels[i].TotalEHP)} de vida efetiva`, `${fmt(levels[i].Life)} de vida`]] });
     if (items.length) onPick('wanted', i => { const it = items[i]; openSide(slotName(it.slot), itemSheet({ ...it, base: '' }, { actions: outLink(it.trade, 'Buscar no trade', 'pri') })); });
   }
 };

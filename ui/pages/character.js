@@ -1,12 +1,15 @@
 const DOLL = { 'Weapon 1': [0, 0, 2, 4], 'Weapon 2': [6, 0, 2, 4], Helmet: [3, 0, 2, 2], 'Body Armour': [3, 2, 2, 3], Amulet: [5, 1, 1, 1], 'Ring 1': [2, 3, 1, 1], 'Ring 2': [5, 3, 1, 1], Gloves: [1, 4, 2, 2], Boots: [5, 4, 2, 2], Belt: [3, 5, 2, 1], 'Flask 1': [1, 6, 1, 2], 'Flask 2': [6, 6, 1, 2], 'Charm 1': [2.5, 6, 1, 1], 'Charm 2': [3.5, 6, 1, 1], 'Charm 3': [4.5, 6, 1, 1] };
+const LENSES = [['CombinedDPS', 'DPS', 'quanto do DPS some sem a peça'], ['TotalEHP', 'Vida efetiva', 'quanto da vida efetiva some sem a peça'], ['tiers', 'Tiers', 'mods de cada peça: dourado é T1, azul é tier alto']];
+const EHP_NOTE = 'O tamanho do golpe que você aguenta|Junta vida, escudo, resistências, armadura e evasão';
+const SPIRIT_NOTE = 'Spirit|Auras e invocações reservam uma parte|Se passar do que você tem, alguma fica desligada';
 const swapped = slot => state.wset === 2 && slot.startsWith('Weapon') ? `${slot} Swap` : slot;
 const held = (item, stat) => Math.max(0, -(item?.drop?.[stat] || 0));
-const holdsText = item => item.drop ? `<div class="vals"><span style="--k:var(--ac)">${glyph('k_dps')}DPS que segura <b>${fmt(held(item, 'CombinedDPS'))}</b></span><span style="--k:var(--plain)">${glyph('k_ehp')}Vida efetiva <b>${fmt(held(item, 'TotalEHP'))}</b></span></div>` : '';
+const holdsText = item => item.drop ? `<div class="vals"><span style="--k:var(--ac)">${glyph('k_dps')}Segura <b>${fmt(held(item, 'CombinedDPS'))}</b> de DPS</span><span style="--k:var(--plain)">${glyph('k_ehp')}e <b>${fmt(held(item, 'TotalEHP'))}</b> de vida efetiva</span></div>` : '';
 
 function openGear(slot) {
   const item = D.gear[slot];
   if (!item) return openSide(slotName(slot), `<div class="void"><p>Nada equipado neste espaço.</p>${button('Procurar no trade', { icon: 'ext', data: 'data-find' })}</div>`), wireGear(slot);
-  openSide(slotName(slot), itemSheet(item, { extra: holdsText(item), actions: `${outLink(item.trade, 'Parecidos no trade', 'gh')}` }));
+  openSide(slotName(slot), itemSheet(item, { extra: holdsText(item), actions: `${outLink(item.trade, 'Parecidos no trade')}` }));
   wireGear(slot);
 }
 function wireGear(slot) {
@@ -22,31 +25,56 @@ function dollPiece(slot) {
   return `<button type="button" data-i="${at}" aria-pressed="false" aria-label="${esc(`${slotName(at)}: ${item.name}`)}" style="${place}">${itemPic(item.name, item.base)}${quality && w * h > 1 ? `<span class="q">+${quality}%</span>` : ''}<span class="v"></span><i></i>${runes.length ? `<span class="sock" style="--n:${runes.length > 1 ? 2 : 1}">${runes.map(r => `<span>${picture(artOf('items', r.name)) || glyph('m_dot')}</span>`).join('')}</span>` : ''}</button>`;
 }
 
-function skillPanel() {
-  const { gems } = mainGroup(), main = gems[0], base = D.base, losses = D.without.map(w => ({ name: w.name, value: Math.round(base.CombinedDPS - w.dps) })).sort((a, b) => b.value - a.value);
-  const facts = [[fmt(base.AverageDamage), 'por acerto', base.AverageDamage], [fmt(base.Speed, 2), main.kind === 'spell' ? 'usos por segundo' : 'ataques por segundo', base.Speed], [`${fmt(base.CritChance, 1)}%`, 'de crítico', base.CritChance], [`${fmt(base.CritMultiplier * 100)}%`, 'de dano crítico', base.CritMultiplier]].filter(f => f[2] > 0);
-  return `<section class="pan"><header>${gemPic(main.name)}<h2>${esc(main.name)}</h2><span class="d">nível ${main.level}</span></header>
-    <div class="nums">${facts.map(([v, l]) => `<span><b>${v}</b> ${l}</span>`).join('')}</div>
-    <div class="half"><div><p class="m">Quanto cada suporte soma de DPS</p>${losses.length ? bars(losses.map(l => ({ icon: gemPic(l.name), label: esc(l.name), value: l.value, text: l.value < 0 ? sgn(l.value) : fmt(l.value), color: l.value < 0 ? 'var(--no)' : '', tone: l.value < 0 ? 'no' : l.value ? '' : 'd' })), { width: '134px', end: '50px' }) : '<p class="d">Nenhum suporte ligado.</p>'}</div>
-    <div><p class="m">DPS por nível da gema</p>${columns(D.gemLevels.map(g => ({ label: g.level, value: g.dps, text: g.level === main.level ? fmt(g.dps) : '', tone: g.level === main.level ? 'on' : '', tip: tip(`Nível ${g.level}`, `${fmt(g.dps)} de DPS`, `${sgn(pct(g.dps, base.CombinedDPS), 1)}%`) })))}</div></div></section>`;
-}
+const gemRing = (g, size = '', extra = '') => `<span class="gm ${size} c${esc(g.color || '')}">${gemPic(g.name)}${extra}</span>`;
+const supportWorth = name => { const w = D.without.find(x => x.name === name); return w ? Math.round(D.base.CombinedDPS - w.dps) : 0; };
+/* each support of the main skill with what it adds */
+const socketRow = () => {
+  const supports = mainGroup().gems.slice(1);
+  return supports.length ? `<div class="scks">${supports.map(g => { const by = supportWorth(g.name); return `<div class="sck"${by ? '' : ` data-tip="${esc(tip(g.name, 'O Path of Building não vê diferença no dano', 'Pode ajudar em algo que ele não calcula'))}"`}>${gemRing(g)}<span>${esc(g.name)}</span><b class="${by < 0 ? 'no' : by ? 'ok' : 'd'}">${by ? sgn(by) : 'sem DPS'}</b></div>`; }).join('')}</div>` : '<p class="m">Nenhum suporte ligado.</p>';
+};
+const skillFacts = () => {
+  const b = D.base, spell = mainGem().kind === 'spell';
+  return `<div class="nums">${[['k_dps', 'ac', b.AverageDamage, fmt(b.AverageDamage), 'por acerto'], ['m_speed', 'plain', b.Speed, fmt(b.Speed, 2), spell ? 'usos por segundo' : 'ataques por segundo'], ['k_crit', 'crit', b.CritChance, `${fmt(b.CritChance, 1)}%`, 'de crítico'], ['k_crit', 'crit', b.CritMultiplier, `${fmt(b.CritMultiplier * 100)}%`, 'de dano crítico'], ['m_mana', 'mana', b.ManaCost, fmt(b.ManaCost), 'de mana por uso']].filter(f => f[2] > 0).map(([icon, color, , v, l]) => `<span>${tinted(icon, color)}<b>${v}</b>${l}</span>`).join('')}</div>`;
+};
+const damageShare = () => {
+  const parts = DAMAGES.map(([k, l, c]) => ({ value: D.base.damage?.[k] || 0, color: color(c), label: l })).filter(p => p.value > 0).sort((a, b) => b.value - a.value), all = parts.reduce((n, p) => n + p.value, 0);
+  return parts.length ? share(parts) + legend(parts.map(p => ({ ...p, text: `${fmt(p.value / all * 100, p.value / all < .1 ? 1 : 0)}%` }))) : '';
+};
+const gemLevelColumns = () => columns(D.gemLevels.map(g => ({ label: g.level, value: g.dps, text: fmt(g.dps), tone: g.level === mainGem().level ? 'on' : '', tip: tip(`Nível ${g.level}`, `${fmt(g.dps)} de DPS`, `${sgn(pct(g.dps, D.base.CombinedDPS), 1)}%`) })));
+
+/* one line per stat that a step changes */
+const stepGain = (now, before) => {
+  const by = k => Math.round(now[k] - before[k]), stats = ['CombinedDPS', 'SpiritUnreserved', 'TotalEHP'].filter(by).slice(0, 2);
+  return `<span class="gains">${stats.map(k => gainCell(k, by(k), k === 'SpiritUnreserved' ? {} : { text: `${sgn(pct(now[k], before[k]), 1)}%` })).join('')}</span>`;
+};
+const alertTags = list => list.map(a => tag(a.icon, a.text, 'wa')).join('');
 
 const STAT_IDS = ['CombinedDPS', 'TotalEHP', 'Life', 'EnergyShield', 'SpiritUnreserved'];
 PAGES.character = {
   title: 'Personagem',
-  top: () => `<span class="d t2">${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</span><span class="sp"></span>${button('Recalcular', { icon: 'refresh', data: 'data-recalc' })}`,
-  html: () => stats([
-    { label: 'DPS', icon: 'k_dps', color: 'ac', id: 'st-CombinedDPS' }, { label: 'Vida efetiva', icon: 'k_ehp', color: 'plain', id: 'st-TotalEHP' }, { label: 'Vida', icon: 'k_life', color: 'life', id: 'st-Life' },
-    { label: 'Escudo', icon: 'k_es', color: 'es', id: 'st-EnergyShield' }, { label: 'Spirit livre', icon: 'k_spirit', color: 'spirit', id: 'st-SpiritUnreserved' }, { label: 'Crítico', icon: 'k_crit', color: 'crit', value: `${fmt(D.base.CritChance, 1)}%` }])
-    + `<div class="row worn">${panel('Equipamento', `<div class="doll" id="doll"></div>`, { action: `${D.gear['Weapon 1 Swap'] ? seg('wset', [['1', 'I'], ['2', 'II']], String(state.wset)) : ''}${seg('lens', [['CombinedDPS', 'DPS'], ['TotalEHP', 'Vida efetiva']], state.lens)}` })}
-      ${panel('Caminho', D.path.length ? '<div class="plot" id="path"></div><div class="steps" id="steps"></div>' : empty('Nada grátis para ajustar', 'O próximo ganho vem de comprar ou craftar.', button('Ver a fila', { data: 'data-go="upgrades"' })))}</div>`
-    + `<div class="row fill" style="grid-template-columns:minmax(0,1fr) minmax(0,2.1fr)">${panel('Resistências', '<div id="resists"></div><div class="attrs" id="attrs"></div>')}${skillPanel()}</div>`,
+  top: () => `<span class="m t2">${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</span><span class="sp"></span>${button('Recalcular', { icon: 'refresh', kind: 'gh', data: 'data-recalc' })}`,
+  html: () => `<section class="vit"><div class="vdps"><span class="lab">${tinted('k_dps', 'ac')}<span class="t2">DPS com ${esc(mainGem().name)}</span></span><b id="st-CombinedDPS"></b><span id="st-by"></span></div>
+      ${D.path.length ? '<div class="plot" id="path"></div>' : '<span></span>'}
+      <div class="pools"><div class="pool">${tinted('k_life', 'life')}<span class="lab"><b class="b" id="st-Life"></b> de vida${D.base.EnergyShield ? ' e <b class="b" id="st-EnergyShield"></b> de escudo' : '<b id="st-EnergyShield" hidden></b>'}</span><b></b><div class="stk2" id="st-pool"></div></div>
+        <div class="pool" data-tip="${esc(EHP_NOTE)}">${tinted('k_ehp', 'plain')}<span class="m">Vida efetiva</span><b id="st-TotalEHP"></b></div>
+        <div class="pool" data-tip="${esc(SPIRIT_NOTE)}">${tinted('k_spirit', 'spirit')}<span class="m">Spirit reservado</span><b><span id="st-Spirit"></span> <small>de <span id="st-SpiritAll"></span></small></b><span id="st-spirit-bar" style="grid-column:2/-1"></span></div></div></section>
+    <div class="acts" id="alerts" role="status"></div>
+    <div class="row worn"><div class="stack">${panel('Equipamento', `<div class="doll" id="doll"></div><p class="m" id="lens-note" style="margin-top:8px;text-align:center"></p>`, { action: `${D.gear['Weapon 1 Swap'] ? seg('wset', [['1', 'I'], ['2', 'II']], String(state.wset)) : ''}${seg('lens', LENSES.map(([k, l]) => [k, l]), state.lens)}` })}
+        ${panel('Defesa', '<div id="resists"></div><div class="at3" id="attrs"></div>', { icon: 'k_ehp' })}</div>
+      <div class="stack">${panel('Melhorar agora', D.path.length ? '<div id="steps"></div>' : empty('Nada grátis para ajustar', 'O próximo ganho vem de comprar ou craftar.', button('Achar o que comprar', { data: 'data-go="upgrades/search"' })), { flush: true, icon: 'k_up', color: 'ok', action: button('Fila completa', { kind: 'gh', data: 'data-go="upgrades"' }) })}
+        <section class="pan"><header>${gemPic(mainGem().name)}<h2>${esc(mainGem().name)}</h2><span class="m">nível ${mainGem().level}</span><span class="sp"></span>${button('Testar trocas', { icon: 'swap', kind: 'gh', data: 'data-go="lab"' })}</header>
+          <div class="in" style="gap:16px">${socketRow()}${skillFacts()}<div>${damageShare()}</div><div><p class="m">DPS por nível da gema</p><div style="height:150px;display:flex">${gemLevelColumns()}</div></div></div></section></div></div>`,
   run() {
     const doll = $('#doll');
-    const light = () => $$('button', doll).forEach(b => {
-      const part = held(D.gear[b.dataset.i], state.lens) / (D.base[state.lens] || 1), bar = $('i', b); if (!bar) return;
-      bar.style.setProperty('--f', Math.min(1, part)); $('.v', b).textContent = part >= .005 ? `${fmt(part * 100)}%` : ''; $('.v', b).hidden = part < .005;
-    });
+    const light = () => {
+      doll.classList.toggle('tiers', state.lens === 'tiers'); $('#lens-note').textContent = `Nas peças: ${LENSES.find(l => l[0] === state.lens)[2]}`;
+      $$('button', doll).forEach(b => {
+        const item = D.gear[b.dataset.i], bar = $('i', b), note = $('.v', b); if (!bar) return;
+        const part = state.lens === 'tiers' ? 0 : held(item, state.lens) / (D.base[state.lens] || 1);
+        bar.style.setProperty('--f', Math.min(1, part)); note.innerHTML = state.lens === 'tiers' ? affixMarks(item).replace(/ data-tip="[^"]*"/, '') : part >= .005 ? `${fmt(part * 100)}%` : ''; note.hidden = !note.innerHTML;
+      });
+    };
+    if (!LENSES.some(l => l[0] === state.lens)) state.lens = 'CombinedDPS';
     const dress = () => { doll.innerHTML = Object.keys(DOLL).map(dollPiece).join(''); light(); };
     const open = slot => { $$('button', doll).forEach(b => b.setAttribute('aria-pressed', b.dataset.i === slot)); openGear(slot); };
     dress();
@@ -58,24 +86,45 @@ PAGES.character = {
       if (runes.length) showTip(e, `<b>${plural(runes.length, 'runa')}</b>${runes.map(runeRow).join('')}`); else hideTip();
     };
     doll.onpointerleave = hideTip;
-    if (innerWidth > 1180) open(swapped('Weapon 1'));
 
-    const points = [{ ...D.base, title: 'Hoje', why: 'como está no Path of Building' }, ...D.path.map(p => ({ ...p, ...actionText(D.actions[p.action]) }))];
+    const points = [{ ...D.base, title: 'Hoje' }, ...D.path.map(p => ({ ...p, ...actionText(D.actions[p.action]) }))];
     let shown = Object.fromEntries(STAT_IDS.map(k => [k, 0])), step = -1, chart;
-    $('#resists').innerHTML = ELEMENTS.map(([, l, c]) => `<div class="mrow" style="grid-template-columns:42px minmax(0,1fr) 40px"><span>${l}</span>${meter(0, { color: color(c), mark: RESIST_CAP / 80 })}<b></b></div>`).join('');
+    $('#resists').innerHTML = DAMAGES.map(([k, l, c]) => `<div class="dfr">${tinted(`m_${c}`, c)}<span>${l}</span>${k === 'Physical' ? '<span class="m t2">armadura</span><span></span>' : `${meter(0, { color: color(c), mark: RESIST_CAP / 80 })}<b></b>`}<small data-tip="${esc(tip(`Maior golpe de ${l.toLowerCase()}`, 'o maior que você aguenta com a vida cheia'))}">golpe <b data-hit="${k}"></b></small></div>`).join('');
+    /* the path does not carry the biggest hits, so each step asks the engine once */
+    const hits = [D.maxhit[D.char.level] || D.base];
+    const paintHits = async i => {
+      const put = of => $$('#resists [data-hit]').forEach(b => { b.textContent = of ? fmt(of[`${b.dataset.hit}MaximumHitTaken`]) : '…'; });
+      put(hits[i]); if (hits[i]) return;
+      try { [hits[i]] = await api.calc([scenarioJob(D.path.slice(0, i).map(p => D.actions[p.action].apply).filter(Boolean))]); } catch { return; }
+      if (step === i) put(hits[i]);
+    };
     const walk = i => {
-      const now = points[i], from = { ...shown }; step = i;
-      if (chart) { chart.on = i; chart.draw(); }
-      roll(0, 1, k => { if (step !== i || !$('#st-Life')) return; STAT_IDS.forEach(s => { shown[s] = from[s] + (now[s] - from[s]) * k; $(`#st-${s}`).textContent = s === 'SpiritUnreserved' ? sgn(Math.round(shown[s])) : fmt(shown[s]); }); });
-      $('#st-SpiritUnreserved').className = now.SpiritUnreserved < 0 ? 'no' : '';
-      $$('#steps .li').forEach((b, j) => { b.setAttribute('aria-pressed', j === i); $('.chk', b).classList.toggle('on', j <= i); });
-      $$('#resists .mrow').forEach((row, j) => { const v = now[`${ELEMENTS[j][0]}Resist`], b = $('b', row); $('.meter', row).style.setProperty('--f', Math.max(0, Math.min(1, v / 80))); b.textContent = `${fmt(v)}%`; b.className = v < RESIST_CAP ? 'no' : ''; });
-      const top = Math.max(...ATTR.flatMap(([k]) => [now[k], now[`Req${k}`]])) * 1.05;
-      $('#attrs').innerHTML = ATTR.map(([k, l, c]) => { const have = now[k], need = now[`Req${k}`]; return `<div data-tip="${esc(tip(l, `você tem ${fmt(have)}`, `gemas e itens pedem ${fmt(need)}`))}"><span class="m">${l}</span><p><b class="${have < need ? 'no' : ''}">${fmt(have)}</b> <span class="d">de ${fmt(need)}</span></p>${meter(have / top, { color: color(c), mark: need / top })}</div>`; }).join('');
+      const now = points[i], from = { ...shown }, put = (id, v) => { $(`#st-${id}`).textContent = fmt(v); }; step = i;
+      if (chart) { chart.on = i; chart.draw(); } paintHits(i);
+      roll(0, 1, k => {
+        if (step !== i || !$('#st-Life')) return;
+        STAT_IDS.forEach(s => { shown[s] = from[s] + (now[s] - from[s]) * k; }); ['CombinedDPS', 'TotalEHP', 'Life', 'EnergyShield'].forEach(s => put(s, shown[s]));
+      });
+      // Path of Building gives the free Spirit of each step; what is reserved comes from the skills still on
+      const reserved = D.base.Spirit - D.base.SpiritUnreserved - D.path.slice(0, i).reduce((n, p) => n + (D.actions[p.action].reserved || 0), 0), all = reserved + now.SpiritUnreserved;
+      put('Spirit', reserved); put('SpiritAll', all); $('#st-Spirit').className = reserved > all ? 'no' : '';
+      $('#st-spirit-bar').innerHTML = meter(reserved / Math.max(reserved, all, 1), { color: reserved > all ? 'var(--no)' : 'var(--spirit)', mark: reserved > all ? all / reserved : null });
+      $('#st-pool').innerHTML = `<i style="--w:${now.Life};--c:var(--life)"></i>${now.EnergyShield ? `<i style="--w:${now.EnergyShield};--c:var(--es)"></i>` : ''}`;
+      $('#st-by').innerHTML = i ? `${signed(pct(now.CombinedDPS, D.base.CombinedDPS), 1, '%')} <span class="m">sobre hoje</span>` : '<span class="m">hoje</span>';
+      const wrong = alertTags(alerts(now));
+      $('#alerts').innerHTML = `${i ? `${tag('k_clock', `Simulando até “${esc(now.title)}”`, '')}${button('Voltar para hoje', { kind: 'gh', data: 'data-today' })}` : ''}${wrong || tag('k_check', 'Resistências, Spirit e atributos no lugar', 'ok')}`;
+      $('#alerts [data-today]')?.addEventListener('click', () => { walk(0); $('#steps .li')?.focus(); });
+      $$('#steps .li').forEach((b, j) => { b.setAttribute('aria-pressed', j === i); $('.stepn', b)?.classList.toggle('on', j <= i); });
+      $$('#resists .meter').forEach((bar, j) => { const v = now[`${ELEMENTS[j][0]}Resist`], b = bar.nextElementSibling; bar.style.setProperty('--f', Math.max(0, Math.min(1, v / 80))); b.textContent = `${fmt(v)}%`; b.className = v < RESIST_CAP ? 'no' : ''; });
+      $('#attrs').innerHTML = ATTR.map(([k, l, c, icon]) => { const have = now[k], need = now[`Req${k}`]; return `<div data-tip="${esc(tip(l, `você tem ${fmt(have)}`, `gemas e itens pedem ${fmt(need)}`))}">${tinted(icon, c)}<b class="${have < need ? 'no' : ''}">${fmt(have)}</b><small>${l.length > 9 ? 'Intel.' : l}, pede ${fmt(need)}</small></div>`; }).join('');
     };
     if (D.path.length) {
-      $('#steps').innerHTML = points.map((p, i) => { const by = i ? Math.round(p.CombinedDPS - points[i - 1].CombinedDPS) : 0, spirit = i ? Math.round(p.SpiritUnreserved - points[i - 1].SpiritUnreserved) : 0; return `<button type="button" class="li" data-i="${i}">${check(false)}<span class="t2" title="${esc(p.why || '')}">${esc(p.title)}</span><span class="r">${fmt(p.CombinedDPS)}</span><span class="r">${by ? signed(by) : spirit ? `${signed(spirit)}` : ''}${!by && spirit ? glyph('k_spirit').replace('class="g"', 'class="g" style="display:inline;width:13px;height:13px;color:var(--spirit);vertical-align:-2px"') : ''}</span></button>`; }).join('');
-      chart = lineChart('path', { labels: points.map((_, i) => i ? String(i) : 'Hoje'), values: points.map(p => p.CombinedDPS), on: 0, dots: true, pick: walk, tip: i => [points[i].title, [`${fmt(points[i].CombinedDPS)} de DPS`, `${fmt(points[i].TotalEHP)} de vida efetiva`]] });
+      $('#steps').innerHTML = points.map((p, i) => {
+        if (!i) return `<button type="button" class="li" data-i="0" style="min-height:44px"><span></span><span class="big">${glyph('k_clock')}</span><span class="tx"><b>Hoje</b></span><span class="r b">${fmt(p.CombinedDPS)}</span></button>`;
+        const a = D.actions[p.action], where = isCheck(a) ? tag('computer', 'conferir no Path of Building') : tag('', esc(p.cost));
+        return `<button type="button" class="li" data-i="${i}" data-tip="${esc(p.why || '')}"><span class="stepn">${i}</span>${actionIcon(a)}<span class="tx"><b>${esc(p.title)}</b><small>${where}${reqTags({ ...p, ...(a.missing ? {} : { ReqStr: 0, ReqDex: 0, ReqInt: 0 }) })}</small></span>${stepGain(p, points[i - 1])}</button>`;
+      }).join('');
+      chart = lineChart('path', { labels: points.map((_, i) => i ? String(i) : 'Hoje'), values: points.map(p => p.CombinedDPS), on: 0, pick: walk, tip: i => [points[i].title, [`${fmt(points[i].CombinedDPS)} de DPS`, `${fmt(points[i].TotalEHP)} de vida efetiva`]] });
       $('#steps').onclick = e => { const b = e.target.closest('.li'); if (b) walk(+b.dataset.i); };
     }
     walk(0);
