@@ -125,7 +125,7 @@ mod image {
 
 /// Takes the item out of the Windows clipboard history (Win+V) and says what happened.
 #[cfg(windows)]
-pub(crate) fn forget(text: &str) -> &'static str {
+pub(crate) fn forget(text: &str) -> String {
     use windows::ApplicationModel::DataTransfer::{Clipboard, ClipboardHistoryItemsResultStatus as Status, StandardDataFormats};
 
     const ATTEMPTS: u32 = 5;
@@ -148,18 +148,19 @@ pub(crate) fn forget(text: &str) -> &'static str {
         }
         Ok("not in history")
     };
-    let mut outcome = "not in history";
+    let mut outcome = String::new();
     for _ in 0..ATTEMPTS {
         sleep(PAUSE);
-        outcome = attempt().unwrap_or("history failed");
-        if outcome != "not in history" {
-            break;
+        match attempt() {
+            Ok("not in history") => outcome = "not in history".into(),
+            Ok(done) => return done.into(),
+            Err(error) => outcome = format!("history failed ({:#010x})", error.code().0),
         }
     }
     outcome
 }
 
 #[cfg(not(windows))]
-pub(crate) fn forget(_text: &str) -> &'static str {
-    "history off"
+pub(crate) fn forget(_text: &str) -> String {
+    "history off".into()
 }

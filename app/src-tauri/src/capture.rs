@@ -58,7 +58,7 @@ fn take_item(app: &AppHandle, detail: Detail, shortcut: Shortcut) -> Option<Stri
         Ok(copied) => {
             if copied.by_app {
                 let (app, text) = (app.clone(), copied.text.clone());
-                thread::spawn(move || log(&app, clipboard::forget(&text)));
+                thread::spawn(move || log(&app, &clipboard::forget(&text)));
             }
             copied.text
         }

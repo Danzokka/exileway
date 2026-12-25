@@ -39,7 +39,7 @@ function paintChips() {
 }
 function paintQueue() {
   const box = $('#cpr-queue'); if (!box) return;
-  box.innerHTML = CHAT.queue.map((a, i) => a.talk !== TALK.current ? '' : `<div class="qrow">${glyph('queue')}<span class="t2">${esc(a.text)}</span>${button('Enviar agora', { kind: 'gh', data: `data-q="now" data-n="${i}"` })}${button('', { icon: 'edit', kind: 'gh', name: 'Editar', data: `data-q="edit" data-n="${i}"` })}${button('', { icon: 'x', kind: 'gh', name: 'Tirar da fila', data: `data-q="drop" data-n="${i}"` })}</div>`).join('');
+  box.innerHTML = CHAT.queue.map((a, i) => a.talk !== TALK.current ? '' : `<div class="qrow${a.held ? ' held' : ''}">${glyph(a.held ? 'k_clock' : 'queue')}<span class="t2">${esc(a.text)}</span>${a.held ? '<small class="m">Esperando você</small>' : ''}${button(a.held ? 'Enviar' : 'Enviar agora', { kind: 'gh', data: `data-q="now" data-n="${i}"` })}${button('', { icon: 'edit', kind: 'gh', name: 'Editar', data: `data-q="edit" data-n="${i}"` })}${button('', { icon: 'x', kind: 'gh', name: a.held ? 'Descartar' : 'Tirar da fila', data: `data-q="drop" data-n="${i}"` })}</div>`).join('');
 }
 const clock = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
 let ticking = 0;
@@ -157,7 +157,7 @@ function wireComposer() {
       const ask = CHAT.queue[+b.dataset.n];
       if (b.dataset.q === 'now') return sendNow(ask);
       // what was being written takes the place of the question being edited
-      const draft = b.dataset.q === 'edit' ? takeDraft() : null;
+      const draft = b.dataset.q === 'edit' ? takeDraft() : null; if (draft) draft.held = ask.held;
       CHAT.queue.splice(+b.dataset.n, 1, ...draft ? [draft] : []); paintQueue();
       if (b.dataset.q === 'edit') { DRAFT.chips = ask.chips; paintChips(); fillAsk(ask.text); }
     }

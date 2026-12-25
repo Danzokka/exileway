@@ -8,7 +8,6 @@ Fechar o que já está pronto e publicar.
 
 | Change | O que entrega | Issues | Depende de |
 |---|---|---|---|
-| [`settle-known-defects`](changes/settle-known-defects/proposal.md) | Acertar o que falta antes da próxima versão | pedido novo | nada |
 | [`clipboard-on-keypress`](changes/clipboard-on-keypress/proposal.md) | Ler a área de transferência só quando a pessoa apertar | #1 | falta conferir no jogo |
 | [`rename-to-exileway`](changes/rename-to-exileway/proposal.md) | Nome ExileWay, com passagem de quem usava o antigo | #26 | falta marca e uma atualização real |
 | [`publish-on-r2`](changes/publish-on-r2/proposal.md) | Publicar no Cloudflare R2 e fechar o código | #27 | token da Cloudflare |
@@ -19,8 +18,8 @@ O personagem e o stash de verdade, e medidas em que dá para confiar.
 
 | Change | O que entrega | Issues | Depende de |
 |---|---|---|---|
-| [`game-log`](changes/game-log/proposal.md) | Ler o log do jogo e saber que o save ficou para trás | #10 | nada |
-| [`stash-from-screenshot`](changes/stash-from-screenshot/proposal.md) | Ler a aba do stash a partir de uma imagem | #8 | nada |
+| [`game-log`](changes/game-log/proposal.md) | Ler o log do jogo e saber que o save ficou para trás | #10 | pronto; falta conferir no jogo |
+| [`stash-from-screenshot`](changes/stash-from-screenshot/proposal.md) | Ler a aba do stash a partir de uma imagem | #8 | pronto; falta conferir no jogo e em outras abas |
 | [`ask-permissions`](changes/ask-permissions/proposal.md) | Perguntas à GGG e aos sites de builds | #18 | nada |
 | [`advice-for-every-class`](changes/advice-for-every-class/proposal.md) | Conselhos para qualquer classe | pedido novo | nada |
 | [`fight-damage-model`](changes/fight-damage-model/proposal.md) | Dano real além do retrato do Path of Building | pedido novo | nada |
@@ -84,7 +83,10 @@ Abrir para a comunidade.
 | #2 | Tela Mercado | `market-tools` |
 | #3, #4 | Overlay com o ganho do item | `overlay-more-actions` |
 | #5, #39 | Fila de upgrades e busca com pesos | `targeted-trade-search` |
-| #8 | Stash contado pilha por pilha | `stash-from-screenshot` |
+| #1 | Atalho que copia e lê uma vez | conferir no jogo |
+| #8 | Stash por pilha, à mão ou por imagem da aba | conferir no jogo e em outras abas |
+| #10 | Log do jogo em inglês, com permissão e aviso de save atrasado | conferir no jogo; outros idiomas |
+| #26 | Nome novo em tudo e instalador que leva os dados | marca e uma atualização real |
 | #28 | Componentes próprios, sem controle nativo | `fill-every-screen`; a troca para React saiu do plano |
 | #29 | Ilha com estado, avisos e Desfazer | `notifications` |
 | #30 | Assistente à direita, com contexto, modelos, fila e cartões | nada |

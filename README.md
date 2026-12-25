@@ -14,12 +14,15 @@ Instala em `%LOCALAPPDATA%\Programs\ExileWay`, sem administrador, e se atualiza 
 
 ## O que faz
 
-- **Painéis** do personagem: dano, defesa, atributos, equipamento, gemas, árvore, progressão por nível.
-- **Próximos passos** com o ganho de cada um, medido e não estimado.
-- **E se**: muda mod, item, gema ou nível e vê o resultado na hora.
-- **Compras**: pesa cada mod possível de um espaço para o seu personagem e abre uma busca no trade com esses pesos. Depois, mede os itens que você copiar.
-- **Build seguida**: compara você com cada etapa de um guia do Mobalytics, pelo arquivo do planner do jogo.
-- **Assistente**: responde sobre build, itens e mecânica fazendo as contas no Path of Building.
+- **Path of Leveling**: a trilha mede cada próximo passo em cima do anterior. Personagem, Equipamento, Gemas, Árvore e Atlas mostram o que você tem, com o tier de cada mod, e comparam com o guia que você segue, lido do arquivo do planner do jogo.
+- **Dano real**: escolha o alvo, a distância, o tempo batendo e o que você mantém ligado na luta.
+- **E se**: muda mod, item, gema, suporte ou nível e vê o resultado na hora.
+- **Fila de upgrades e Comparar**: pesa cada mod possível de um espaço para o seu personagem, abre uma busca no trade com esses pesos e mede os itens que você copiar.
+- **Mercado**: preço, gráfico de 7 dias e volume de moedas, runas, essências, omens e gemas brutas, com dados do poe.ninja.
+- **Stash**: soma as suas pilhas em divine. Entram à mão, uma por vez com Alt+X, ou uma aba inteira por imagem.
+- **Sobre o jogo**: Alt+X mede o item sob o mouse e Alt+C sugere os próximos passos de craft, com o preço das moedas.
+- **Assistente**: responde sobre build, itens e mecânica fazendo as contas no Path of Building. Mudança que ele sugere só entra no E se quando você aprova.
+- **Personagens**: troque entre os builds salvos no Path of Building ou importe um por link ou código.
 
 ### Log do jogo
 
@@ -59,12 +62,14 @@ Linux ou WSL, com Rust, gcc, make, `libwebkit2gtk-4.1-dev` e `libgtk-3-dev`.
     scripts/vendor.sh                             # Path of Building, LuaJIT e luautf8
     cargo run --release -p exileway-app
     cargo test --workspace                        # e --ignored para os que usam o motor
+    node --test tests/ui/*.test.js                # interface, sem dependências
 
 | Pasta | O quê |
 |---|---|
 | `engine/calc.lua` | conversa com o Path of Building sem interface |
 | `crates/exileway-pob` | motor em LuaJIT, personagem, cenários e texto de item |
 | `crates/exileway-trade` | buscas e links do trade, sem rede |
+| `crates/exileway-vision` | itens e quantidades numa imagem do stash |
 | `crates/exileway-core` | pastas, configurações, planner, coleta, conselhos e ferramentas |
 | `crates/exileway-assistant` | agente de IA e servidor MCP |
 | `crates/exileway-cli` | o `exway` |

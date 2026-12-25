@@ -18,6 +18,7 @@
 - Mudar uma opção da busca de upgrades não apaga mais o resultado anterior.
 - "Medir um item" abre na própria tela.
 - Ícones novos de Personagem, Equipamento, dano, Mercado e Stash.
+- Assistente: depois de um erro ou de Parar, a pergunta da fila espera você enviar ou descartar, mesmo que outra conversa termine. Desfazer a exclusão de uma conversa traz a pergunta dela de volta.
 
 ## 0.2.2
 

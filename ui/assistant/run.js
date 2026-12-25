@@ -40,27 +40,30 @@ const settle = msg => msg.parts.forEach(p => { delete p.open; p.steps?.forEach(s
 const putAsk = ask => { if (CHAT.run) { CHAT.queue.push(ask); paintQueue(); } else sendAsk(ask); };
 const draftOf = (text, chips, screen) => ({ text, chips, prompt: promptOf(text, chips, screen), talk: TALK.current, agent: agent().agent });
 async function sendAsk(ask) {
-  if (!CHAT.listening) { CHAT.listening = true; await listen('assistant-event', onAnswer); }
   const { talk } = ask, msg = { role: 'agent', parts: [] }, started = Date.now();
   talk.agent = ask.agent; talk.title ||= ask.text.slice(0, TITLE_LENGTH);
   talk.msgs.push({ role: 'user', text: ask.text, chips: ask.chips.map(({ kind, label }) => ({ kind, label })), prompt: ask.prompt }, msg);
   CHAT.run = { talk, msg, started }; CHAT.limit = null; keepTalk(talk, TALK.current === talk); if (TALK.current === talk) drawTalk(true); paintQueue(); paintBusy();
   let failure = null;
-  try { await api.ask(talk.agent, ask.prompt, state.effort, modelOf(talk.agent) || null, talk.session); } catch (e) { failure = errorText(e); }
+  try {
+    if (!CHAT.listening) { await listen('assistant-event', onAnswer); CHAT.listening = true; }
+    await api.ask(talk.agent, ask.prompt, state.effort, modelOf(talk.agent) || null, talk.session);
+  } catch (e) { failure = errorText(e); }
   const { stopped, next } = CHAT.run;
   settle(msg); msg.ms = Date.now() - started;
   if (stopped) { msg.stopped = true; delete msg.error; } else if (failure) msg.error ||= failure;
   CHAT.run = null; keepTalk(talk, TALK.current === talk);
+  // after a stop or an error, what waits in this conversation is only sent by the person
+  if (!next && (stopped || msg.error)) CHAT.queue.forEach(a => { if (a.talk === talk) a.held = true; });
   if (TALK.current === talk) paintRun(msg);
-  paintBusy();
-  // after a stop or an error, only the queue of the other conversations goes on
-  const queued = next || CHAT.queue.find(a => a.talk !== talk || !stopped && !msg.error);
+  paintQueue(); paintBusy();
+  const queued = next || CHAT.queue.find(a => !a.held);
   if (!queued || queued.talk !== talk) finished(msg, talk);
   if (queued) { CHAT.queue = CHAT.queue.filter(a => a !== queued); return sendAsk(queued); }
 }
 function stopAsk() { if (CHAT.run && !CHAT.run.stopped) { CHAT.run.stopped = true; api.stop(); paintBusy(); } }
 /* sends a queued question in place of the answer in progress */
-function sendNow(ask) { const rest = CHAT.queue.filter(a => a !== ask), taken = CHAT.run?.next; CHAT.queue = taken ? [ask, ...rest] : rest; paintQueue(); if (taken) return; if (CHAT.run) { CHAT.run.next = ask; stopAsk(); } else sendAsk(ask); }
+function sendNow(ask) { delete ask.held; const rest = CHAT.queue.filter(a => a !== ask), taken = CHAT.run?.next; CHAT.queue = taken ? [ask, ...rest] : rest; paintQueue(); if (taken) return; if (CHAT.run) { CHAT.run.next = ask; stopAsk(); } else sendAsk(ask); }
 
 function finished(msg, talk) {
   const here = chatOpen() && TALK.current === talk;

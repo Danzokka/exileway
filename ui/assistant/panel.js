@@ -99,7 +99,7 @@ function openHistory(owner) {
   const box = popover(owner, rows(), { width: 340 });
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.drop) { if (CHAT.run?.talk.id === b.dataset.drop) return; const was = TALK.current, kept = [...state.talks], gone = talkById(b.dataset.drop); dropTalk(b.dataset.drop); box.innerHTML = rows(); say({ icon: glyph('trash'), text: 'Conversa apagada', value: 'Desfazer', run: () => { state.talks = [...state.talks, gone].sort((a, z) => z.at - a.at).slice(0, kept.length); save(); showTalk(gone); } }); if (TALK.current !== was) showTalk(TALK.current); return; }
+    if (b.dataset.drop) { if (CHAT.run?.talk.id === b.dataset.drop) return; const was = TALK.current, bringBack = dropTalk(b.dataset.drop); box.innerHTML = rows(); say({ icon: glyph('trash'), text: 'Conversa apagada', value: 'Desfazer', run: async () => { await openChat(); showTalk(bringBack()); } }); if (TALK.current !== was) showTalk(TALK.current); return; }
     closePopover(); showTalk(talkById(b.dataset.talk));
   };
 }

@@ -14,3 +14,4 @@
 
 ## 4. Conferir
 - [ ] 4.1 No Windows: subir de nível e ver o aviso
+- [ ] 4.2 No Windows: salvar no Path of Building e ver o app medir sozinho; trocar de personagem

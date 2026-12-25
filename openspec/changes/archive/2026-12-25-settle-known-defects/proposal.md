@@ -4,7 +4,8 @@ O app mudou muito desde a 0.2.1, e há defeitos conhecidos e textos velhos que n
 ## What Changes
 - Pergunta na fila deixa de ficar parada depois de um erro ou de Parar.
 - Desfazer a exclusão de uma conversa traz de volta a pergunta que estava na fila.
-- Mod com texto parecido com marcação aparece inteiro.
+- Pergunta que espera numa conversa não sai quando outra termina.
+- Teste garante que mod com texto parecido com marcação aparece inteiro nas telas.
 - README descreve as telas atuais, e o CI confere todos os arquivos da interface.
 
 ## Capabilities

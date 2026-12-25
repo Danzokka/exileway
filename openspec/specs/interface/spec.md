@@ -4,6 +4,7 @@
 Regras que valem para toda tela do app e do overlay.
 
 ## Requirements
+
 ### Requirement: Sem controles nativos
 Select, menu, dica, diálogo, campo longo e barra de rolagem SHALL usar os componentes do app. O app MUST NOT usar `alert`, `confirm`, `prompt` nem o atributo `title`.
 
@@ -28,3 +29,10 @@ O app SHALL respeitar a preferência do sistema por menos movimento.
 #### Scenario: Preferência ligada
 - **WHEN** o sistema pede menos movimento
 - **THEN** as animações deixam de rodar
+
+### Requirement: Texto de fora como texto
+Nome e mod que chegam à tela, vindos do jogo, de arquivo ou da rede, SHALL aparecer como chegaram e MUST NOT ser interpretados como marcação.
+
+#### Scenario: Mod com sinal de menor
+- **WHEN** um mod contém `<b>`
+- **THEN** a tela mostra os caracteres como texto
