@@ -31,13 +31,13 @@ pub(crate) enum Detail {
 }
 
 /// Copies the item under the cursor and gives the clipboard back. Outside the game nothing is typed, and what the
-/// player already copied counts.
-pub(crate) fn copy_item(detail: Detail) -> Result<Copied, CopyError> {
+/// player already copied counts. `letter` is the key of the shortcut, when it is a letter or a digit.
+pub(crate) fn copy_item(detail: Detail, letter: Option<u16>) -> Result<Copied, CopyError> {
     if !input::is_game_in_front() {
         return read_item().map(|text| Copied { text, by_app: false });
     }
     let saved = Saved::take();
-    if !input::copy(detail) {
+    if !input::copy(detail, letter) {
         return Err(CopyError::NoItem);
     }
     let text = read_item();
@@ -72,7 +72,7 @@ mod input {
     const POLLS: usize = 40;
     /// The game reads the keyboard once per frame and misses a key that goes down and up inside one.
     const HOLD: Duration = Duration::from_millis(60);
-    const RELEASE_POLLS: usize = 35;
+    const RELEASE_POLLS: usize = 25;
 
     pub(super) fn is_game_in_front() -> bool {
         let mut title = [0u16; 64];
@@ -99,9 +99,9 @@ mod input {
     }
 
     /// With the shortcut still down the game sees Alt or the letter together with Ctrl+C and may ignore the copy.
-    fn wait_for_release() {
-        // SAFETY: only reads the state of the keyboard; 8 and up are keys, below that are mouse buttons.
-        let is_held = || (0x08..0xFF).any(|code| unsafe { GetAsyncKeyState(code) } < 0);
+    fn wait_for_release(shortcut: &[u16]) {
+        // SAFETY: only reads the state of the keyboard.
+        let is_held = || shortcut.iter().any(|code| unsafe { GetAsyncKeyState((*code).into()) } < 0);
         for _ in 0..RELEASE_POLLS {
             if !is_held() {
                 return;
@@ -111,8 +111,9 @@ mod input {
     }
 
     /// Presses Ctrl+C once, or Ctrl+Alt+C for the full text, and waits until the clipboard changes and settles.
-    pub(super) fn copy(detail: Detail) -> bool {
-        wait_for_release();
+    pub(super) fn copy(detail: Detail, letter: Option<u16>) -> bool {
+        let shortcut: Vec<u16> = [VK_CONTROL, VK_MENU, VK_SHIFT].into_iter().chain(letter).collect();
+        wait_for_release(&shortcut);
         let before = clipboard_version();
         // Alt may still be down and blocks the copy. Ctrl goes first: Alt released alone would open the window menu.
         send(&[key(VK_CONTROL, false), key(VK_MENU, detail == Detail::Plain), key(VK_SHIFT, true)]);
@@ -142,7 +143,7 @@ mod input {
         false
     }
 
-    pub(super) fn copy(_: Detail) -> bool {
+    pub(super) fn copy(_: Detail, _: Option<u16>) -> bool {
         false
     }
 }

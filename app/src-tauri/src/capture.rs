@@ -27,9 +27,9 @@ pub(crate) fn plugin() -> TauriPlugin<Wry> {
                 thread::spawn(move || {
                     let settings = Settings::load(app.state::<Arc<Lab>>().root());
                     if parse(settings.craft_key()).ok().flatten() == Some(shortcut) {
-                        craft(&app);
+                        craft(&app, shortcut);
                     } else {
-                        measure(&app);
+                        measure(&app, shortcut);
                     }
                     measuring.store(false, SeqCst);
                 });
@@ -40,11 +40,11 @@ pub(crate) fn plugin() -> TauriPlugin<Wry> {
 }
 
 /// Text of the item under the cursor, with the card already showing that something is happening.
-fn take_item(app: &AppHandle, detail: Detail) -> Option<String> {
+fn take_item(app: &AppHandle, detail: Detail, shortcut: Shortcut) -> Option<String> {
     overlay::dismiss(app);
     overlay::anchor_to_cursor(app);
     let started = Instant::now();
-    let copied = game::copy_item(detail);
+    let copied = game::copy_item(detail, letter(shortcut));
     let outcome = copied.as_ref().map_or_else(|e| format!("{e:?}"), |_| "copied".into());
     log(app, &format!("{outcome} in {} ms", started.elapsed().as_millis()));
     let text = match copied {
@@ -66,8 +66,8 @@ fn take_item(app: &AppHandle, detail: Detail) -> Option<String> {
     Some(text)
 }
 
-fn craft(app: &AppHandle) {
-    let Some(text) = take_item(app, Detail::Full) else { return };
+fn craft(app: &AppHandle, shortcut: Shortcut) {
+    let Some(text) = take_item(app, Detail::Full, shortcut) else { return };
     let lab = app.state::<Arc<Lab>>();
     let item = match lab.tool("craft_route", &json!({ "text": text })) {
         Ok(item) => item,
@@ -82,8 +82,8 @@ fn craft(app: &AppHandle) {
     }
 }
 
-fn measure(app: &AppHandle) {
-    let Some(text) = take_item(app, Detail::Plain) else { return };
+fn measure(app: &AppHandle, shortcut: Shortcut) {
+    let Some(text) = take_item(app, Detail::Plain, shortcut) else { return };
     let lab = app.state::<Arc<Lab>>();
     if let Some(counted) = lab.count(&text) {
         return match counted {
@@ -106,6 +106,13 @@ fn measure(app: &AppHandle) {
         let (app, lab) = (app.clone(), Arc::clone(&lab));
         thread::spawn(move || overlay::show_icons(&app, &item, lab.icons(&item, true)));
     }
+}
+
+/// Windows code of the key, which for letters and digits is the character itself.
+fn letter(shortcut: Shortcut) -> Option<u16> {
+    let name = shortcut.key.to_string();
+    let character = name.strip_prefix("Key").or_else(|| name.strip_prefix("Digit"))?;
+    character.bytes().next().map(u16::from)
 }
 
 /// Leaves a trace of each press, without the item, to explain a shortcut that failed inside the game.
@@ -161,6 +168,14 @@ pub(crate) fn replace_shortcut(app: &AppHandle, old: &str, new: &str) -> Result<
 mod tests {
     use super::*;
     use exileway_core::DEFAULT_CAPTURE_KEY;
+
+    #[test]
+    fn letter_of_the_shortcut_is_its_windows_code() {
+        let code = |key: &str| letter(parse(key).unwrap().unwrap());
+        assert_eq!(code("Alt+KeyX"), Some(0x58));
+        assert_eq!(code("Ctrl+Digit4"), Some(0x34));
+        assert_eq!(code("F8"), None);
+    }
 
     #[test]
     fn shortcut_needs_a_modifier() {
