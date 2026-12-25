@@ -22,7 +22,7 @@ O personagem e o stash de verdade, e medidas em que dá para confiar.
 | [`stash-from-screenshot`](changes/stash-from-screenshot/proposal.md) | Ler a aba do stash a partir de uma imagem | #8 | pronto; falta conferir no jogo e em outras abas |
 | [`ask-permissions`](changes/ask-permissions/proposal.md) | Perguntas à GGG e aos sites de builds | #18 | nada |
 | [`overlay-more-actions`](changes/overlay-more-actions/proposal.md) | Mais no overlay: outros personagens e pergunta ao assistente | #3, #4, #15 | pronto; falta conferir no Windows com o jogo |
-| [`fill-every-screen`](changes/fill-every-screen/proposal.md) | Telas cheias e regras de interface no CI | #28 | nada |
+| [`fill-every-screen`](changes/fill-every-screen/proposal.md) | Telas cheias e regras de interface no CI | #28 | pronto; falta ver o passo novo rodar no CI |
 
 ## 0.4.0
 

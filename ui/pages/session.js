@@ -105,6 +105,11 @@ PAGES.session = {
 };
 const sessionOptions = () => SESSIONS.list.map(s => [String(s.start), sessionName(s), { end: plural(s.maps.length, 'mapa') }]);
 
+/* uma sessão ao lado da outra, para ver se o ritmo e as mortes mudaram */
+function sessionLine(s) {
+  const n = s.maps.length, known = SESSIONS.told.names.length;
+  return `<button type="button" class="li sesr" data-at="${s.start}"><span><b class="b">${sessionName(s)}</b> <span class="m">${lasted(s.time)} de jogo</span></span><span class="r">${n ? `${fmt(n / (s.time / HOUR), 1)} <span class="m">mapas por hora</span>` : '<span class="m">nenhum mapa</span>'}${known ? `, ${s.deaths.length ? `<span class="no">${plural(s.deaths.length, 'morte')}</span>` : '<span class="m">sem mortes</span>'}` : ''}</span></button>`;
+}
 PAGES.maps = {
   title: 'Mapas', need: needSessions,
   top: () => `<span class="m t2">${SESSIONS.list.length ? `${plural(SESSIONS.list.length, 'sessão', 'sessões')}, os que mais matam primeiro` : ''}</span><span class="sp"></span>`,
@@ -112,9 +117,9 @@ PAGES.maps = {
     const missing = sessionsMissing(), rows = missing ? [] : mapsIn(SESSIONS.list), known = SESSIONS.told?.names.length;
     if (missing) return missing;
     if (!rows.length) return empty('Nenhum mapa ainda', 'Os mapas que você fizer aparecem aqui.');
-    return `${sessionNotes()}${panel('Todos os mapas', `<table class="pastn"><thead><tr><th scope="col">Mapa</th><th scope="col">Nível</th><th scope="col">Vezes</th><th scope="col">Tempo médio</th><th scope="col">Mortes</th></tr></thead><tbody>${rows.map(m => `<tr><th scope="row">${esc(m.name)}</th><td>${m.low === m.high ? m.low : `${m.low} a ${m.high}`}</td><td>${fmt(m.runs)}</td><td>${lasted(m.time / m.runs)}</td><td>${known ? fmt(m.deaths) : '—'}</td></tr>`).join('')}</tbody></table>`)}`;
+    return `${sessionNotes()}${panel('Todos os mapas', `<table class="pastn"><thead><tr><th scope="col">Mapa</th><th scope="col">Nível</th><th scope="col">Vezes</th><th scope="col">Tempo médio</th><th scope="col">Mortes</th></tr></thead><tbody>${rows.map(m => `<tr><th scope="row">${esc(m.name)}</th><td>${m.low === m.high ? m.low : `${m.low} a ${m.high}`}</td><td>${fmt(m.runs)}</td><td>${lasted(m.time / m.runs)}</td><td>${known ? fmt(m.deaths) : '—'}</td></tr>`).join('')}</tbody></table>`)}${panel('Sessão por sessão', `<div id="by-session">${SESSIONS.list.slice(0, 20).map(sessionLine).join('')}</div>`, { flush: true })}`;
   },
-  run: runSessions
+  run() { runSessions(); $('#by-session')?.addEventListener('click', e => { const b = e.target.closest('[data-at]'); if (b) { SESSIONS.at = +b.dataset.at; go('session'); } }); }
 };
 
 /* com a tela aberta, uma morte ou um mapa novo aparece sozinho */

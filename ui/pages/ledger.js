@@ -68,6 +68,13 @@ function totalsIn(entries) {
   return { ...row(entries), unpriced: entries.filter(e => e.divine == null).length, by: CATEGORIES.map(([key, name]) => { const list = entries.filter(e => e.category === key); return { name, times: list.length, ...row(list) }; }).filter(c => c.times) };
 }
 
+/* o saldo somado no fim de cada dia com lançamento, do primeiro ao último */
+function balanceByDay(entries) {
+  const days = new Map(); let sum = 0;
+  [...entries].sort((a, b) => a.at - b.at).forEach(e => { sum += entryWorth(e); days.set(new Date(e.at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), sum); });
+  return [...days].map(([day, value]) => ({ day, value }));
+}
+
 /* texto de fora que começa com um destes sinais viraria fórmula na planilha */
 const csvText = text => `"${String(text).replace(/^(?=\s*[=+\-@])/, "'").replace(/"/g, '""')}"`;
 const csvNumber = n => n == null ? '' : n.toLocaleString('pt-BR', { useGrouping: false, maximumFractionDigits: 8 });
@@ -134,7 +141,7 @@ PAGES.ledger = {
     if (!entries.length && !asked.length) return lost || empty('Nada para lançar ainda', 'Leia as abas do stash quando começar a jogar e de novo quando parar. O que entrou e saiu aparece aqui.', button('Ler uma aba', { icon: 'import', kind: 'pri', data: 'data-go="stash"' }));
     const questions = asked.map(({ s, list }) => panel(`De onde veio? <span class="m">${sessionName(s)}</span>`, list.map((l, i) => moveRow(l.item, l.count, l.divine, button(l.count > 0 ? 'Entrou por' : 'Saiu por', { icon: 'down', name: `Origem de ${esc(l.item)}`, data: `data-ask="${s.start}|${i}" aria-haspopup="listbox"` }))).join(''), { flush: true, action: [[1, 'Tudo que entrou'], [-1, 'Tudo que saiu']].filter(([side]) => list.filter(l => l.count * side > 0).length > 1).map(([side, label]) => button(label, { icon: 'down', kind: 'gh', data: `data-ask="${s.start}|${side > 0 ? 'in' : 'out'}" aria-haspopup="listbox"` })).join('') })).join('');
     const line = (name, c) => `<tr><th scope="row">${name}</th><td>${netHtml(c.came)}</td><td>${netHtml(c.went)}</td><td>${netHtml(c.came + c.went)}</td></tr>`;
-    return `${lost}<div class="row stk" id="ledger" style="grid-template-columns:minmax(0,1fr) 420px;align-items:start"><div class="stack">${questions}${entries.length ? panel('Lançamentos', `${entries.slice(0, ledgerShown).map(entryRow).join('')}${entries.length > ledgerShown ? `<div class="li" style="justify-items:center">${button(`Mostrar mais ${fmt(Math.min(LEDGER_ROWS, entries.length - ledgerShown))}`, { kind: 'gh', data: 'data-more' })}</div>` : ''}`, { flush: true }) : ''}</div>
+    return `${lost}<div class="row stk" id="ledger" style="grid-template-columns:minmax(0,1fr) 420px;align-items:start"><div class="stack">${questions}${balanceByDay(entries).length > 1 ? panel('Saldo somado, dia a dia', '<div class="plot" id="balance-plot"></div>') : ''}${entries.length ? panel('Lançamentos', `${entries.slice(0, ledgerShown).map(entryRow).join('')}${entries.length > ledgerShown ? `<div class="li" style="justify-items:center">${button(`Mostrar mais ${fmt(Math.min(LEDGER_ROWS, entries.length - ledgerShown))}`, { kind: 'gh', data: 'data-more' })}</div>` : ''}`, { flush: true }) : ''}</div>
       ${panel('Por categoria', entries.length ? `<table class="pastn"><thead><tr><th scope="col">Categoria</th><th scope="col">Entrou</th><th scope="col">Saiu</th><th scope="col">Saldo</th></tr></thead><tbody>${t.by.map(c => line(c.name, c)).join('')}${line('Total', t)}</tbody></table>${t.unpriced ? `<div class="note">${tag('warn', `${plural(t.unpriced, 'lançamento sem preço ficou', 'lançamentos sem preço ficaram')} fora do total.`, 'wa')}</div>` : ''}` : '<p class="m">Os totais aparecem quando você disser de onde veio cada item.</p>')}</div>`;
   },
   run() {
@@ -143,6 +150,7 @@ PAGES.ledger = {
     const box = $('#ledger'); if (!box) return;
     const league = ledgerLeague(), entries = entriesIn(league), asked = asking(league);
     entries.slice(0, ledgerShown).forEach((e, i) => isSaleEntry(e) || onSelect(`cat-${i}`, CATEGORIES, category => editLedger({ kind: 'put', entries: [{ ...e, category }] })));
+    if ($('#balance-plot')) { const days = balanceByDay(entries); lineChart('balance-plot', { labels: days.map(d => d.day), values: days.map(d => d.value), format: v => fmt(v, 1), tip: i => [days[i].day, [inDivine(days[i].value)]] }); }
     const next = () => ($('[data-ask]') || $('#page')).focus();
     const post = async (list, category) => {
       const fresh = list.map((l, i) => ({ ...l, id: `${Date.now()}-${i}`, category }));

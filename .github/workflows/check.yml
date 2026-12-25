@@ -25,6 +25,11 @@ jobs:
         run: |
           find ui tests/ui -name '*.js' -print0 | xargs -0 -n1 node --check
           node --test tests/ui/*.test.js
+      - name: Every screen fills the window
+        run: |
+          npm ci --prefix tests/ui/screens --ignore-scripts --no-audit --no-fund
+          node tests/ui/screens/measure.js
+          node tests/ui/screens/measure.js --empty
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked

@@ -1,5 +1,24 @@
 const LAB_ROWS = [['TotalEHP', 'Vida efetiva', 'k_ehp', 'plain'], ['Life', 'Vida', 'k_life', 'life'], ['EnergyShield', 'Escudo', 'k_es', 'es'], ['SpiritUnreserved', 'Spirit livre', 'k_spirit', 'spirit', ''], ...ELEMENTS.map(([k, l, c]) => [`${k}Resist`, l, `m_${c}`, c, '%'])];
 const LAB = { result: null, seq: 0, timer: 0, piece: null };
+/* os testes medidos desde que o app abriu, do mais novo para o mais velho, só do personagem em uso */
+const TRIED = { of: '', list: [] }, TRIED_MAX = 20;
+const triedTests = () => { if (TRIED.of !== labKey()) Object.assign(TRIED, { of: labKey(), list: [] }); return TRIED.list; };
+const scenarioKey = () => JSON.stringify([labChanges(), state.lab.slot]);
+/* a mesma mudança medida de novo atualiza a linha que já existe */
+function keepTest(now) {
+  const list = triedTests(), key = scenarioKey(), was = list.find(t => t.key === key), test = { key, lab: structuredClone(state.lab), dps: now.CombinedDPS, ehp: now.TotalEHP };
+  if (was) Object.assign(was, test); else { list.unshift(test); list.length = Math.min(list.length, TRIED_MAX); }
+}
+/* o nome de um item copiado é a linha depois da raridade */
+const pastedName = text => { const lines = text.split('\n').map(l => l.trim()).filter(Boolean); return lines[lines.findIndex(l => /^Rarity:/.test(l)) + 1] || ''; };
+function testName(l) {
+  return [...l.on.map(i => D.actions[i] && actionText(D.actions[i]).title), ...Object.entries(l.swaps).map(([from, to]) => `${to} no lugar de ${from}`), l.item.trim() && `${slotName(l.slot)}: ${pastedName(l.item)}`, ...modLines(l.mods),
+    l.gem !== mainGem().level && `${mainGem().name} no nível ${l.gem}`, l.level !== D.char.level && `Personagem no nível ${l.level}`].filter(Boolean);
+}
+function testsHtml() {
+  const list = triedTests(), here = scenarioKey(), by = (t, k, stat) => gainText(pct(t[k], D.base[stat]));
+  return list.length ? `<h3>Testes desta sessão</h3>${list.map((t, i) => { const [first, ...more] = testName(t.lab); return `<button type="button" class="tried" data-test="${i}"${t.key === here ? ' aria-current="true"' : ''}><span><b class="b">${esc(first)}</b>${more.map(m => `<small>${esc(m)}</small>`).join('')}${t.key === here ? '<small class="ac">na tela</small>' : ''}</span><span class="r"><small>DPS</small> ${by(t, 'dps', 'CombinedDPS')}<br><small>Vida efetiva</small> ${by(t, 'ehp', 'TotalEHP')}</span></button>`; }).join('')}` : '';
+}
 /* drops the measure on screen and the one on its way */
 function forgetLab() { clearTimeout(LAB.timer); LAB.seq++; LAB.result = null; }
 const freshLab = () => ({ on: [], mods: '', slot: Object.keys(D.gear)[0] || 'Weapon 1', item: '', swaps: {}, gem: mainGem().level, level: D.char.level });
@@ -109,7 +128,7 @@ PAGES.lab = {
         ${panel('Níveis', `<div class="form" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)"><div class="field"><span class="m"><span>${esc(gem.name)} <span id="lab-gem-note"></span></span><b class="b" id="lab-gem-n">${l.gem}</b></span>${slider('lab-gem', { min: D.gemLevels[0].level, max: D.gemLevels.at(-1).level, value: l.gem, label: `Nível de ${esc(gem.name)}`, body: gemColumns() })}</div><div class="field"><span class="m">Personagem<b class="b" id="lab-level-n">${l.level}</b></span>${slider('lab-level', { min: D.levels[0].level, max: 100, value: l.level, label: 'Nível do personagem' })}</div></div>`, { icon: 'k_up' })}</div>
       <div class="stack">${panel('Trocar uma peça', `${select('lab-slot', labSlots(), l.slot, { label: 'Espaço do item', full: true })}<div id="lab-piece"></div>`, { icon: 'm_arm' })}
         ${panel('Somar mods ao personagem', `<p class="m">Valem para o personagem inteiro, como na árvore. Para mudar o mod de uma arma ou armadura, use “Trocar uma peça”.</p><div class="acts" style="margin:10px 0 6px;flex-wrap:nowrap"><input class="inp" id="lab-mods" placeholder="30% increased Attack Speed" aria-label="Mod para somar">${button('Somar', { data: 'id="lab-mods-add"' })}</div><div id="lab-best"></div>`, { icon: 'm_attr' })}</div>
-      <section class="pan out" id="lab-side"><header><h2>Resultado</h2></header><div class="in"><b class="bign" id="lab-0"></b><p class="was" id="lab-by"></p><div id="lab-out" style="margin-top:10px"></div></div></section></div>`;
+      <section class="pan out" id="lab-side"><header><h2>Resultado</h2></header><div class="in"><b class="bign" id="lab-0"></b><p class="was" id="lab-by"></p><div id="lab-out" style="margin-top:10px"></div><div id="lab-tests"></div></div></section></div>`;
   },
   run() {
     const l = state.lab; let shown = D.base.CombinedDPS;
@@ -119,6 +138,7 @@ PAGES.lab = {
       $('#lab-out').innerHTML = labResult(now, status); roll(from, dps, v => { const box = $('#lab-0'); if (box) box.textContent = fmt(v); });
       $('#lab-by').innerHTML = Math.abs(dps - D.base.CombinedDPS) >= 1 ? `${signed(pct(dps, D.base.CombinedDPS), 1, '%')} <span class="m">de DPS, hoje ${fmt(D.base.CombinedDPS)}</span>` : 'o mesmo DPS de hoje';
       $('#lab-best').innerHTML = modsHtml();
+      const held = document.activeElement?.dataset.test; $('#lab-tests').innerHTML = testsHtml(); if (held) $(`[data-test="${held}"]`)?.focus({ preventScroll: true });
     };
     const measure = () => {
       save(); clearTimeout(LAB.timer); paintCards(); $$('#lab-acts .li').forEach(b => b.setAttribute('aria-checked', actionOn(+b.dataset.a)));
@@ -130,7 +150,7 @@ PAGES.lab = {
           const [now] = await api.calc([scenarioJob(changes)]);
           if (seq !== LAB.seq) return;
           if (now.error) return paint(LAB.result, { error: errorText(now.error) });
-          LAB.result = now; paint(now); if (now.skipped && LAB.piece && !$('#lab-add')?.value) paintPiece();
+          LAB.result = now; keepTest(now); paint(now); if (now.skipped && LAB.piece && !$('#lab-add')?.value) paintPiece();
         } catch (e) { if (seq === LAB.seq) paint(LAB.result, { error: errorText(e) }); }
       }, 350);
     };
@@ -178,6 +198,7 @@ PAGES.lab = {
     const field = $('#lab-mods'), sum = () => { const typed = field.value.split('\n').map(x => x.trim()).filter(Boolean); if (typed.length) { field.value = ''; putMods([...new Set([...modLines(l.mods), ...typed])]); } };
     field.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sum(); } }; $('#lab-mods-add').onclick = sum;
     $('#lab-best').onclick = e => { const mod = e.target.closest('[data-mod]')?.dataset.mod; if (!mod) return; const on = modLines(l.mods); putMods(on.includes(mod) ? on.filter(x => x !== mod) : [...on, mod]); ($(`#lab-best [data-mod="${CSS.escape(mod)}"]`) || field).focus(); };
+    $('#lab-tests').onclick = e => { const b = e.target.closest('[data-test]'), test = b && triedTests()[+b.dataset.test]; if (test && test.key !== scenarioKey()) startLab(structuredClone(test.lab), null, 'De volta a um teste'); };
     $('#lab-reset').onclick = () => startLab({}, null, 'Cenário desfeito');
     paint(LAB.result); if (labChanges().length && !l.item.trim()) measure();
   }

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./load.js');
 
-const { earningsIn, pendingIn, totalsIn, ledgerCsv, tabIdOf } = load(['util.js', 'pages/ledger.js'], ['earningsIn', 'pendingIn', 'totalsIn', 'ledgerCsv', 'tabIdOf'], { PAGES: {} });
+const { earningsIn, pendingIn, totalsIn, ledgerCsv, tabIdOf, balanceByDay } = load(['util.js', 'pages/ledger.js'], ['earningsIn', 'pendingIn', 'totalsIn', 'ledgerCsv', 'tabIdOf', 'balanceByDay'], { PAGES: {} });
 const ALL = [0, Infinity], same = (got, want) => assert.deepEqual(JSON.parse(JSON.stringify(got)), want);
 const count = (at, tab, items, more = {}) => ({ at, tab, league: 'Test', priced: at, items, unread: [], ...more });
 const book = (counts, prices) => ({ counts, prices: { Test: prices }, entries: [] });
@@ -61,4 +61,9 @@ test('a tab is known by what its last count had', () => {
   assert.equal(tabIdOf(counts, { Rune: 1, Orb: 2 }), 7);
   assert.equal(tabIdOf(counts, { Orb: 1 }), undefined);
   assert.equal(tabIdOf(counts, undefined), undefined);
+});
+
+test('the balance adds up day by day, and what has no price does not count', () => {
+  const at = day => new Date(2026, 0, day, 12).getTime(), entry = (day, count, divine) => ({ at: at(day), count, divine });
+  same(balanceByDay([entry(3, -1, 2), entry(1, 2, 3), entry(1, 1, 1), entry(4, 5, null)]), [{ day: '01/01', value: 7 }, { day: '03/01', value: 5 }, { day: '04/01', value: 5 }]);
 });
