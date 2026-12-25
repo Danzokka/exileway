@@ -21,8 +21,8 @@ O personagem e o stash de verdade, e medidas em que dá para confiar.
 | [`game-log`](changes/game-log/proposal.md) | Ler o log do jogo e saber que o save ficou para trás | #10 | pronto; falta conferir no jogo |
 | [`stash-from-screenshot`](changes/stash-from-screenshot/proposal.md) | Ler a aba do stash a partir de uma imagem | #8 | pronto; falta conferir no jogo e em outras abas |
 | [`ask-permissions`](changes/ask-permissions/proposal.md) | Perguntas à GGG e aos sites de builds | #18 | nada |
-| [`advice-for-every-class`](changes/advice-for-every-class/proposal.md) | Conselhos para qualquer classe | pedido novo | nada |
-| [`fight-damage-model`](changes/fight-damage-model/proposal.md) | Dano real além do retrato do Path of Building | pedido novo | nada |
+| [`advice-for-every-class`](changes/advice-for-every-class/proposal.md) | Conselhos para qualquer classe | #43 | nada |
+| [`fight-damage-model`](changes/fight-damage-model/proposal.md) | Dano real além do retrato do Path of Building | #44 | nada |
 | [`targeted-trade-search`](changes/targeted-trade-search/proposal.md) | Busca com mods obrigatórios, jewels e orçamento | #5, #39 | nada |
 | [`market-tools`](changes/market-tools/proposal.md) | Conversor, favoritos e altas e quedas no Mercado | #2 | nada |
 | [`build-library`](changes/build-library/proposal.md) | Biblioteca de builds e o que mudou em cada versão | #6, #7 | nada |
@@ -74,7 +74,7 @@ Abrir para a comunidade.
 
 | Change | O que entrega | Issues | Depende de |
 |---|---|---|---|
-| [`account-import`](changes/account-import/proposal.md) | Trazer personagem e stash pela conta do jogo | pedido novo | `ask-permissions`; a GGG aceitar aplicativos novos |
+| [`account-import`](changes/account-import/proposal.md) | Trazer personagem e stash pela conta do jogo | #45 | `ask-permissions`; a GGG aceitar aplicativos novos |
 
 ## Issues que já têm entrega no app
 

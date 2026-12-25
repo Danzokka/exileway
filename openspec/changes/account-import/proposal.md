@@ -1,5 +1,5 @@
 ## Why
-O caminho certo para o personagem de hoje e o stash completo é o login da GGG, que hoje não aceita aplicativos novos. Pedido sem issue.
+O caminho certo para o personagem de hoje e o stash completo é o login da GGG, que hoje não aceita aplicativos novos. Issue #45.
 
 ## What Changes
 - Quando houver cadastro, a pessoa conecta a conta pelo login oficial.

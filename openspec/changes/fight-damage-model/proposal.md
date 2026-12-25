@@ -1,5 +1,5 @@
 ## Why
-O Path of Building mede um instante. Quem joga quer saber o dano ao longo da luta, com o que sobe, cai e acaba, e hoje o app só cobre parte disso. Pedido sem issue.
+O Path of Building mede um instante. Quem joga quer saber o dano ao longo da luta, com o que sobe, cai e acaba, e hoje o app só cobre parte disso. Issue #44.
 
 ## What Changes
 - A luta passa a ser simulada no tempo: condições com duração, cargas, mana, frasco e recarga.

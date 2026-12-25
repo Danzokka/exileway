@@ -1,5 +1,5 @@
 ## Why
-As melhorias que o Path of Building não calcula estão escritas à mão para uma skill só. Quem joga com outra classe recebe menos ajuda e não sabe disso. Pedido sem issue.
+As melhorias que o Path of Building não calcula estão escritas à mão para uma skill só. Quem joga com outra classe recebe menos ajuda e não sabe disso. Issue #43.
 
 ## What Changes
 - As notas passam a valer por condição (skill, gema, mod ou ascendência), e não por um personagem.
