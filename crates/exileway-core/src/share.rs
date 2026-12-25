@@ -15,6 +15,7 @@ use std::path::Path;
 use std::time::Duration;
 
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
+const MAX_CLASS: usize = 40;
 const TIMEOUT: Duration = Duration::from_secs(15);
 const ROOT_TAG: &str = "<PathOfBuilding2";
 const CODE: GeneralPurpose =
@@ -55,7 +56,7 @@ pub fn import(root: &Root, text: &str) -> Result<String> {
     let folder = root.local_builds();
     fs::create_dir_all(&folder).map_err(Error::file(&folder))?;
     let folders: Vec<_> = saved_builds().chain([folder.clone()]).collect();
-    let name = free_name(&format!("{who} {}", character.level), &xml, &folders);
+    let name = free_name(&format!("{} {}", file_safe(who), character.level), &xml, &folders);
     write_atomic(&folder.join(format!("{name}.xml")), xml.as_bytes())?;
     Ok(name)
 }
@@ -86,6 +87,15 @@ pub fn send_to_pob(root: &Root) -> Result<String> {
         write_atomic(&target, xml.as_bytes())?;
     }
     Ok(name)
+}
+
+/// The class comes from a stranger's file, so nothing in it may work as a path.
+fn file_safe(class: &str) -> String {
+    let kept: String = class.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-')).take(MAX_CLASS).collect();
+    match kept.trim() {
+        "" => "Build".into(),
+        name => name.into(),
+    }
 }
 
 /// The wanted name, or the next free one when another build already has it.
@@ -165,6 +175,15 @@ mod tests {
         {
             assert!(matches!(link(bad), Err(Error::UnknownBuildLink)), "{bad}");
         }
+    }
+
+    #[test]
+    fn class_never_becomes_a_path() {
+        assert_eq!(file_safe("Smith of Kitava"), "Smith of Kitava");
+        assert_eq!(file_safe("../../Startup/x"), "Startupx");
+        assert_eq!(file_safe(r"C:\Users\me"), "CUsersme");
+        assert_eq!(file_safe("../.."), "Build");
+        assert_eq!(file_safe(&"a".repeat(500)).len(), MAX_CLASS);
     }
 
     #[test]

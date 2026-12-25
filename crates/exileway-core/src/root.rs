@@ -91,7 +91,7 @@ impl Root {
     ///
     /// Fails when the name is invalid, the build does not exist or it cannot be copied.
     pub fn sync_build(&self, name: &str) -> Result<PathBuf> {
-        if name.contains(['/', '\\']) {
+        if name.contains(['/', '\\', ':']) {
             return Err(Error::InvalidBuildName(name.into()));
         }
         let dir = self.local_builds();
