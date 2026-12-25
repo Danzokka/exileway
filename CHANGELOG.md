@@ -2,6 +2,8 @@
 
 ## Próxima versão
 
+- Com a sua permissão, o app lê o log do jogo e avisa quando o save ficou para trás: "No jogo: 90. No save: 85". Guarda só nível, morte, área e troca, nunca conversas, e dá para desligar e apagar em Configurações.
+- "Atualizar" mostra os botões exatos do Path of Building, espera você salvar e mede sozinho.
 - Troque de personagem no topo da barra da esquerda, com classe, nível e data de cada um. Quem já foi medido volta na hora.
 - O app percebe sozinho quando você salva no Path of Building e mede de novo. Se o save não mudou, "Atualizar" diz de quando ele é e mostra como trazer o personagem de hoje.
 - Alt+X e Alt+C esperam você soltar as teclas antes de copiar o item, e a falha também aparece na janela do app.

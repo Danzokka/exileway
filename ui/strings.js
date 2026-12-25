@@ -134,6 +134,7 @@ const ERRORS = {
   not_a_build: () => 'Isso não é um build de Path of Exile 2. Cole o link ou o código do Path of Building.',
   unknown_build_link: () => 'Esse link não traz o código do Path of Building. No poe.ninja, abra o personagem e copie o código em “Path of Building”.',
   download_failed: () => 'O site do build não respondeu. Tente de novo ou cole o código.',
+  no_game_log: () => 'Não achei o Client.txt aí. Escolha a pasta do Path of Exile 2.',
   no_pob_folder: () => 'Não achei a pasta de builds do Path of Building nesta máquina. Copie o código e importe por lá.',
   no_prices: () => 'O poe.ninja não respondeu e ainda não há preços salvos. Tente de novo.',
   no_price: p => `A bolsa não tem preço para ${p.name}.`,

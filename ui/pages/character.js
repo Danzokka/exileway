@@ -55,7 +55,7 @@ const STAT_IDS = ['CombinedDPS', 'TotalEHP', 'Life', 'EnergyShield', 'SpiritUnre
 PAGES.character = {
   title: 'Personagem',
   top: () => `<span class="m t2">${esc(D.char.asc || D.char.class)}, nível ${D.char.level}, salvo ${ago(D.modified)}</span><span class="sp"></span>${button('Atualizar', { icon: 'refresh', kind: 'gh', data: 'data-recalc' })}`,
-  html: () => `<section class="vit"><div class="vdps"><span class="lab">${tinted('k_dps', 'ac')}<span class="t2">DPS com ${esc(mainGem().name)}</span></span><b id="st-CombinedDPS"></b><span id="st-by"></span>${fightLine()}</div>
+  html: () => `<section id="game-note" class="gnote" role="status" hidden></section><section class="vit"><div class="vdps"><span class="lab">${tinted('k_dps', 'ac')}<span class="t2">DPS com ${esc(mainGem().name)}</span></span><b id="st-CombinedDPS"></b><span id="st-by"></span>${fightLine()}</div>
       ${D.path.length ? '<div class="plot" id="path"></div>' : '<span></span>'}
       <div class="pools"><div class="pool">${tinted('k_life', 'life')}<span class="lab"><b class="b" id="st-Life"></b> de vida${D.base.EnergyShield ? ' e <b class="b" id="st-EnergyShield"></b> de escudo' : '<b id="st-EnergyShield" hidden></b>'}</span><b></b><div class="stk2" id="st-pool"></div></div>
         <div class="pool" data-tip="${esc(EHP_NOTE)}">${tinted('k_ehp', 'plain')}<span class="m">Vida efetiva</span><b id="st-TotalEHP"></b></div>
@@ -68,6 +68,7 @@ PAGES.character = {
           <div class="in" style="gap:16px">${socketRow()}${skillFacts()}<div>${damageShare()}</div>${levelChart()}</div></section></div>`,
   run() {
     const doll = $('#doll');
+    paintGame(); $('#game-note').onclick = onGame;
     const light = () => {
       $('#lens-note').textContent = `Nas peças: ${LENSES.find(l => l[0] === state.lens)[2]}`;
       $$('button', doll).forEach(b => {

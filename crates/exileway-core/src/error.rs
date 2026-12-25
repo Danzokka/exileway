@@ -84,6 +84,9 @@ pub enum Error {
     /// The panels were never calculated.
     #[error("nothing collected yet: click Recalculate in the app or run exway collect")]
     NotCollected,
+    /// The log of the game is not in this place.
+    #[error("the log of the game is not there")]
+    NoGameLog,
     /// No build file was found in the game planner.
     #[error("no build in the game planner: download a .build file and put it in the BuildPlanner folder")]
     NoPlan,
@@ -117,6 +120,7 @@ impl Error {
             Error::NoUsefulMods(_) => "no_useful_mods",
             Error::NotCollected => "not_collected",
             Error::NoPlan => "no_plan",
+            Error::NoGameLog => "no_game_log",
             Error::UnknownStage(_) => "unknown_stage",
         }
     }

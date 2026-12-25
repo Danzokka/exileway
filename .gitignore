@@ -24,3 +24,4 @@ __pycache__/
 /engine/*.py
 !/engine/variant.py
 node_modules/
+/game-log.json

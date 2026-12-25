@@ -99,6 +99,42 @@ pub(crate) async fn use_build(lab: Shared<'_>, name: String) -> Result<bool> {
     blocking(move || lab.use_build(&name)).await
 }
 
+/// What the log of the game says about the character in use; reads nothing before the player allows it.
+#[tauri::command]
+pub(crate) async fn game_check(lab: Shared<'_>) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.check_game()).await
+}
+
+#[tauri::command]
+pub(crate) async fn game_allow(lab: Shared<'_>, allowed: bool) -> Result<()> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(lab.game_log().allow(allowed)?)).await
+}
+
+#[tauri::command]
+pub(crate) async fn game_forget(lab: Shared<'_>) -> Result<()> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(lab.game_log().forget()?)).await
+}
+
+#[tauri::command]
+pub(crate) async fn game_folder(lab: Shared<'_>, path: String) -> Result<()> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(lab.game_log().choose(&path)?)).await
+}
+
+/// Ties the character of the game to the build in use; an empty name says that it is none of the known ones.
+#[tauri::command]
+pub(crate) async fn game_claim(lab: Shared<'_>, name: Option<String>) -> Result<()> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        let build = lab.active_name()?;
+        Ok(lab.game_log().claim(&build, name.as_deref())?)
+    })
+    .await
+}
+
 #[tauri::command]
 pub(crate) async fn recollect(app: AppHandle, lab: Shared<'_>) -> Result<()> {
     let lab = lab.inner().clone();

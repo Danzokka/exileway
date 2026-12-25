@@ -141,6 +141,22 @@ pub(crate) fn windows_homes() -> Vec<PathBuf> {
     fs::read_dir("/mnt/c/Users").into_iter().flatten().flatten().map(|user| user.path()).collect()
 }
 
+/// Folders where Windows installs programs.
+pub(crate) fn program_folders() -> Vec<PathBuf> {
+    if cfg!(windows) {
+        return ["ProgramFiles(x86)", "ProgramFiles"].into_iter().filter_map(env::var_os).map(PathBuf::from).collect();
+    }
+    ["/mnt/c/Program Files (x86)", "/mnt/c/Program Files"].map(PathBuf::from).into()
+}
+
+/// A Windows path as this system opens it.
+pub(crate) fn windows_path(path: &str) -> PathBuf {
+    match path.split_once(":\\") {
+        Some((drive, rest)) if !cfg!(windows) => format!("/mnt/{}/{}", drive.to_lowercase(), rest.replace('\\', "/")).into(),
+        _ => path.into(),
+    }
+}
+
 pub(crate) fn saved_builds() -> impl Iterator<Item = PathBuf> {
     windows_homes().into_iter().map(|home| home.join(SAVED_BUILDS))
 }

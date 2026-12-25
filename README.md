@@ -21,6 +21,10 @@ Instala em `%LOCALAPPDATA%\Programs\ExileWay`, sem administrador, e se atualiza 
 - **Build seguida**: compara você com cada etapa de um guia do Mobalytics, pelo arquivo do planner do jogo.
 - **Assistente**: responde sobre build, itens e mecânica fazendo as contas no Path of Building.
 
+### Log do jogo
+
+Se você permitir, o app lê o `Client.txt` que o jogo grava para saber o nível do seu personagem e avisar quando o save do Path of Building ficou para trás. Ele guarda nível, morte, área, troca e o sinal de que houve um pedido de compra, sem o texto. As conversas são descartadas e nada disso sai da sua máquina. Dá para desligar e apagar em Configurações. Por enquanto só reconhece o jogo em inglês.
+
 ### Assistente
 
 Usa o [Claude Code](https://code.claude.com/docs) ou o [Codex](https://developers.openai.com/codex) que você já tem instalado e logado. O app não pede chave de API. A pergunta e os dados do personagem vão para o agente que você escolher, pela sua conta. Ele só recebe as ferramentas do laboratório e a pesquisa na web: sem terminal e sem acesso aos seus arquivos.

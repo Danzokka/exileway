@@ -1,5 +1,6 @@
 use crate::error::{CommandError, Result};
 use exileway_assistant::{self as assistant, Effort, Question, Running};
+use exileway_core::game_log::GameLog;
 use exileway_core::prices::Stack;
 use exileway_core::{art, collect, market_prices, Root, Settings, Tools};
 use serde_json::{json, Value};
@@ -23,11 +24,13 @@ pub(crate) struct Lab {
     tools: Mutex<Tools>,
     collecting: Mutex<()>,
     answering: Running,
+    game_log: Mutex<GameLog>,
 }
 
 impl Lab {
     pub(crate) fn new(root: Root) -> Self {
-        Lab { tools: Mutex::new(Tools::new(root.clone())), root, collecting: Mutex::new(()), answering: Running::default() }
+        let (tools, game_log) = (Mutex::new(Tools::new(root.clone())), Mutex::new(GameLog::open(&root)));
+        Lab { tools, root, collecting: Mutex::new(()), answering: Running::default(), game_log }
     }
 
     pub(crate) fn root(&self) -> &Root {
@@ -36,6 +39,22 @@ impl Lab {
 
     fn tools(&self) -> MutexGuard<'_, Tools> {
         self.tools.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn game_log(&self) -> MutexGuard<'_, GameLog> {
+        self.game_log.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// How the save of the build in use compares with the character in the game.
+    pub(crate) fn check_game(&self) -> Result<Value> {
+        let name = self.active_name()?;
+        let (class, level) = self.root.who(&name).unwrap_or_default();
+        Ok(self.game_log().check(&name, &class, level)?)
+    }
+
+    pub(crate) fn active_name(&self) -> Result<String> {
+        let build = self.root.active_build()?;
+        Ok(build.file_stem().unwrap_or_default().to_string_lossy().into_owned())
     }
 
     pub(crate) fn calc(&self, jobs: &[Value]) -> Result<Vec<Value>> {

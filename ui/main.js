@@ -94,7 +94,7 @@ if (TAURI && window.__TAURI__.window) {
 }
 
 /* data */
-const LIVE_ENGINE = { on: false, modified: null, collecting: false };
+const LIVE_ENGINE = { on: false, awaiting: false, modified: null, collecting: false };
 const idleMessage = () => ({ icon: `<i class="dot${LIVE_ENGINE.on ? '' : ' off'}"></i>`, text: `${D.char.asc || D.char.class}, nível ${D.char.level}`, value: `${fmt(D.base.CombinedDPS)} de DPS` });
 const labKey = () => `${D.build}|${D.modified}`;
 function adopt(data) {
@@ -116,7 +116,7 @@ async function recollect() {
 }
 /* the character in use, and the others one click away */
 function paintWho() {
-  $('#who').innerHTML = `${navIcon('character')}<span><b class="t2">${esc(D.build)}</b><small class="t2">${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</small></span>${glyph('updown')}`;
+  $('#who').innerHTML = `${navIcon('character')}<span><b class="t2">${esc(D.build)}</b><small class="t2${GAME.state === 'behind' ? ' wa' : ''}">${GAME.state === 'behind' ? `nível ${GAME.saved}, no jogo ${GAME.level}` : `${esc(D.char.asc || D.char.class)}, nível ${D.char.level}`}</small></span>${glyph('updown')}`;
 }
 const IMPORT = '+import';
 async function openWho() {
@@ -143,12 +143,14 @@ async function refreshCharacter() {
 }
 function openRefresh(title) {
   if (ROUTE.id === 'settings') return go('settings', 'import');
-  openSide(title, `<section class="sec"><p>O app mede o que está salvo no Path of Building. O último save de <b class="b">${esc(D.build)}</b> é nível <b class="b">${D.char.level}</b>, ${new Date(D.modified).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}.</p></section>
-    <section class="sec"><h3>Pelo Path of Building</h3><ol class="how2"><li>Abra o build e vá em <b>Import/Export Build</b>.</li><li>Importe a árvore e os itens do personagem.</li><li>Salve com ${keyCaps('Ctrl+S')}. O app percebe e mede sozinho.</li></ol>${button('Abrir o Path of Building', { icon: 'ext', kind: 'pri', data: 'id="open-pob"' })}</section>
+  openSide(title, `<section class="sec"><p>O app mede o que está salvo no Path of Building. O último save de <b class="b">${esc(D.build)}</b> é nível <b class="b">${D.char.level}</b>, ${new Date(D.modified).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}.${GAME.state === 'behind' ? ` No jogo ele já está no <b class="wa">${GAME.level}</b>.` : ''}</p></section>
+    <section class="sec"><h3>Pelo Path of Building</h3><ol class="how2"><li>Abra o build <b>${esc(D.build)}</b> e vá em <b>Import/Export Build</b>.</li><li>Na primeira vez, entre com a conta em <b>Authorize with Path of Exile</b>.</li><li>Escolha ${GAME.name ? `<b>${esc(GAME.name)}</b>` : 'o personagem'} e clique em <b>Passive Tree and Jewels</b> e em <b>Items and Skills</b>.</li><li>Salve com ${keyCaps('Ctrl+S')}.</li></ol><div id="pob-step">${button('Abrir o Path of Building', { icon: 'ext', kind: 'pri', data: 'id="open-pob"' })}</div></section>
     <section class="sec"><h3>Por link ou código</h3>${importForm()}</section>
     <section class="sec">${button('Medir de novo o mesmo save', { icon: 'refresh', kind: 'gh', data: 'id="same-save"' })}</section>`);
   wireImport();
-  $('#open-pob').onclick = async () => { try { if (!await api.openPob()) say({ icon: glyph('warn'), text: 'Não achei o Path of Building nesta máquina' }); } catch (e) { complain(e); } };
+  $('#open-pob').onclick = async () => { let opened = false; try { opened = await api.openPob(); } catch (e) { return complain(e); }
+    if (!opened) return say({ icon: glyph('warn'), text: 'Não achei o Path of Building nesta máquina' });
+    LIVE_ENGINE.awaiting = true; if ($('#pob-step')) $('#pob-step').innerHTML = `<p class="acts" role="status">${busyMark}<span>Esperando você salvar no Path of Building</span></p>`; };
   $('#same-save').onclick = () => { closeSide(); recollect(); };
 }
 
@@ -156,7 +158,8 @@ async function checkEngine() {
   let health = null; try { health = await api.health(); } catch {}
   const was = LIVE_ENGINE.on; LIVE_ENGINE.on = !!health; if (!D) return;
   if (was !== LIVE_ENGINE.on) setIdle(idleMessage());
-  if (health?.modified && health.modified !== LIVE_ENGINE.modified) { LIVE_ENGINE.modified = health.modified; return recollect(); }
+  if (health?.modified && health.modified !== LIVE_ENGINE.modified) { LIVE_ENGINE.modified = health.modified; LIVE_ENGINE.awaiting = false; if ($('#pob-step')) closeSide(); return recollect(); }
+  checkGame();
   const fresh = health?.newest;
   if (fresh && fresh.name !== D.build && fresh.modified > Math.max(D.modified, state.seenBuild || 0)) { state.seenBuild = fresh.modified; save(); say({ icon: navIcon('character'), text: `${fresh.name} foi salvo no Path of Building`, value: 'Usar', run: () => useBuild(fresh.name) }); }
 }
@@ -164,7 +167,7 @@ listen('item-captured', async ({ payload }) => { if (!D) return; const { item } 
 listen('stack-captured', async ({ payload }) => { if (!D) return; await needMarket(); countPile(payload); });
 listen('capture-failed', ({ payload }) => { if (D) say({ icon: glyph('warn'), text: errorText(payload) }); });
 const WATCH_MS = 5000;
-const watchBuild = () => { if (D && TAURI && !LIVE_ENGINE.collecting && !document.hidden) checkEngine(); };
+const watchBuild = () => { if (D && TAURI && !LIVE_ENGINE.collecting && (!document.hidden || LIVE_ENGINE.awaiting)) checkEngine(); };
 addEventListener('focus', watchBuild); setInterval(watchBuild, WATCH_MS);
 
 /* first use */

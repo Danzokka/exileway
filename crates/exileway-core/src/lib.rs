@@ -2,6 +2,7 @@
 
 pub mod art;
 pub mod collect;
+pub mod game_log;
 pub mod planner;
 pub mod prices;
 pub mod share;

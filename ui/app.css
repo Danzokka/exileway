@@ -391,3 +391,6 @@ nav .who{height:48px;margin-bottom:6px;padding:0 9px;background:var(--bg1);color
   .body-sets{display:block;columns:2;column-gap:56px}.body-sets .set{break-inside:avoid;grid-template-columns:200px minmax(0,1fr);max-width:none}
 }
 @container page (min-width:1300px){.labg .colsl{height:clamp(128px,100vh - 740px,420px)}.body-sets .set{border-top:0}}
+.gnote{display:flex;align-items:center;gap:12px;flex:none;min-height:56px;padding:8px 14px;border-radius:var(--r2);background:var(--bg1)}.gnote>.nv,.gnote>.g{width:20px;height:20px;flex:none;color:var(--ink2)}.gnote>span{flex:1;min-width:0}.gnote b,.gnote small{display:block}.gnote b{font-weight:600}.gnote small{font-size:12px;line-height:17px;color:var(--ink2)}.gnote.behind>.g{color:var(--wa)}
+@container page (max-width:640px){.gnote{flex-wrap:wrap}.gnote>span{flex-basis:calc(100% - 40px)}}
+.gamerow{grid-template-columns:28px minmax(0,1fr) 32px}nav .who small.wa{color:var(--wa)}

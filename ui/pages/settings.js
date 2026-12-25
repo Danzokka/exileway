@@ -37,7 +37,7 @@ const keyRow = id => {
 const section_ = (icon, title, note, body) => `<section class="set"><div><h2>${GLYPHS[icon] ? glyph(icon) : navIcon(icon).replace('class="nv"', 'class="g"')}${title}</h2>${note ? `<p>${note}</p>` : ''}</div><div class="stack">${body}</div></section>`;
 const shortVersion = text => String(text).match(/\d+(\.\d+)+/)?.[0] || text;
 const agentRow = (a, on, extra = '') => `<button type="button" class="acct" role="radio" aria-checked="${on}" data-agent="${esc(a.agent)}">${agentMark(a.agent)}<span><b>${esc(a.name)}</b><small>versão ${esc(shortVersion(a.version))}</small></span>${on ? tag('check', 'em uso', 'ok') : extra}</button>`;
-const PRIVACY = () => [['lock', 'O personagem fica nesta máquina. Só vai junto das perguntas que você faz ao assistente.'], ['globe', `O app baixa preços do ${extLink('https://poe.ninja/poe2', 'poe.ninja')}, ícones do ${extLink('https://poe2db.tw', 'poe2db')}, o build do link que você colar e as próprias atualizações.`], ['computer', 'As contas são do Path of Building Community. O jogo só é lido quando você aperta um atalho.']];
+const PRIVACY = () => [['lock', 'O personagem fica nesta máquina. Só vai junto das perguntas que você faz ao assistente.'], ['globe', `O app baixa preços do ${extLink('https://poe.ninja/poe2', 'poe.ninja')}, ícones do ${extLink('https://poe2db.tw', 'poe2db')}, o build do link que você colar e as próprias atualizações.`], ['computer', 'As contas são do Path of Building Community. O item do jogo só é lido quando você aperta um atalho, e o log do jogo, só se você permitir.']];
 
 PAGES.settings = {
   title: 'Configurações', need: needChoices, top: () => '<span class="sp"></span>',
@@ -48,6 +48,7 @@ PAGES.settings = {
       ${section_('import', 'Importar', 'Traga um personagem por link ou código. O login da conta do jogo fica no Path of Building: a GGG não está liberando aplicativos novos.', importForm())}
       ${section_('book', 'Guia', 'A build que você segue. Ela aparece na Trilha e na Árvore.', `${select('set-plan', planOptions(), PICKED.plan ?? (c.settings.plan || ''), { label: 'Guia', full: true })}${button('Como trazer outro guia', { icon: 'down', kind: 'gh', data: 'id="guide-how" aria-expanded="false" style="justify-self:start;align-self:start"' })}<div id="guide-steps" hidden>${guideSteps()}</div><div class="acts" id="save-row"><button type="button" class="btn pri" id="set-save"></button><span class="m" id="save-note"></span></div>`)}
       ${section_('keys', 'Atalhos no jogo', 'Deixe o mouse no item e aperte. O app lê o item uma vez a cada aperto.', `<div id="keys">${Object.keys(KEYS).map(keyRow).join('')}</div>`)}
+      ${section_('computer', 'Log do jogo', LOG_READS, '<div class="stack" style="gap:8px" id="game-box"></div>')}
       ${section_('spark', 'Assistente', 'Usa a conta que você já tem. O app não pede nem guarda chave.', c.agents.length ? `<div id="agents" role="radiogroup" aria-label="Agente">${c.agents.map(a => agentRow(a, a.agent === used)).join('')}</div>${modelField(c.agents.find(a => a.agent === used))}` : `<p>Nenhum agente nesta máquina. Instale o ${extLink('https://code.claude.com/docs', 'Claude Code')} ou o ${extLink('https://developers.openai.com/codex', 'Codex')} e entre na sua conta pelo terminal.</p>`)}
       ${section_('refresh', 'Atualização', '', '<div class="stack" style="gap:12px" id="update-box"></div>')}
       ${section_('lock', 'Privacidade', '', `<ul class="facts3">${PRIVACY().map(([icon, text]) => `<li>${glyph(icon)}<span>${text}</span></li>`).join('')}</ul><p class="m" style="font-size:12px">This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>`)}</div>`;
@@ -65,6 +66,7 @@ PAGES.settings = {
     $('#agents')?.addEventListener('click', e => { const b = e.target.closest('[data-agent]'); if (!b) return; state.agent = b.dataset.agent; save(); if ($('#ask')) pickAgent(b.dataset.agent); go('settings'); });
     $('#agents')?.addEventListener('keydown', e => { const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], all = $$('#agents button'); if (!by) return; e.preventDefault(); const next = all[(all.indexOf(e.target.closest('button')) + by + all.length) % all.length].dataset.agent; $(`#agents [data-agent="${next}"]`).click(); setTimeout(() => $(`#agents [data-agent="${next}"]`)?.focus(), 60); });
     if ($('#set-model')) { const used = state.agent && CHOICES.agents.find(a => a.agent === state.agent) || CHOICES.agents[0]; onSelect('set-model', modelOptions(used), k => { setModel(used.agent, k); }); }
+    paintGameBox(); $('#game-box').onclick = onGame;
     paintSave(); paintUpdate();
   }
 };
