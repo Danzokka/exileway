@@ -1,20 +1,24 @@
 /* state, engine and the data every screen reads */
-const DATA_VERSION = 4;
+const DATA_VERSION = 5;
 const PAGES = {};
 const STORE = 'exileway';
-let D, T, A;
+let D, T, A, R;
 function loadState() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }
 const state = Object.assign({ slim: false, stage: '', treeStage: '', lens: 'CombinedDPS', wset: 1, atlasTree: 'Generic' }, loadState());
 state.atlasPlans = { ...state.atlasPlans };
 state.atlasDone = state.atlasDone || [];
 state.items = state.items || (state.buy?.items || []).map(text => ({ text, price: '' }));
-state.search = { slot: 'Boots', goal: 'balanced', max: '', coin: 'chaos', ...state.search };
+state.budget = { min: '', max: '', coin: 'exalted', ...state.budget };
+state.search = { slot: 'Boots', goal: 'balanced', max: '', coin: 'chaos', must: [], ...state.search };
+state.pieceSet = { picked: [], budget: '', coin: 'divine', ...state.pieceSet };
 delete state.buy;
 state.stash = state.stash || {};
 state.stashLog = state.stashLog || [];
 state.tabs = state.tabs || [];
+state.favorites = state.favorites || [];
+state.convert = { n: '1', from: 'Divine Orb', to: 'Exalted Orb', ...state.convert };
 state.models = { claude: 'sonnet', ...state.models };
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
+const save = () => { try { localStorage.setItem(STORE, browserCopy()); } catch {} keepStash(); };
 
 const ELEMENTS = [['Fire', 'Fogo', 'fire'], ['Cold', 'Frio', 'cold'], ['Lightning', 'Raio', 'light'], ['Chaos', 'Caos', 'chaos']];
 const DAMAGES = [['Physical', 'Físico', 'phys'], ...ELEMENTS];
@@ -39,6 +43,7 @@ const api = {
   art: src => TAURI ? TAURI.convertFileSrc(src, 'art') : src,
   health: () => call('health'),
   calc: jobs => call('calc', { jobs }),
+  priceHistory: (day, names) => call('price_history', { day, names }),
   tool: (name, args) => call('tool', { name, args }),
   icon: item => call('item_icon', { title: item.title, base: item.base, rarity: item.rarity }),
   recollect: () => call('recollect'),
@@ -46,6 +51,16 @@ const api = {
   choose: settings => call('choose', { settings }),
   ask: (agent, text, effort, model, session) => call('ask', { agent, text, effort, model, session }),
   importBuild: text => call('import_build', { text }),
+  readReference: source => call('read_reference', { source }),
+  saveReference: (source, into) => call('save_reference', { source, into }),
+  removeReference: id => call('remove_reference', { id }),
+  restoreReference: id => call('restore_reference', { id }),
+  referenceChanges: (id, version) => call('reference_changes', { id, version }),
+  respecPlan: (id, stage) => call('respec_plan', { id, stage }),
+  historyList: () => call('history_list'),
+  historyVersion: at => call('history_version', { at }),
+  historyCompare: (from, to) => call('history_compare', { from, to }),
+  openLink: url => call('open_link', { url }),
   buildCode: () => call('build_code'),
   sendToPob: () => call('send_to_pob'),
   openPob: () => call('open_pob'),
@@ -54,9 +69,20 @@ const api = {
   gameAllow: allowed => call('game_allow', { allowed }),
   gameForget: () => call('game_forget'),
   gameFolder: path => call('game_folder', { path }),
+  gameEvents: () => call('game_events'),
+  ledger: change => call('ledger', { change }),
+  itemTags: (items, change) => call('item_tags', { items, change }),
+  wishlist: change => call('wishlist', { change }),
+  patchNotes: next => call('patch_notes', { new: next }),
+  craftHistory: change => call('craft_history', { change }),
+  areaGuide: change => call('area_guide', { change }),
+  areaNames: () => call('area_names'),
+  stash: next => call('stash', { new: next }),
+  exportLedger: text => call('export_ledger', { text }),
   gameClaim: name => call('game_claim', { name }),
   useBuild: name => call('use_build', { name }),
   stop: () => call('stop_answer'),
+  systemNotice: (kind, text) => call('system_notice', { kind, text }),
   updateCheck: () => call('update_check'),
   updateInstall: () => call('update_install')
 };
@@ -71,7 +97,8 @@ if (TAURI) document.addEventListener('click', e => {
 let CHOICES = null;
 async function needChoices() { if (TAURI) CHOICES = await api.choices(); }
 async function needTree() { T ??= await api.tree(); }
-async function needAtlas() { A ??= await readJson('atlas.json'); await needTree(); }
+async function needGuides() { R ??= await readJson('recommendations.json'); }
+async function needAtlas() { A ??= await readJson('atlas.json'); await needGuides(); await needTree(); }
 
 /* a scenario made of the changes the actions carry, plus what the person typed */
 const gemLine = (gem, name = gem.name, level = gem.level) => `${name} ${level}/${gem.quality}  1`;
@@ -92,11 +119,13 @@ function scenarioJob(changes, name = 'scenario') {
 }
 
 /* prices of the exchange, read again after an hour */
-const MARKET = { data: null, error: '', at: 0 };
+const MARKET = { data: null, error: '', at: 0, log: {} };
 const EVERY_ITEM = 5000;
 async function needMarket() {
+  // o personagem novo pode ser de outra liga, e os preços da anterior não servem para ele
+  if (MARKET.data && MARKET.data.league !== D.char.league) MARKET.data = null;
   if (MARKET.data && Date.now() - MARKET.at < 3600e3) return;
-  try { MARKET.data = await api.tool('market_prices', { limit: EVERY_ITEM }); MARKET.byName = new Map(MARKET.data.items.map(q => [q.name, q])); MARKET.at = Date.now(); MARKET.error = ''; }
+  try { MARKET.data = await api.tool('market_prices', { limit: EVERY_ITEM }); MARKET.byName = new Map(MARKET.data.items.map(q => [q.name, q])); MARKET.at = Date.now(); MARKET.error = ''; keepPrices(); checkTargets(); }
   catch (e) { MARKET.error = errorText(e); }
 }
 const POE_ART = 'https://assets.poe.ninja/poe2/items/stackablecurrency/';
@@ -111,11 +140,11 @@ function priceHtml(divine, exalted = MARKET.data?.exalted || 0) { const [value, 
 const RATED = { items: [], error: '' };
 const FOUND_ART = {};
 /* icons of items that are not on the character arrive later */
-async function findArt() {
-  const lacking = RATED.items.filter(i => !i.error && !artOf('items', i.title) && !(i.title in FOUND_ART));
+async function findArt(items = RATED.items) {
+  const lacking = items.filter(i => !i.error && !artOf('items', i.title) && !(i.title in FOUND_ART));
   lacking.forEach(i => { FOUND_ART[i.title] = null; });
   const got = await Promise.all(lacking.map(async i => { try { return FOUND_ART[i.title] = await api.icon(i); } catch { return null; } }));
-  if (got.some(Boolean) && ['compare', 'upgrades', 'lab'].includes(ROUTE.id)) route();
+  if (got.some(Boolean) && ['compare', 'upgrades', 'lab'].includes(ROUTE.id)) route(); else if (got.some(Boolean)) paintWishes();
 }
 const splitItems = text => text.split(/\n(?=Item Class:)|\n---\n/).map(t => t.trim()).filter(Boolean);
 const MAX_ITEMS = 60;
@@ -140,6 +169,7 @@ async function addItems(text) {
   const mine = RATED.items.filter(i => fresh.includes(state.items[i.index]?.text)), right = mine.filter(i => !i.error), kept = state.items[right.at(-1)?.index]?.text, counts = { good: right.length, bad: mine.length - right.length };
   const unknown = new Set(RATED.items.filter(i => i.error).map(i => i.index));
   if (unknown.size) { state.items = state.items.filter((_, i) => !unknown.has(i)); save(); await rateItems(); }
+  ITEM_TAGS.filter.compare = ''; await needItemTags();
   return { ...counts, item: kept ? RATED.items.find(i => state.items[i.index]?.text === kept) : mine.at(-1) || null };
 }
 /* what leaves the list can come back, together with what arrived meanwhile */
@@ -162,7 +192,8 @@ const gainOf = item => pct(item.now.CombinedDPS + item.delta.CombinedDPS, item.n
 function announce(item) {
   if (!item) return;
   if (item.error) return complain(item.error);
-  const gain = gainOf(item);
+  const gain = gainOf(item), { mark, like } = itemFound(item);
+  if (like && !mark) return say({ icon: itemPic(item.title, item.base), text: `${item.title} parece um item com etiqueta. É o mesmo?`, value: 'Ver', run: () => go('compare') });
   say({ icon: itemPic(item.title, item.base), text: `${item.title} medido`, value: Math.abs(gain) < .05 ? 'mesmo DPS' : `<span class="${gain > 0 ? 'ok' : 'no'}">${sgn(gain, 1)}% de DPS</span>` });
 }
 

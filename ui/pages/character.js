@@ -33,16 +33,19 @@ const socketRow = () => {
   return supports.length ? `<div class="scks">${supports.map(g => { const by = supportWorth(g.name); return `<div class="sck"${by ? '' : ` data-tip="${esc(tip(g.name, 'O Path of Building não vê diferença no dano', 'Pode ajudar em algo que ele não calcula'))}"`}>${gemRing(g)}<span>${esc(g.name)}</span><b class="${by < 0 ? 'no' : by ? '' : 'd'}">${by ? sgn(by) : 'sem DPS'}</b></div>`; }).join('')}</div>` : '<p class="m">Nenhum suporte ligado.</p>';
 };
 const skillFacts = () => {
-  const b = D.base, spell = mainGem().kind === 'spell';
-  return `<div class="nums">${[['k_dps', 'ac', b.AverageDamage, fmt(b.AverageDamage), 'por acerto'], ['m_speed', 'plain', b.Speed, fmt(b.Speed, 2), spell ? 'usos por segundo' : 'ataques por segundo'], ['k_crit', 'crit', b.CritChance, `${fmt(b.CritChance, 1)}%`, 'de crítico'], ['k_crit', 'crit', b.CritMultiplier, `${fmt(b.CritMultiplier * 100)}%`, 'de dano crítico'], ['m_mana', 'mana', b.ManaCost, fmt(b.ManaCost), 'de mana por uso']].filter(f => f[2] > 0).map(([icon, color, , v, l]) => `<span>${tinted(icon, color)}<b>${v}</b>${l}</span>`).join('')}</div>`;
+  const b = D.base, rate = mainGem().kind === 'attack' ? 'ataques por segundo' : 'usos por segundo';
+  return `<div class="nums">${[['k_dps', 'ac', b.AverageDamage, fmt(b.AverageDamage), 'por acerto'], ['m_speed', 'plain', b.Speed, fmt(b.Speed, 2), rate], ['k_crit', 'crit', b.CritChance, `${fmt(b.CritChance, 1)}%`, 'de crítico'], ['k_crit', 'crit', b.CritMultiplier, `${fmt(b.CritMultiplier * 100)}%`, 'de dano crítico'], ['m_mana', 'mana', b.ManaCost, fmt(b.ManaCost), 'de mana por uso']].filter(f => f[2] > 0).map(([icon, color, , v, l]) => `<span>${tinted(icon, color)}<b>${v}</b>${l}</span>`).join('')}</div>`;
 };
+/* qual dano o número conta, e o aviso quando não há nenhum */
+const measureLine = () => measureText() ? `<p class="m">${esc(measureText())}</p>` : '';
+const noDamage = (action = '') => D.base.measure === 'none' ? `<div class="gnote">${glyph('warn')}<span><b>${esc(mainGem().name)} não causa dano no Path of Building</b><small>${esc(noDamageReason(D.base.disabled))} Por isso o DPS é 0 e nada aqui mede dano.${D.groups.length > 1 ? ' Escolha outra skill como principal.' : ''}</small></span>${D.groups.length > 1 ? action : ''}</div>` : '';
 const damageShare = () => {
   const parts = DAMAGES.map(([k, l, c]) => ({ value: D.base.damage?.[k] || 0, color: color(c), label: l })).filter(p => p.value > 0).sort((a, b) => b.value - a.value), all = parts.reduce((n, p) => n + p.value, 0);
   return parts.length ? share(parts) + legend(parts.map(p => ({ ...p, text: `${fmt(p.value / all * 100, p.value / all < .1 ? 1 : 0)}%` }))) : '';
 };
 const gemLevelColumns = () => columns(D.gemLevels.map(g => ({ label: g.level, value: g.dps, text: fmt(g.dps), tone: g.level === mainGem().level ? 'on' : '', tip: tip(`Nível ${g.level}`, `${fmt(g.dps)} de DPS`, `${sgn(pct(g.dps, D.base.CombinedDPS), 1)}%`) })));
 
-const levelChart = () => `<div class="lvls"><p class="m">DPS por nível da gema</p>${gemLevelColumns()}</div>`;
+const levelChart = () => D.base.measure === 'none' ? '' : `<div class="lvls"><p class="m">${measureName()} por nível da gema</p>${gemLevelColumns()}</div>`;
 
 /* one line per stat that a step changes */
 const stepGain = (now, before) => {
@@ -55,17 +58,17 @@ const STAT_IDS = ['CombinedDPS', 'TotalEHP', 'Life', 'EnergyShield', 'SpiritUnre
 PAGES.character = {
   title: 'Personagem',
   top: () => `<span class="m t2">${esc(D.char.asc || D.char.class)}, nível ${D.char.level}, salvo ${ago(D.modified)}</span><span class="sp"></span>${button('Atualizar', { icon: 'refresh', kind: 'gh', data: 'data-recalc' })}`,
-  html: () => `<section id="game-note" class="gnote" role="status" hidden></section><section class="vit"><div class="vdps"><span class="lab">${tinted('k_dps', 'ac')}<span class="t2">DPS com ${esc(mainGem().name)}</span></span><b id="st-CombinedDPS"></b><span id="st-by"></span>${fightLine()}</div>
+  html: () => `<section id="game-note" class="gnote" role="status" hidden></section><section class="vit"><div class="vdps"><span class="lab">${tinted('k_dps', 'ac')}<span class="t2">${measureName()} com ${esc(mainGem().name)}</span></span><b id="st-CombinedDPS"></b><span id="st-by"></span>${fightLine()}</div>
       ${D.path.length ? '<div class="plot" id="path"></div>' : '<span></span>'}
       <div class="pools"><div class="pool">${tinted('k_life', 'life')}<span class="lab"><b class="b" id="st-Life"></b> de vida${D.base.EnergyShield ? ' e <b class="b" id="st-EnergyShield"></b> de escudo' : '<b id="st-EnergyShield" hidden></b>'}</span><b></b><div class="stk2" id="st-pool"></div></div>
         <div class="pool" data-tip="${esc(EHP_NOTE)}">${tinted('k_ehp', 'plain')}<span class="m">Vida efetiva</span><b id="st-TotalEHP"></b></div>
         <div class="pool" data-tip="${esc(SPIRIT_NOTE)}">${tinted('k_spirit', 'spirit')}<span class="m">Spirit reservado</span><b><span id="st-Spirit"></span> <small>de <span id="st-SpiritAll"></span></small></b><span id="st-spirit-bar" style="grid-column:2/-1"></span></div></div></section>
-    <div class="acts" id="alerts" role="status"></div>
+    ${noDamage(button('Escolher a skill', { data: 'data-go="gems"' }))}<div class="acts" id="alerts" role="status"></div>
     <div class="row worn">${panel('Equipamento', `<div class="doll" id="doll"></div><p class="m" id="lens-note" style="margin-top:8px;text-align:center"></p>`, { action: `${D.gear['Weapon 1 Swap'] ? seg('wset', [['1', 'I'], ['2', 'II']], String(state.wset)) : ''}${seg('lens', LENSES.map(([k, l]) => [k, l]), state.lens)}`, id: 'worn-pan' })}
         ${panel('Defesa', '<div id="resists"></div><div class="at3" id="attrs"></div>', { id: 'defence-pan' })}
       ${panel('Melhorar agora', D.path.length ? '<div id="steps"></div>' : empty('Nada grátis para ajustar', 'O próximo ganho vem de comprar ou craftar.', button('Achar o que comprar', { data: 'data-go="upgrades/search"' })), { flush: true, icon: 'k_up', color: 'ok', action: button('Fila completa', { kind: 'gh', data: 'data-go="upgrades"' }), id: 'next-pan' })}
         <section class="pan" id="skill-pan"><header>${gemPic(mainGem().name)}<h2>${esc(mainGem().name)}</h2><span class="m">nível ${mainGem().level}</span><span class="sp"></span>${button('Testar trocas', { icon: 'swap', kind: 'gh', data: 'data-go="lab"' })}</header>
-          <div class="in" style="gap:16px">${socketRow()}${skillFacts()}<div>${damageShare()}</div>${levelChart()}</div></section></div>`,
+          <div class="in" style="gap:16px">${socketRow()}${measureLine()}${skillFacts()}<div>${damageShare()}</div>${levelChart()}</div></section></div>`,
   run() {
     const doll = $('#doll');
     paintGame(); $('#game-note').onclick = onGame;

@@ -57,16 +57,9 @@ impl Engine {
         }
     }
 
-    /// Runs scenarios, one result per job; a refused job comes back with an `error` field.
-    ///
-    /// # Errors
-    ///
-    /// Fails when the engine stops or breaks the protocol.
-    pub fn calc(&mut self, build: &Path, jobs: &[Value]) -> Result<Vec<Value>> {
-        self.ask(build, json!({ "jobs": jobs }))
-    }
-
     /// Sends a raw `calc.lua` request: `jobs`, `catalog`, `lookup`, `search`, `trade_stats`, `weigh` or `rate`.
+    ///
+    /// Each job answers with one result; a refused one comes back with an `error` field. `main` changes the main skill.
     ///
     /// # Errors
     ///

@@ -1,3 +1,4 @@
+use super::notes::Note;
 use super::{effect, Facts};
 use crate::collect::{number, Pool, ATTRIBUTES};
 use crate::Result;
@@ -39,7 +40,7 @@ impl Facts<'_> {
             let tried = self.try_swaps(pool, &gems, from)?;
             let Some((to, best)) = tried.first() else { break };
             let after = number(best, "CombinedDPS");
-            if after < before * MIN_GAIN {
+            if after <= before || after < before * MIN_GAIN {
                 break;
             }
             let mut swap = json!({ "from": from, "to": to, "dps": after });
@@ -57,8 +58,10 @@ impl Facts<'_> {
                 "cost": { "kind": "gems", "amount": 1 }, "effects": [effect("CombinedDPS", before, after)],
                 "apply": { "swap": [from, to] }, "go": "#gems",
             });
-            if let Some(why) = self.notes["swap"][from].as_str() {
-                action["why"] = json!(why);
+            let about = |n: &&Note| (n.is_about_support(from) || n.is_about_support(to)) && self.subject.applies(n);
+            let notes: Vec<Value> = self.notes.swap.iter().filter(about).map(|n| n.shown(self.patch)).collect();
+            if !notes.is_empty() {
+                action["notes"] = json!(notes);
             }
             out.actions.push(action);
             gems = swapped(&gems, from, to);
@@ -74,7 +77,7 @@ impl Facts<'_> {
     }
 
     fn weakest_supports(&self) -> Vec<&str> {
-        let utility = |name: &str| self.notes["utility"].as_array().is_some_and(|u| u.iter().any(|x| x == name));
+        let utility = |name: &str| self.notes.utility.iter().any(|x| x == name);
         let mut weak: Vec<(&str, f64)> =
             self.without.iter().filter_map(|w| Some((w["name"].as_str()?, number(w, "dps")))).filter(|(name, _)| !utility(name)).collect();
         weak.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -86,7 +89,7 @@ impl Facts<'_> {
         let fits = |support: &'_ Value| {
             let name = support["name"].as_str()?;
             let taken = gems.iter().any(|g| g.name != from && family(&g.name) == family(name));
-            (!taken && support["lineage"] != true && self.notes["caveats"].get(name).is_none()).then(|| name.to_string())
+            (!taken && support["lineage"] != true && !self.notes.caveats.iter().any(|n| n.is_about_support(name))).then(|| name.to_string())
         };
         let jobs: Vec<Value> = self
             .supports

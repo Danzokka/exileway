@@ -1,9 +1,15 @@
 use crate::capture;
 use crate::error::{CommandError, Result};
 use crate::state::{modified_ms, Lab};
+use crate::{native, presence};
 use exileway_assistant::Effort;
-use exileway_core::{planner, share, stash_tab, Build, Settings};
+use exileway_core::library::Source;
+use exileway_core::{
+    area_guide, history, item_tags, ledger, library, patch_notes, pin, prices, respec, sequence, share, stash, stash_tab, wishlist, Build,
+    Settings,
+};
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
@@ -11,7 +17,10 @@ use tauri::async_runtime::spawn_blocking;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, State, Url};
 
+#[cfg(not(target_os = "linux"))]
 const POB_PROGRAM: &str = "Path of Building Community (PoE2)/Path of Building-PoE2.exe";
+#[cfg(target_os = "linux")]
+const POB_PROGRAM: &str = "rusty-path-of-building";
 
 type Shared<'a> = State<'a, Arc<Lab>>;
 
@@ -29,7 +38,8 @@ pub(crate) async fn health(lab: Shared<'_>) -> Result<Value> {
     blocking(move || {
         let build = lab.root().active_build()?;
         let newest = lab.root().builds().into_iter().next();
-        Ok(json!({ "build": build_name(&build), "modified": modified_ms(&build), "newest": newest }))
+        let main = lab.root().character(&build).ok().map(|c| c.main_group);
+        Ok(json!({ "build": build_name(&build), "modified": modified_ms(&build), "main": main, "newest": newest }))
     })
     .await
 }
@@ -44,6 +54,13 @@ pub(crate) async fn calc(lab: Shared<'_>, jobs: Vec<Value>) -> Result<Vec<Value>
 pub(crate) async fn tool(lab: Shared<'_>, name: String, args: Value) -> Result<Value> {
     let lab = lab.inner().clone();
     blocking(move || lab.tool(&name, &args)).await
+}
+
+/// Guarda o preço do dia dos itens que a pessoa acompanha e devolve o histórico de todas as ligas.
+#[tauri::command]
+pub(crate) async fn price_history(lab: Shared<'_>, day: String, names: Vec<String>) -> Result<prices::History> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(prices::remember(lab.root(), &day, &names)?)).await
 }
 
 /// Icon of an item that is not on the character, downloaded on the first time.
@@ -65,6 +82,86 @@ pub(crate) async fn import_build(lab: Shared<'_>, text: String) -> Result<String
     .await
 }
 
+/// Lê o build de outra pessoa sem guardar, para quem usa confirmar.
+#[tauri::command]
+pub(crate) async fn read_reference(lab: Shared<'_>, source: Source) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        let source = source.fetched()?;
+        let builds = library::preview(lab.root(), &source)?;
+        Ok(json!({ "builds": builds, "text": source.text, "link": source.link }))
+    })
+    .await
+}
+
+/// Guarda o build de outra pessoa; o personagem em uso continua o mesmo.
+#[tauri::command]
+pub(crate) async fn save_reference(lab: Shared<'_>, source: Source, into: Option<String>) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        let saved = library::save(lab.root(), &source, into.as_deref())?;
+        lab.forget_snapshots();
+        Ok(json!(saved))
+    })
+    .await
+}
+
+#[tauri::command]
+pub(crate) async fn remove_reference(lab: Shared<'_>, id: String) -> Result<()> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        library::remove(lab.root(), &id)?;
+        lab.forget_snapshots();
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub(crate) async fn restore_reference(lab: Shared<'_>, id: String) -> Result<()> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        library::restore(lab.root(), &id)?;
+        lab.forget_snapshots();
+        Ok(())
+    })
+    .await
+}
+
+/// O que mudou numa referência desde uma versão antiga ou desde a última.
+#[tauri::command]
+pub(crate) async fn reference_changes(lab: Shared<'_>, id: String, version: Option<u64>) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(library::changes(lab.root(), &id, version)?)).await
+}
+
+/// O caminho da árvore do personagem até a de um build guardado; a tela mede cada etapa com `calc`.
+#[tauri::command]
+pub(crate) async fn respec_plan(lab: Shared<'_>, id: String, stage: Option<String>) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(respec::plan(&mut lab.tools(), &id, stage.as_deref())?)).await
+}
+
+/// Versões do personagem em uso, da mais antiga para a mais nova.
+#[tauri::command]
+pub(crate) async fn history_list(lab: Shared<'_>) -> Result<Vec<Value>> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(history::list(lab.root())?)).await
+}
+
+/// Mede uma versão antiga e devolve tudo sobre ela.
+#[tauri::command]
+pub(crate) async fn history_version(lab: Shared<'_>, at: u64) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(history::open(&mut lab.tools(), at)?)).await
+}
+
+#[tauri::command]
+pub(crate) async fn history_compare(lab: Shared<'_>, from: u64, to: u64) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(history::compare(&mut lab.tools(), from, to)?)).await
+}
+
 #[tauri::command]
 pub(crate) async fn build_code(lab: Shared<'_>) -> Result<String> {
     let lab = lab.inner().clone();
@@ -82,6 +179,14 @@ pub(crate) async fn send_to_pob(lab: Shared<'_>) -> Result<Value> {
     .await
 }
 
+#[cfg(target_os = "linux")]
+fn start_pob() -> bool {
+    // Aberto pelo menu do sistema, o app pode não ter no PATH os programas da pessoa.
+    let own = dirs::executable_dir().map(|dir| dir.join(POB_PROGRAM)).filter(|path| path.is_file());
+    std::process::Command::new(own.unwrap_or_else(|| POB_PROGRAM.into())).arg("poe2").spawn().is_ok()
+}
+
+#[cfg(not(target_os = "linux"))]
 fn start_pob() -> bool {
     let program = dirs::config_dir().map(|dir| dir.join(POB_PROGRAM)).filter(|path| path.is_file());
     program.is_some_and(|path| tauri_plugin_opener::open_path(path, None::<&str>).is_ok())
@@ -136,6 +241,97 @@ pub(crate) async fn game_claim(lab: Shared<'_>, name: Option<String>) -> Result<
     .await
 }
 
+/// Eventos guardados do log, para montar as sessões, e se o jogo está aberto quando dá para saber.
+#[tauri::command]
+pub(crate) async fn game_events(lab: Shared<'_>) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        let mut told = lab.game_log().events()?;
+        told["playing"] = json!(native::game_running());
+        Ok(told)
+    })
+    .await
+}
+
+/// O livro-caixa, depois da mudança quando a tela pede uma.
+#[tauri::command]
+pub(crate) async fn ledger(lab: Shared<'_>, change: Option<ledger::Change>) -> Result<ledger::Ledger> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(ledger::open(lab.root(), change)?)).await
+}
+
+/// As etiquetas dos itens da tela e das pilhas, depois da mudança quando a tela pede uma.
+#[tauri::command]
+pub(crate) async fn item_tags(lab: Shared<'_>, items: Vec<item_tags::Piece>, change: Option<item_tags::Change>) -> Result<item_tags::View> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(item_tags::open(lab.root(), &items, change)?)).await
+}
+
+/// A rota fixada depois do que a pessoa pediu no cartão, e onde o item está nela.
+#[tauri::command]
+pub(crate) async fn pinned_route(lab: Shared<'_>, text: String, item: Value, change: pin::Change) -> Result<pin::View> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(pin::open(lab.root(), &text, &item, Some(change))?)).await
+}
+
+/// A lista de desejos, depois da mudança quando a tela pede uma.
+#[tauri::command]
+pub(crate) async fn wishlist(lab: Shared<'_>, change: Option<wishlist::Change>) -> Result<wishlist::View> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(wishlist::open(lab.root(), change)?)).await
+}
+
+/// As notas de patch guardadas e o que elas tocam, trocadas antes quando a tela manda outras.
+#[tauri::command]
+pub(crate) async fn patch_notes(lab: Shared<'_>, new: Option<patch_notes::Source>) -> Result<Option<patch_notes::View>> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(patch_notes::open(lab.root(), new)?)).await
+}
+
+/// Os passos de craft do item do cartão ou, sem ele, de todos, depois da mudança quando há uma.
+#[tauri::command]
+pub(crate) async fn craft_history(
+    lab: Shared<'_>,
+    text: Option<String>,
+    item: Option<Value>,
+    change: Option<sequence::Change>,
+) -> Result<sequence::View> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.craft_history(text.as_deref().zip(item.as_ref()), change)).await
+}
+
+/// Onde a pessoa está, o que já pegou e as notas dela, depois da mudança quando a tela pede uma.
+#[tauri::command]
+pub(crate) async fn area_guide(lab: Shared<'_>, change: Option<area_guide::Change>) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.area_guide(change)).await
+}
+
+/// Nome de cada área pelo identificador do log, para procurar sem ler o log.
+#[tauri::command]
+pub(crate) async fn area_names(lab: Shared<'_>) -> Result<BTreeMap<String, String>> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(area_guide::names(lab.root()))).await
+}
+
+/// O stash guardado, trocado antes quando a tela manda um.
+#[tauri::command]
+pub(crate) async fn stash(lab: Shared<'_>, new: Option<stash::Stash>) -> Result<stash::Stash> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(stash::open(lab.root(), new)?)).await
+}
+
+/// Salva a planilha em Downloads e devolve o caminho.
+#[tauri::command]
+pub(crate) async fn export_ledger(text: String) -> Result<String> {
+    blocking(move || {
+        let missing = || CommandError::new("file_failed", "no downloads folder").with(json!({ "path": "Downloads" }));
+        let dir = dirs::download_dir().filter(|dir| dir.is_dir()).or_else(dirs::home_dir).ok_or_else(missing)?;
+        Ok(ledger::export(&dir, &text)?.to_string_lossy().into())
+    })
+    .await
+}
+
 /// Reads the stash tab in a picture that the player pasted, sent as the raw bytes of the file.
 #[tauri::command]
 pub(crate) async fn read_stash(lab: Shared<'_>, request: Request<'_>) -> Result<Value> {
@@ -170,10 +366,13 @@ pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
             "craftWorking": capture::is_working(&app, settings.craft_key()),
             "tabKey": settings.tab_key(),
             "tabWorking": capture::is_working(&app, settings.tab_key()),
+            "areaKey": settings.area_key(),
+            "areaWorking": capture::is_working(&app, settings.area_key()),
+            "presence": cfg!(windows),
             "settings": settings,
             "active": lab.root().active_build().ok().as_deref().and_then(build_name),
             "builds": builds,
-            "plans": planner::plans(),
+            "plans": library::list(lab.root()),
             "agents": exileway_assistant::installed(),
         }))
     })
@@ -184,7 +383,7 @@ pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
 pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) -> Result<()> {
     let lab = lab.inner().clone();
     let old = Settings::load(lab.root());
-    let keys = [settings.capture_key(), settings.craft_key(), settings.tab_key()];
+    let keys = [settings.capture_key(), settings.craft_key(), settings.tab_key(), settings.area_key()];
     if let Some(repeated) = (1..keys.len()).find(|i| !keys[*i].is_empty() && keys[..*i].contains(&keys[*i])) {
         let key = keys[repeated];
         return Err(CommandError::new("shortcut_repeated", "each action needs its own shortcut").with(json!({ "key": key })));
@@ -192,10 +391,19 @@ pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) 
     capture::replace_shortcut(&app, old.capture_key(), settings.capture_key())?;
     capture::replace_shortcut(&app, old.craft_key(), settings.craft_key())?;
     capture::replace_shortcut(&app, old.tab_key(), settings.tab_key())?;
+    capture::replace_shortcut(&app, old.area_key(), settings.area_key())?;
+    presence::apply(&app, &old, &settings)?;
     if old.plan != settings.plan {
         lab.forget_snapshots();
     }
-    blocking(move || Ok(settings.save(lab.root())?)).await
+    blocking(move || {
+        settings.save(lab.root())?;
+        if settings.other_builds.is_empty() {
+            lab.close_others(lab.next_turn());
+        }
+        Ok(())
+    })
+    .await
 }
 
 #[tauri::command]

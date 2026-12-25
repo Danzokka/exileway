@@ -39,11 +39,30 @@ function startLab(fresh, action, text = 'Cenário novo no E se') {
 }
 const itemLines = () => state.lab.item.split('\n');
 const labSlots = () => Object.keys(D.gear).map(s => [s, slotName(s), { icon: itemPic(D.gear[s].name, D.gear[s].base), note: esc(D.gear[s].name) }]);
+/* o que o assistente recebe quando a pessoa pede uma peça; os valores vão como número puro para a busca */
+function pieceQuestion(slot, worn, { min, max, coin }) {
+  const from = readNumber(min), to = readNumber(max), name = COINS.find(c => c[0] === coin)[1];
+  const range = from && to ? `de ${fmt(from)} a ${fmt(to)} ${name}` : to ? `até ${fmt(to)} ${name}` : from ? `a partir de ${fmt(from)} ${name}` : 'sem limite de preço';
+  const limits = [from && `min_price ${from}`, to && `max_price ${to}`, (from || to) && `currency ${coin}`].filter(Boolean).join(', ');
+  return {
+    text: `Procure uma peça para ${slotName(slot)}, ${range}. Comece pela melhor peça possível e quanto DPS ela daria, depois desça até o que cabe na faixa, dizendo quanto se perde em relação ao teto.`,
+    body: `the ${slot} slot, now with "${worn}"${limits ? `; search with ${limits}` : ''}`
+  };
+}
+const budgetProblem = ({ min, max }) => { const from = readNumber(min), to = readNumber(max); return Number.isNaN(from + to) ? 'Escreva só o número, como 35 ou 1.000.' : to && from > to ? 'O mínimo está maior que o máximo.' : ''; };
+const budgetHtml = () => { const b = state.budget; return `<div class="field budget"><span class="m">Ou peça ao assistente uma peça nesta faixa de preço</span><div class="acts">${amount('ask-min', { value: b.min, placeholder: 'mínimo', label: 'Preço mínimo', data: 'aria-describedby="ask-note"' })}<span class="m">a</span>${amount('ask-max', { value: b.max, placeholder: 'máximo', label: 'Preço máximo', data: 'aria-describedby="ask-note"' })}${select('ask-coin', COINS, b.coin, { label: 'Moeda' })}</div><span class="no" id="ask-note" role="status"></span><div class="acts">${button('Procurar com o assistente', { icon: 'spark', data: 'id="ask-piece"' })}</div></div>`; };
+async function askPiece() {
+  const { slot } = state.lab, worn = D.gear[slot], problem = budgetProblem(state.budget);
+  if (problem) return $(Number.isNaN(readNumber(state.budget.min)) ? '#ask-min' : '#ask-max').focus();
+  const { text, body } = pieceQuestion(slot, worn.name, state.budget);
+  await openChat(); if (!CHAT.agents.length) return;
+  putAsk(draftOf(text, [{ kind: 'gear', label: slotName(slot), icon: itemPic(worn.name, worn.base), body }], screenContext()));
+}
 /* the piece being tried: what the engine read of its text, or the field to paste one */
 function pieceHtml() {
   const l = state.lab, piece = LAB.piece, worn = D.gear[l.slot];
   if (!l.item.trim() || !piece) return `<div class="field" style="margin-top:10px">${area('lab-item', { value: l.item, placeholder: 'Cole aqui o texto do item copiado no jogo ou no trade', label: 'Texto do item' })}</div>
-      <div class="acts" style="margin-top:10px">${worn?.text ? button('Mudar a peça em uso', { icon: 'edit', data: 'id="lab-worn"' }) : ''}${RATED.items.some(i => !i.error) ? button('Usar um item copiado', { icon: 'paste', kind: 'gh', data: 'id="lab-copied" aria-haspopup="listbox"' }) : ''}</div>`;
+      <div class="acts" style="margin-top:10px">${worn?.text ? button('Mudar a peça em uso', { icon: 'edit', data: 'id="lab-worn"' }) : ''}${RATED.items.some(i => !i.error) ? button('Usar um item copiado', { icon: 'paste', kind: 'gh', data: 'id="lab-copied" aria-haspopup="listbox"' }) : ''}</div>${worn && SEARCH_SLOTS.includes(l.slot) ? budgetHtml() : ''}`;
   const removable = new Set(itemLines().map(bareLine)), skipped = LAB.result?.skipped || [];
   return `<div class="labi"><div class="pic">${itemPic(piece.title, piece.base)}</div><div><b class="b ${RARITIES[piece.rarity] || ''}">${esc(piece.title)}</b><p class="m">${esc(piece.base)}${piece.detail.quality ? `, qualidade +${esc(piece.detail.quality)}%` : ''}</p>${affixMarks({ rarity: RARITIES[piece.rarity], detail: piece.detail })}</div></div>
     <div style="margin-top:8px">${piece.detail.mods.map(m => `<div class="lm2${skipped.includes(m.line) ? ' bad' : ''}">${modGlyph(m.line)}<p class="M${esc(m.origin || 'explicit')}">${esc(m.line)}${skipped.includes(m.line) ? '<small>não entra na conta</small>' : ''}</p>${tierTag(m) || '<span></span>'}${removable.has(m.line) ? button('', { icon: 'x', kind: 'gh', name: `Tirar ${esc(m.line)}`, data: `data-cut="${esc(m.line)}"` }) : '<span></span>'}</div>`).join('')}</div>
@@ -56,8 +75,8 @@ function modsHtml() {
 }
 const labSockets = () => `<div class="scks">${mainGroup().gems.slice(1).map(g => { const to = state.lab.swaps[g.name], by = supportWorth(g.name); return `<button type="button" class="sck${to ? ' new' : ''}" data-from="${esc(g.name)}" aria-haspopup="listbox" aria-expanded="false" aria-label="Trocar ${esc(g.name)}">${to ? `<span class="gm">${gemPic(to)}</span>` : gemRing(g)}<span>${esc(to || g.name)}</span>${to ? `<b class="ac">trocado</b>` : `<b class="${by ? 'm' : 'd'}">${by ? sgn(by) : 'sem DPS'}</b>`}</button>`; }).join('')}</div>`;
 function gemColumns() {
-  const need = new Map(D.attributes.mainGem?.map(g => [g.level, g.char])), top = D.gemLevels.at(-1).dps;
-  return `<div class="cols">${D.gemLevels.map(g => `<span class="${g.level === state.lab.gem ? 'on' : ''}"><b>${need.get(g.level) > state.lab.level ? glyph('lock').replace('class="g"', 'class="g" style="width:12px;height:12px;margin:0 auto 2px;color:var(--wa)"') : ''}</b><i style="--f:${g.dps / top}"></i>${g.level}</span>`).join('')}</div>`;
+  const need = new Map(D.attributes.mainGem?.map(g => [g.level, g.char])), top = D.gemLevels.at(-1).dps || 1;
+  return `<div class="cols">${D.gemLevels.map(g => `<span class="${g.level === state.lab.gem ? 'on' : ''}" style="--f:${g.dps / top}"><b>${need.get(g.level) > state.lab.level ? glyph('lock').replace('class="g"', 'class="g" style="width:12px;height:12px;margin:0 auto 2px;color:var(--wa)"') : ''}</b><i></i>${g.level}</span>`).join('')}</div>`;
 }
 const gemNote = () => { const need = D.attributes.mainGem?.find(g => g.level === state.lab.gem)?.char; return need > state.lab.level ? `<span class="wa">pede personagem nível ${need}</span>` : ''; };
 
@@ -115,7 +134,11 @@ PAGES.lab = {
         } catch (e) { if (seq === LAB.seq) paint(LAB.result, { error: errorText(e) }); }
       }, 350);
     };
-    const paintPiece = () => { const box = $('#lab-piece'); if (!box) return; const here = box.contains(document.activeElement); box.innerHTML = pieceHtml(); if (here) ($('#lab-add') || $('#lab-item')).focus(); if ($('#lab-item')) onArea('lab-item', text => { l.item = text; clearTimeout(LAB.reading); LAB.reading = setTimeout(() => readPiece(), 300); }); };
+    const paintPiece = () => { const box = $('#lab-piece'); if (!box) return; const here = box.contains(document.activeElement); box.innerHTML = pieceHtml(); if (here) ($('#lab-add') || $('#lab-item')).focus(); if ($('#lab-item')) onArea('lab-item', text => { l.item = text; clearTimeout(LAB.reading); LAB.reading = setTimeout(() => readPiece(), 300); });
+      if (!$('#ask-piece')) return;
+      const check = () => { save(); $('#ask-note').textContent = budgetProblem(state.budget); };
+      for (const key of ['min', 'max']) $(`#ask-${key}`).oninput = e => { state.budget[key] = e.target.value; markNumber(e.target); check(); };
+      onSelect('ask-coin', COINS, coin => { state.budget.coin = coin; check(); }); check(); };
     const putSlot = slot => { l.slot = slot; const owner = $('#lab-slot'), option = labSlots().find(o => o[0] === slot); if (owner && option) { owner.dataset.value = slot; owner.innerHTML = `${optionFace(option)}${glyph('down')}`; } };
     /* the slot is the one Comparar would choose, unless the person keeps another one that fits */
     const readPiece = async keep => {
@@ -143,7 +166,8 @@ PAGES.lab = {
     onSelect('lab-slot', labSlots(), k => { l.slot = k; if (LAB.piece || !l.item.trim()) paintPiece(); measure(); });
     $('#lab-piece').onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.id === 'lab-worn') putItem(D.gear[l.slot].text, l.slot);
+      if (b.id === 'ask-piece') askPiece();
+      else if (b.id === 'lab-worn') putItem(D.gear[l.slot].text, l.slot);
       else if (b.id === 'lab-out-item') { LAB.piece = null; putItem(''); }
       else if (b.id === 'lab-put') addLine();
       else if (b.dataset.cut) { const lines = itemLines(); lines.splice(lines.findLastIndex(x => bareLine(x) === b.dataset.cut), 1); putItem(lines.join('\n'), l.slot); }

@@ -5,21 +5,20 @@ mod pool;
 mod stages;
 
 use crate::root::{modified_at, read_json, write_atomic};
-use crate::{advice, art, planner, Result, Root, Settings};
+use crate::{advice, art, history, planner, Result, Root, Settings};
 use exileway_pob::{Character, Gem, Item};
 use exileway_trade::{search_link, DEFAULT_LEAGUE};
 use jobs::{first_jobs, gem_levels, levels, mods_for};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
-use stages::{highest, Need, WantedItem};
 use std::collections::BTreeSet;
 use std::path::Path;
 
 pub(crate) use pool::{Pool, Results};
-pub(crate) use stages::StageGoals;
+pub(crate) use stages::{highest, Need, StageGoals, WantedItem};
 
 /// Version of the content of `data.json`; the screens collect again when they find another one.
-pub const DATA_VERSION: u32 = 4;
+pub const DATA_VERSION: u32 = 5;
 /// Name of the only stage of a player who follows no build.
 pub const OWN_STAGE: &str = "own";
 /// Slots shown on the character screen, in order.
@@ -101,17 +100,18 @@ fn merged(mut target: Value, extra: &Value) -> Value {
 /// Fails when the build has no main skill, the engine stops or a file cannot be read or written.
 pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64> {
     let ui = root.ui();
-    let character = Character::load(build)?;
+    let modified = modified_at(build);
+    let character = root.character(build)?;
     let main = character.main_gems()?;
     let tree: Value = read_json(&ui.join("tree.json"))?;
-    let notes: Value = read_json(&ui.join("notes.json"))?;
+    let notes: advice::Notes = read_json(&ui.join("notes.json"))?;
     let key = planner::ascendancy_key(root, &character.ascendancy).unwrap_or_default();
-    let plan = planner::followed(planner::plans(), Settings::load(root).plan.as_deref(), &key);
+    let plan = planner::followed(planner::plans(root), Settings::load(root).plan.as_deref(), &key);
     let own = [planner::Stage { name: OWN_STAGE.into(), plan: Value::Null }];
     let stages = plan.as_ref().map_or(&own[..], |p| &p.stages);
     let league = character.league.as_deref().unwrap_or(DEFAULT_LEAGUE);
 
-    let mut pool = Pool::start(root, build)?;
+    let mut pool = Pool::start(root, build, character.main_group)?;
     let catalog = pool.ask(json!({ "catalog": true }))?;
     let goals: Vec<StageGoals> = match &plan {
         Some(plan) => plan.stages.iter().map(|s| StageGoals::from_plan(&s.plan, &catalog)).collect(),
@@ -156,6 +156,8 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         .map(|l| Ok(json!({ "level": l, "dps": first.need(&format!("gem|{l}"))?["CombinedDPS"] })))
         .collect::<Result<Vec<_>>>()?;
 
+    let subject = advice::Subject { character: &character, skill: &main[0].name, edges: &tree["edges"] };
+    let patch = catalog["patch"].as_str().unwrap_or_default();
     let facts = advice::Facts {
         character: &character,
         main,
@@ -166,6 +168,8 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         catalog: &catalog,
         lookup: &lookup,
         notes: &notes,
+        subject,
+        patch,
         gear: &gear,
         supports: &supports,
         without: &without,
@@ -185,9 +189,10 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         },
         "build": build.file_stem().map(|n| n.to_string_lossy()),
         "tree": own_tree(&character, stages, &lookup),
-        "modified": modified_at(build),
+        "modified": modified,
         "base": base,
         "main": character.main_group,
+        "mainSaved": Character::load(build)?.main_group,
         "groups": groups,
         "gear": gear.iter().map(|piece| (piece.slot.clone(), json!(piece))).collect::<Map<_, _>>(),
         "mods": mods.iter().map(|m| Ok(json!({ "mod": m, "dps": first.need(&format!("mod|{m}"))?["CombinedDPS"] }))).collect::<Result<Vec<_>>>()?,
@@ -200,9 +205,10 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         "maxhit": max_hits(&character, base, &first)?,
         "art": art,
         "actions": advice.actions,
+        "notes": advice.notes,
         "path": advice.path,
         "combined": advice.combined,
-        "caveats": notes["caveats"],
+        "caveats": notes.caveats_for(&subject, patch),
         "swaps": advice.swaps,
         "attributes": {
             "current": pick(base, &ATTRIBUTES),
@@ -214,6 +220,8 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
         },
     });
     write_atomic(&ui.join("data.json"), data.to_string().as_bytes())?;
+    // A medição já vale sem o histórico; a tela dele tenta de novo e mostra o erro.
+    let _ = history::record(root, build, modified, base);
     Ok(number(base, "CombinedDPS"))
 }
 
@@ -240,9 +248,9 @@ fn look_up(
     goals: &[StageGoals],
     gear: &[GearPiece],
     stages: &[planner::Stage],
-    notes: &Value,
+    notes: &advice::Notes,
 ) -> Result<Value> {
-    let new_uniques = notes["unique_bases"].as_object().cloned().unwrap_or_default();
+    let new_uniques = notes.unique_bases.clone();
     let mut gems: BTreeSet<&str> = character.groups.iter().flat_map(|g| g.gems.iter().map(|x| x.name.as_str())).collect();
     let mut bases: BTreeSet<&str> = gear.iter().map(|piece| piece.item.base.as_str()).collect();
     bases.extend(new_uniques.values().filter_map(Value::as_str));
@@ -304,7 +312,7 @@ fn stage_json(character: &Character, stage: &planner::Stage, goals: &StageGoals,
     let points = if stage.plan.is_null() { character.nodes.len() } else { stage.passives().len() };
     json!({
         "name": stage.name, "dps": result["CombinedDPS"], "life": result["Life"], "es": result["EnergyShield"],
-        "points": points, "skills": goals.skills, "slots": slots,
+        "points": points, "skills": goals.skills, "slots": slots, "runes": stage.plan["runes"],
     })
 }
 
@@ -317,7 +325,10 @@ fn groups(character: &Character, base: &Value, first: &Results, catalog: &Value)
         let dps = first.get(&format!("group|{}", i + 1)).map(|r| r["CombinedDPS"].clone());
         let off = first.get(&format!("off|{}", i + 1)).filter(|r| r["error"].is_null());
         let spirit = off.map(|r| number(r, "SpiritUnreserved") - number(base, "SpiritUnreserved"));
-        json!({ "gems": group.gems.iter().map(gem_json).collect::<Vec<_>>(), "slot": group.slot, "dps": dps, "spirit": spirit })
+        let measure = first.get(&format!("group|{}", i + 1)).map(|r| r["measure"].clone());
+        json!({
+            "gems": group.gems.iter().map(gem_json).collect::<Vec<_>>(), "slot": group.slot, "dps": dps, "measure": measure, "spirit": spirit,
+        })
     };
     character.groups.iter().enumerate().map(group_json).collect()
 }

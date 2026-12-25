@@ -35,6 +35,19 @@ const SITES: [(&str, &str, &str); 5] = [
 ///
 /// Fails when the text is not a Path of Exile 2 build, the site does not answer or the file cannot be written.
 pub fn import(root: &Root, text: &str) -> Result<String> {
+    let xml = read(text)?;
+    let character = Character::from_xml(&xml)?;
+    let who = who(&character);
+    let folder = root.local_builds();
+    fs::create_dir_all(&folder).map_err(Error::file(&folder))?;
+    let folders: Vec<_> = saved_builds().chain([folder.clone()]).collect();
+    let name = free_name(&format!("{} {}", file_safe(who), character.level), &xml, &folders);
+    write_atomic(&folder.join(format!("{name}.xml")), xml.as_bytes())?;
+    Ok(name)
+}
+
+/// O XML por trás de um código ou link, ou o próprio XML.
+pub(crate) fn read(text: &str) -> Result<String> {
     let text = text.trim();
     let xml = if text.starts_with('<') {
         text.to_string()
@@ -48,17 +61,19 @@ pub fn import(root: &Root, text: &str) -> Result<String> {
     } else {
         decode(text)?
     };
-    if !xml.contains(ROOT_TAG) {
-        return Err(Error::NotABuild);
+    if xml.contains(ROOT_TAG) {
+        Ok(xml)
+    } else {
+        Err(Error::NotABuild)
     }
-    let character = Character::from_xml(&xml)?;
-    let who = if character.ascendancy.is_empty() || character.ascendancy == "None" { &character.class } else { &character.ascendancy };
-    let folder = root.local_builds();
-    fs::create_dir_all(&folder).map_err(Error::file(&folder))?;
-    let folders: Vec<_> = saved_builds().chain([folder.clone()]).collect();
-    let name = free_name(&format!("{} {}", file_safe(who), character.level), &xml, &folders);
-    write_atomic(&folder.join(format!("{name}.xml")), xml.as_bytes())?;
-    Ok(name)
+}
+
+/// A ascendência, ou a classe de quem não tem uma.
+pub(crate) fn who(character: &Character) -> &str {
+    match character.ascendancy.as_str() {
+        "" | "None" => &character.class,
+        ascendancy => ascendancy,
+    }
 }
 
 /// The code of the build in use, as Path of Building imports it.
@@ -90,7 +105,7 @@ pub fn send_to_pob(root: &Root) -> Result<String> {
 }
 
 /// The class comes from a stranger's file, so nothing in it may work as a path.
-fn file_safe(class: &str) -> String {
+pub(crate) fn file_safe(class: &str) -> String {
     let kept: String = class.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-')).take(MAX_CLASS).collect();
     match kept.trim() {
         "" => "Build".into(),

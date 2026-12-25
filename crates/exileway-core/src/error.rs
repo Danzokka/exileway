@@ -49,6 +49,9 @@ pub enum Error {
     /// The link is not from a site that shares Path of Building codes.
     #[error("this link does not carry a Path of Building code")]
     UnknownBuildLink,
+    /// Um arquivo enviado não é do planner do jogo.
+    #[error("not a guide of the game planner: {0}")]
+    NotAGuide(String),
     /// The site with the build did not answer.
     #[error("the build could not be downloaded: {0}")]
     DownloadFailed(String),
@@ -58,6 +61,9 @@ pub enum Error {
     /// The exchange did not answer and there are no saved prices.
     #[error("no prices for {0} now")]
     NoPrices(String),
+    /// As peças escolhidas disputam o mesmo espaço.
+    #[error("these pieces do not fit together")]
+    SetDoesNotFit,
     /// An engine worker crashed.
     #[error("a Path of Building engine crashed")]
     EngineCrashed,
@@ -67,6 +73,9 @@ pub enum Error {
     /// No tool has this name.
     #[error("unknown tool: {0}")]
     UnknownTool(String),
+    /// A pessoa desligou este dado para o assistente.
+    #[error("the player turned {0} off for the assistant: answer without it and say so")]
+    NotShared(&'static str),
     /// A tool argument is missing or invalid.
     #[error("invalid argument {name}: {reason}")]
     InvalidArgument {
@@ -96,6 +105,9 @@ pub enum Error {
     /// No build file was found in the game planner.
     #[error("no build in the game planner: download a .build file and put it in the BuildPlanner folder")]
     NoPlan,
+    /// O assistente citou um nome ou trecho que não está nas notas de patch.
+    #[error("{0}: this name with this quote is not in the patch notes: copy both from patch_notes")]
+    NotInNotes(String),
     /// The followed build has no such stage.
     #[error("unknown stage; available: {0}")]
     UnknownStage(String),
@@ -114,13 +126,16 @@ impl Error {
             Error::File { .. } => "file_failed",
             Error::InvalidFile { .. } => "file_invalid",
             Error::NotABuild => "not_a_build",
+            Error::NotAGuide(_) => "not_a_guide",
             Error::UnknownBuildLink => "unknown_build_link",
             Error::DownloadFailed(_) => "download_failed",
             Error::NoPobFolder => "no_pob_folder",
             Error::NoPrices(_) => "no_prices",
+            Error::SetDoesNotFit => "set_does_not_fit",
             Error::EngineCrashed => "engine_stopped",
             Error::MissingResult(_) => "missing_result",
             Error::UnknownTool(_) => "unknown_tool",
+            Error::NotShared(_) => "not_shared",
             Error::InvalidArgument { .. } => "invalid_argument",
             Error::SupportNotSocketed(_) => "support_not_socketed",
             Error::NoUsefulMods(_) => "no_useful_mods",
@@ -129,6 +144,7 @@ impl Error {
             Error::NotAPicture => "not_a_picture",
             Error::NoStashTab => "no_stash_tab",
             Error::NoGameLog => "no_game_log",
+            Error::NotInNotes(_) => "not_in_notes",
             Error::UnknownStage(_) => "unknown_stage",
         }
     }
@@ -140,7 +156,9 @@ impl Error {
             Error::UnknownStat(stat) => json!({ "text": stat.0 }),
             Error::InvalidBuildName(name) | Error::BuildNotFound(name) | Error::MissingResult(name) => json!({ "name": name }),
             Error::File { path, .. } | Error::InvalidFile { path, .. } => json!({ "path": path }),
-            Error::UnknownTool(name) | Error::SupportNotSocketed(name) => json!({ "name": name }),
+            Error::NotAGuide(name) | Error::NotInNotes(name) | Error::UnknownTool(name) | Error::SupportNotSocketed(name) => {
+                json!({ "name": name })
+            }
             Error::InvalidArgument { name, .. } => json!({ "name": name }),
             Error::NoUsefulMods(slot) => json!({ "slot": slot }),
             _ => json!({}),

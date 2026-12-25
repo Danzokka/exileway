@@ -1,7 +1,7 @@
 use crate::collect::Progress;
 use crate::{Error, Result, Root};
 use exileway_pob::{single, Engine, Rejection};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -38,19 +38,22 @@ impl Results {
 pub(crate) struct Pool {
     engines: Vec<Engine>,
     build: PathBuf,
+    /// Posição da skill principal, que a pessoa pode trocar no app.
+    main: usize,
 }
 
 impl Pool {
-    pub(crate) fn start(root: &Root, build: &Path) -> Result<Self> {
+    pub(crate) fn start(root: &Root, build: &Path, main: usize) -> Result<Self> {
         let size = thread::available_parallelism().map_or(1, |n| n.get() / 2).clamp(1, 4);
         let engines = thread::scope(|s| {
             let starting: Vec<_> = (0..size).map(|_| s.spawn(|| Engine::start(root.as_path()))).collect();
             starting.into_iter().map(|t| Ok(t.join().map_err(|_| Error::EngineCrashed)??)).collect::<Result<_>>()
         })?;
-        Ok(Pool { engines, build: build.into() })
+        Ok(Pool { engines, build: build.into(), main })
     }
 
-    pub(crate) fn ask(&mut self, request: Value) -> Result<Value> {
+    pub(crate) fn ask(&mut self, mut request: Value) -> Result<Value> {
+        request["main"] = json!(self.main);
         Ok(single(self.engines[0].ask(&self.build, request)?)?)
     }
 
@@ -62,10 +65,10 @@ impl Pool {
     pub(crate) fn run(&mut self, jobs: &[Value], progress: Progress<'_>) -> Result<Results> {
         let (next, done) = (AtomicUsize::new(0), AtomicUsize::new(0));
         let results = Mutex::new(HashMap::with_capacity(jobs.len()));
-        let build = &self.build;
+        let (build, main) = (&self.build, self.main);
         let work = |engine: &mut Engine| -> Result<()> {
             while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                for result in engine.calc(build, std::slice::from_ref(job))? {
+                for result in engine.ask(build, json!({ "main": main, "jobs": [job] }))? {
                     let name = result["name"].as_str().unwrap_or_default().to_string();
                     results.lock().unwrap_or_else(PoisonError::into_inner).insert(name, result);
                 }

@@ -1,6 +1,6 @@
 /* what the log of the game says about the character in use */
 const GAME = { state: 'off' };
-const LOG_READS = 'O app lê níveis, mortes, áreas e trocas no log que o jogo grava. As conversas são ignoradas, e nada sai desta máquina.';
+const LOG_READS = 'O app lê níveis, mortes, áreas (com o número que o jogo dá a cada mapa aberto), trocas, o sinal de um pedido de compra (sem o texto nem o nome) e a hora em que o jogo abriu e fechou, no log que o jogo grava. As conversas são ignoradas, e nada sai desta máquina.';
 const levelsText = () => `No jogo: ${GAME.level}. No save: ${GAME.saved}`;
 
 const GAME_NOTES = {
@@ -19,7 +19,7 @@ async function checkGame() {
   const before = JSON.stringify(GAME);
   try { const now = await api.gameCheck(); Object.keys(GAME).forEach(k => delete GAME[k]); Object.assign(GAME, now); } catch { return; }
   if (JSON.stringify(GAME) === before) return;
-  paintGame(); if ($('#game-box')) paintGameBox();
+  paintGame(); if ($('#game-box')) { paintGameBox(); paintNotices(); }
   const mark = `${D?.build}|${GAME.level}`;
   if (D && GAME.state === 'behind' && state.toldLevel !== mark) { state.toldLevel = mark; save(); say({ icon: glyph('warn'), text: levelsText(), value: 'Atualizar', run: () => openRefresh('Atualizar o personagem') }); }
 }

@@ -25,7 +25,7 @@ pub(crate) fn choose_build(root: &Root, name: &str) -> Result<()> {
 }
 
 pub(crate) fn plans(root: &Root, follow: Option<usize>) -> Result<()> {
-    let all = planner::plans();
+    let all = planner::plans(root);
     if let Some(number) = follow {
         let plan = number.checked_sub(1).and_then(|i| all.get(i)).context("no plan with this number")?;
         Settings { plan: Some(plan.id.clone()), ..Settings::load(root) }.save(root)?;

@@ -25,14 +25,14 @@ function tabChanges() {
   Object.entries(now).forEach(([name, n]) => { next[name] = others(name) ? Math.max(0, pileOf(name) - (old[name] || 0)) + n : n; });
   const unnamed = TAB.rows.filter(r => !r.name).flatMap(r => r.names), gone = Object.keys(old).filter(name => !(name in now) && !unnamed.includes(name) && pileOf(name));
   gone.forEach(name => { next[name] = others(name) ? Math.max(0, pileOf(name) - old[name]) : 0; });
-  return { at, now, next, gone };
+  return { at, now, next, gone, unnamed };
 }
 function saveTab() {
-  const { at, now, next } = tabChanges(), was = { stash: { ...state.stash }, tabs: [...state.tabs] };
+  const { at, now, next, unnamed } = tabChanges(), was = { stash: { ...state.stash }, tabs: [...state.tabs], stashAt: state.stashAt }, kept = keepCount(now, state.tabs[at], unnamed);
   Object.entries(next).forEach(([name, n]) => putPile(name, n));
   if (at < 0) state.tabs.push(now); else state.tabs[at] = now;
   save(); closeTab(); route();
-  say({ icon: glyph('check'), text: `${plural(Object.keys(now).length, 'item guardado', 'itens guardados')} no stash`, value: 'Desfazer', run: () => { Object.assign(state, was); save(); if (ROUTE.id === 'stash') route(); } });
+  say({ icon: glyph('check'), text: `${plural(Object.keys(now).length, 'item guardado', 'itens guardados')} no stash`, value: 'Desfazer', run: () => { Object.assign(state, was); save(); kept.then(count => count && editLedger(dropCount(count))); if (ROUTE.id === 'stash') route(); } });
 }
 
 async function readPicture(file) {

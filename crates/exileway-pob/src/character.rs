@@ -3,11 +3,16 @@ use quick_xml::escape::unescape;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::path::Path;
 
 type Attributes = HashMap<String, String>;
+
+/// Escolhas de uma gema que mudam a conta sem mudar nome, nível ou qualidade.
+const GEM_CHOICES: [&str; 8] =
+    ["enabled", "enableGlobal1", "enableGlobal2", "count", "statSetIndex", "skillPart", "skillStageCount", "skillMinion"];
+const SKILL_CHOICES: [&str; 4] = ["enabled", "set1", "set2", "mainActiveSkill"];
 
 /// A gem socketed in the character.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -55,6 +60,10 @@ pub struct Character {
     pub gear: BTreeMap<String, String>,
     /// Gem groups.
     pub groups: Vec<Group>,
+    /// Texto da jewel em cada encaixe da árvore em uso.
+    pub jewels: BTreeMap<u32, String>,
+    /// O resto que muda os números: opções do Config, gemas desligadas e atributos escolhidos na árvore.
+    pub setup: BTreeSet<String>,
 }
 
 impl Character {
@@ -109,9 +118,24 @@ struct Parser {
     items: HashMap<String, String>,
     slots: Vec<(String, String, String)>,
     active_set: String,
+    /// Posição da árvore em uso entre as salvas e da que está sendo lida.
+    active_spec: u32,
+    spec: u32,
+    active_skills: String,
+    /// Skill set being read; old files have none.
+    skills: Option<String>,
     set: String,
     item: Option<String>,
     group: Option<Group>,
+    /// Se a árvore que está sendo lida é a que vale.
+    in_tree: bool,
+    sockets: Vec<(u32, String)>,
+    tree_choices: BTreeSet<String>,
+    skill_choices: Vec<String>,
+    active_config: String,
+    in_config: bool,
+    config: Option<String>,
+    custom_mods: Option<String>,
 }
 
 impl Parser {
@@ -121,13 +145,26 @@ impl Parser {
             items: HashMap::new(),
             slots: Vec::new(),
             active_set: "1".into(),
+            active_spec: 1,
+            spec: 0,
+            active_skills: "1".into(),
+            skills: None,
             set: String::new(),
             item: None,
             group: None,
+            in_tree: false,
+            sockets: Vec::new(),
+            tree_choices: BTreeSet::new(),
+            skill_choices: Vec::new(),
+            active_config: "1".into(),
+            in_config: false,
+            config: None,
+            custom_mods: None,
         }
     }
 
     fn open(&mut self, tag: &str, a: &Attributes) {
+        let reads_config = self.reads_config();
         let character = &mut self.character;
         match tag {
             "Build" => {
@@ -137,9 +174,39 @@ impl Parser {
                 character.main_group = number(a, "mainSocketGroup").unwrap_or(1) as usize;
             }
             "Import" => character.league = a.get("lastLeague").filter(|l| !l.is_empty()).cloned(),
-            "Spec" if character.nodes.is_empty() => {
+            "Tree" => self.active_spec = number(a, "activeSpec").unwrap_or(1),
+            "Spec" => {
+                self.spec += 1;
+                // Um build pode guardar várias árvores; sem a marcada, vale a primeira.
+                self.in_tree = self.spec == 1 || self.spec == self.active_spec;
+                if !self.in_tree {
+                    return;
+                }
+                self.sockets.clear();
+                self.tree_choices.clear();
                 character.nodes = a.get("nodes").into_iter().flat_map(|n| n.split(',')).filter_map(|n| n.parse().ok()).collect();
             }
+            "Socket" if self.in_tree => {
+                self.sockets.extend(number(a, "nodeId").zip(a.get("itemId").cloned()));
+            }
+            "AttributeOverride" | "VariantOverride" | "WeaponSet1" | "WeaponSet2" if self.in_tree => {
+                let choices = a.iter().filter(|(_, value)| !value.is_empty()).map(|(key, value)| format!("{tag} {key}={value}"));
+                self.tree_choices.extend(choices);
+            }
+            "Config" => {
+                self.in_config = true;
+                self.active_config = a.get("activeConfigSet").cloned().unwrap_or_else(|| "1".into());
+            }
+            // Um <Config/> vazio não tem fechamento.
+            "Calcs" => self.in_config = false,
+            "ConfigSet" => self.config = a.get("id").cloned(),
+            "Input" if reads_config => {
+                let value = ["number", "boolean", "string"].iter().find_map(|kind| a.get(*kind));
+                character.setup.extend(a.get("name").zip(value).map(|(name, value)| format!("Config {name}={value}")));
+            }
+            "CustomModifierBlock" if a.get("enabled").is_none_or(|on| on == "true") => self.custom_mods = Some(String::new()),
+            "Skills" => self.active_skills = a.get("activeSkillSet").cloned().unwrap_or_else(|| "1".into()),
+            "SkillSet" => self.skills = a.get("id").cloned(),
             "Items" => self.active_set = a.get("activeItemSet").cloned().unwrap_or_else(|| "1".into()),
             "Item" => self.item = a.get("id").cloned(),
             "ItemSet" => self.set = a.get("id").cloned().unwrap_or_default(),
@@ -148,20 +215,36 @@ impl Parser {
                     self.slots.push((self.set.clone(), name.clone(), id.clone()));
                 }
             }
-            "Skill" => self.group = Some(Group { slot: a.get("slot").cloned(), gems: Vec::new() }),
+            // A posição da skill principal não conta os grupos removidos.
+            "Skill" if a.get("removed").is_some_and(|removed| removed == "true") => {
+                self.group = None;
+                self.skill_choices.clear();
+            }
+            "Skill" => {
+                self.group = Some(Group { slot: a.get("slot").cloned(), gems: Vec::new() });
+                self.skill_choices = choices(a, &SKILL_CHOICES);
+            }
             "Gem" => {
                 if let (Some(group), Some(name)) = (self.group.as_mut(), a.get("nameSpec").filter(|n| !n.is_empty())) {
                     let (level, quality) = (number(a, "level").unwrap_or(1), number(a, "quality").unwrap_or(0));
                     group.gems.push(Gem { name: name.clone(), level, quality });
+                    self.skill_choices.extend(choices(a, &GEM_CHOICES).iter().map(|choice| format!("{name} {choice}")));
                 }
             }
             _ => {}
         }
     }
 
+    /// `Input` também existe fora do Config, e só o conjunto em uso conta.
+    fn reads_config(&self) -> bool {
+        self.in_config && self.config.as_ref().is_none_or(|set| *set == self.active_config)
+    }
+
     fn text(&mut self, text: &str) {
         if let Some(id) = &self.item {
             self.items.entry(id.clone()).or_default().push_str(text);
+        } else if let Some(mods) = &mut self.custom_mods {
+            mods.push_str(text);
         }
     }
 
@@ -169,20 +252,45 @@ impl Parser {
         match tag {
             "Item" => self.item = None,
             "ItemSet" => self.set.clear(),
-            "Skill" => self.character.groups.extend(self.group.take()),
+            "SkillSet" => self.skills = None,
+            "Config" => self.in_config = false,
+            "ConfigSet" => self.config = None,
+            "CustomModifierBlock" => {
+                let mods = trim_lines(&self.custom_mods.take().unwrap_or_default());
+                if !mods.is_empty() && self.reads_config() {
+                    self.character.setup.insert(format!("Config mods={mods}"));
+                }
+            }
+            "Skill" => {
+                let group = self.group.take();
+                if self.skills.as_ref().is_none_or(|set| *set == self.active_skills) {
+                    let skill = group.as_ref().and_then(|g| g.gems.first()).map_or("", |gem| &gem.name).to_string();
+                    self.character.setup.extend(self.skill_choices.drain(..).map(|choice| format!("Skill {skill}: {choice}")));
+                    self.character.groups.extend(group);
+                }
+            }
             _ => {}
         }
     }
 
     fn finish(self) -> Character {
+        let jewels = self.sockets.iter().filter_map(|(node, id)| Some((*node, trim_lines(self.items.get(id)?)))).collect();
+        let mut character = self.character;
+        character.setup.extend(self.tree_choices);
         let gear = self
             .slots
             .into_iter()
             .filter(|(set, _, id)| *set == self.active_set && id != "0")
             .filter_map(|(_, slot, id)| Some((slot, trim_lines(self.items.get(&id)?))))
             .collect();
-        Character { gear, ..self.character }
+        Character { gear, jewels, ..character }
     }
+}
+
+/// Só o que foge do padrão do Path of Building.
+fn choices(a: &Attributes, keys: &[&str]) -> Vec<String> {
+    let chosen = |key: &&&str| a.get(**key).is_some_and(|value| !matches!(value.as_str(), "true" | "1" | "nil"));
+    keys.iter().filter(chosen).map(|key| format!("{key}={}", a[*key])).collect()
 }
 
 fn number(a: &Attributes, key: &str) -> Option<u32> {
@@ -220,6 +328,49 @@ mod tests {
         assert!(matches!(empty.main_gems(), Err(Error::NoMainSkill)));
         let bare = Character::from_xml(r#"<P><Skill slot="Boots"></Skill></P>"#).unwrap();
         assert!(matches!(bare.main_gems(), Err(Error::NoMainSkill)));
+    }
+
+    #[test]
+    fn only_the_tree_and_the_skills_in_use_count() {
+        let xml = r#"<PathOfBuilding2><Skills activeSkillSet="2">
+            <SkillSet id="1"><Skill><Gem nameSpec="Spark"/></Skill></SkillSet><SkillSet id="2"><Skill><Gem nameSpec="Ice Nova"/></Skill></SkillSet>
+            </Skills><Tree activeSpec="2"><Spec nodes="1,2"/><Spec nodes="3,4"/><Spec nodes="5"/></Tree></PathOfBuilding2>"#;
+        let character = Character::from_xml(xml).unwrap();
+        assert_eq!(character.nodes, [3, 4]);
+        assert_eq!(character.groups.iter().map(|g| g.gems[0].name.as_str()).collect::<Vec<_>>(), ["Ice Nova"]);
+    }
+
+    #[test]
+    fn what_changes_the_numbers_besides_items_and_gems_is_read() {
+        let xml = r#"<PathOfBuilding2><Calcs><Input name="skill_number" number="1"/></Calcs>
+            <Skills><SkillSet id="1"><Skill enabled="false" mainActiveSkill="1"><Gem nameSpec="Spark" enabled="true" count="2"/></Skill></SkillSet></Skills>
+            <Tree activeSpec="2"><Spec nodes="1"><Sockets><Socket nodeId="9" itemId="1"/></Sockets></Spec>
+            <Spec nodes="3"><Sockets><Socket nodeId="7" itemId="1"/></Sockets><Overrides><AttributeOverride strNodes="3" dexNodes=""/></Overrides></Spec></Tree>
+            <Items><Item id="1">Rarity: MAGIC
+            Ruby</Item></Items><Config activeConfigSet="2"><ConfigSet id="1"><Input name="old" boolean="true"/></ConfigSet>
+            <ConfigSet id="2"><Input name="enemyIsBoss" string="Uber"/><Placeholder name="enemyLevel" number="82"/>
+            <CustomModifierBlock enabled="true">+1 to Strength</CustomModifierBlock></ConfigSet></Config></PathOfBuilding2>"#;
+        let character = Character::from_xml(xml).unwrap();
+        assert_eq!(character.jewels, BTreeMap::from([(7, "Rarity: MAGIC\nRuby".to_string())]));
+        let setup: Vec<&str> = character.setup.iter().map(String::as_str).collect();
+        let expected = [
+            "AttributeOverride strNodes=3",
+            "Config enemyIsBoss=Uber",
+            "Config mods=+1 to Strength",
+            "Skill Spark: Spark count=2",
+            "Skill Spark: enabled=false",
+        ];
+        assert_eq!(setup, expected);
+    }
+
+    #[test]
+    fn only_the_groups_in_use_count() {
+        let skill = |name: &str, extra: &str| format!(r#"<Skill {extra}><Gem nameSpec="{name}"/></Skill>"#);
+        let (old, gone, main) = (skill("Old", ""), skill("Gone", r#"removed="true""#), skill("Spark", ""));
+        let sets = format!(r#"<SkillSet id="1">{old}</SkillSet><SkillSet id="2">{gone}{main}</SkillSet>"#);
+        let xml = format!(r#"<P><Build mainSocketGroup="1"/><Skills activeSkillSet="2">{sets}</Skills></P>"#);
+        let character = Character::from_xml(&xml).unwrap();
+        assert_eq!((character.groups.len(), character.main_gems().unwrap()[0].name.as_str()), (1, "Spark"));
     }
 
     #[test]

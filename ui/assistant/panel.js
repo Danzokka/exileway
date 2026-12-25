@@ -22,7 +22,7 @@ function starters() {
 }
 /* the first suggestion stands out, the others are a list */
 const leadAsk = ([icon, title, note, ask]) => `<button type="button" class="lead" data-ask="${esc(ask)}">${glyph(icon).replace('class="g"', 'class="g lk"')}<span><b>${esc(title)}</b><small>${esc(note)}</small></span>${glyph('right')}</button>`;
-const emptyTalk = () => `<div class="hello"><h2>O que a gente ajusta hoje?</h2>${D ? leadAsk(starters()[0]) : ''}<div class="hi">${D ? starters().slice(1).map(([icon, title, note, ask]) => `<button type="button" data-ask="${esc(ask)}">${glyph(icon)}<span><b>${esc(title)}</b><small>${esc(note)}</small></span></button>`).join('') : ''}</div><p class="pre">${agentMark(agent().agent)}<span>As perguntas e os dados do personagem vão para a sua conta do ${esc(agent().name)}.</span></p></div>`;
+const emptyTalk = () => `<div class="hello"><h2>O que a gente ajusta hoje?</h2>${D ? leadAsk(starters()[0]) : ''}<div class="hi">${D ? starters().slice(1).map(([icon, title, note, ask]) => `<button type="button" data-ask="${esc(ask)}">${glyph(icon)}<span><b>${esc(title)}</b><small>${esc(note)}</small></span></button>`).join('') : ''}</div><p class="pre">${agentMark(agent().agent)}<span>As perguntas e os dados do personagem vão para a sua conta do ${esc(agent().name)}. Em Configurações você escolhe o que mais ele pode ler.</span></p></div>`;
 
 /* messages */
 const chipRow = chips => chips?.length ? `<div class="chips">${chips.map(c => `<span class="cp">${c.kind === 'gem' ? gemPic(c.label) : itemPic(c.label)}<span class="t2">${esc(c.label)}</span></span>`).join('')}</div>` : '';
@@ -45,7 +45,7 @@ function paintMsg(m, now) {
       else { el.shown = Math.min(all, el.shown + Math.max(3, Math.ceil((all - el.shown) * Math.min(1, (now - (el.at || now - 16)) / REVEAL_MS)))); pending ||= el.shown < all; }
       el.at = now; paintText(el, part.text.slice(0, el.shown), el.shown < all || part.open);
     } else {
-      const busy = part.kind === 'work' && live && i === m.parts.length - 1, html = part.kind === 'work' ? workHtml(part, busy, OPEN_WORK.has(part)) : CARDS[part.type](part);
+      const busy = part.kind === 'work' && live && i === m.parts.length - 1, html = part.kind === 'work' ? workHtml(part, busy, OPEN_WORK.has(part)) : CARDS[part.type](part) + (part.unmeasured && !['patch', 'change'].includes(part.type) ? `<div>${unmeasuredTag()}</div>` : '');
       if (el.html !== html) { el.html = html; el.innerHTML = html; }
     }
   });
@@ -56,7 +56,7 @@ function paintMsg(m, now) {
 function tailHtml(m, live, waiting) {
   if (live) return waiting ? '<p class="think"><i class="spin"></i><span>Pensando</span></p>' : '';
   const took = m.ms ? clock(Math.max(1, Math.round(m.ms / 1000))) : '', text = m.parts.some(p => p.kind === 'text');
-  return `${m.error && !(m.limited && CHAT.limit) ? `<p class="fail" role="alert">${glyph('x')}<span>${esc(m.error)}</span></p>` : ''}<div class="foot">${took ? `<span class="d">${m.stopped ? `Você parou depois de ${took}` : `Levou ${took}`}</span>` : ''}<span class="sp"></span>${text ? button('', { icon: 'copy', kind: 'gh', name: 'Copiar a resposta', data: 'data-m="copy" data-tip="Copiar"' }) : ''}${button('', { icon: 'refresh', kind: 'gh', name: 'Perguntar de novo', data: 'data-m="again" data-tip="Perguntar de novo"' })}</div>`;
+  return `${m.error && !(m.limited && CHAT.limit) ? `<p class="fail" role="alert">${glyph('x')}<span>${esc(m.error)}</span></p>` : ''}${usedHtml(m)}<div class="foot">${took ? `<span class="d">${m.stopped ? `Você parou depois de ${took}` : `Levou ${took}`}</span>` : ''}<span class="sp"></span>${text ? button('', { icon: 'copy', kind: 'gh', name: 'Copiar a resposta', data: 'data-m="copy" data-tip="Copiar"' }) : ''}${button('', { icon: 'refresh', kind: 'gh', name: 'Perguntar de novo', data: 'data-m="again" data-tip="Perguntar de novo"' })}</div>`;
 }
 /* cards show what is in the scenario and in the list now */
 function paintCards() { TALK.current?.msgs.forEach(m => { if (m.role !== 'user' && m !== CHAT.run?.msg && NODES.get(m)?.isConnected) paintMsg(m, performance.now()); }); }
@@ -88,7 +88,7 @@ async function onTalkClick(e) {
   const m = b.closest('.ans')?.msg, part = b.closest('.work,.card')?.piece;
   if (b.dataset.ask) putAsk(draftOf(b.dataset.ask, [], screenContext()));
   else if ('fold' in b.dataset) { OPEN_WORK.has(part) ? OPEN_WORK.delete(part) : OPEN_WORK.add(part); SCROLL.follow = false; paintMsg(m, performance.now()); followTalk(); }
-  else if (b.dataset.card) { await runCard(part, b.dataset.card); }
+  else if (b.dataset.card) { await runCard(part, b.dataset.card, b.dataset.n); }
   else if (b.dataset.m === 'copy') { await navigator.clipboard.writeText(m.parts.filter(p => p.kind === 'text').map(p => p.text).join('\n\n')); b.innerHTML = glyph('check'); setTimeout(() => { if (b.isConnected) b.innerHTML = glyph('copy'); }, 1500); }
   else if (b.dataset.m === 'again') askAgain(m);
 }

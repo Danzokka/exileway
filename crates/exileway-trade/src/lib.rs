@@ -105,12 +105,14 @@ pub struct StatFilter {
     pub min: Option<f64>,
 }
 
-/// Highest price to accept.
+/// Preços aceitos.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Price {
-    /// Amount.
-    pub max: f64,
-    /// Currency of the amount.
+    /// Menor valor.
+    pub min: Option<f64>,
+    /// Maior valor.
+    pub max: Option<f64>,
+    /// Moeda dos valores.
     pub currency: Currency,
 }
 
@@ -125,10 +127,24 @@ pub struct Filter {
     pub base: Option<String>,
     /// Mods that must all be present.
     pub stats: Vec<StatFilter>,
-    /// Price limit.
-    pub max_price: Option<Price>,
+    /// Faixa de preço.
+    pub price: Option<Price>,
     /// Highest level requirement.
     pub max_level: Option<u32>,
+    /// Atributos do personagem: a peça não pode exigir mais do que isso.
+    pub attributes: Option<Attributes>,
+}
+
+/// Pontos de cada atributo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct Attributes {
+    /// Força.
+    pub str: u32,
+    /// Destreza.
+    pub dex: u32,
+    /// Inteligência.
+    pub int: u32,
 }
 
 impl Filter {
@@ -137,11 +153,24 @@ impl Filter {
         if let Some(category) = &self.category {
             out.insert("type_filters".into(), json!({ "filters": { "category": { "option": category } } }));
         }
-        if let Some(price) = self.max_price {
-            out.insert("trade_filters".into(), json!({ "filters": { "price": { "option": price.currency, "max": price.max } } }));
+        if let Some(Price { min, max, currency }) = self.price {
+            let mut price = json!({ "option": currency });
+            for (key, amount) in [("min", min), ("max", max)] {
+                if let Some(amount) = amount {
+                    price[key] = json!(amount);
+                }
+            }
+            out.insert("trade_filters".into(), json!({ "filters": { "price": price } }));
         }
+        let mut needs = Map::new();
         if let Some(level) = self.max_level {
-            out.insert("req_filters".into(), json!({ "filters": { "lvl": { "max": level } } }));
+            needs.insert("lvl".into(), json!({ "max": level }));
+        }
+        if let Some(Attributes { str, dex, int }) = self.attributes {
+            needs.extend([("str", str), ("dex", dex), ("int", int)].map(|(key, max)| (key.to_string(), json!({ "max": max }))));
+        }
+        if !needs.is_empty() {
+            out.insert("req_filters".into(), json!({ "filters": needs }));
         }
         out
     }
@@ -158,10 +187,9 @@ impl Filter {
                 query.insert(key.into(), json!(value));
             }
         }
-        for StatFilter { text, min } in &self.stats {
-            let stat = resolve(known, text).ok_or_else(|| UnknownStat(text.clone()))?;
-            filters.push(min.map_or_else(|| json!({ "id": stat.id }), |min| json!({ "id": stat.id, "value": { "min": min } })));
-            used.push(min.map_or_else(|| stat.text.clone(), |min| format!("{} (min {min})", stat.text)));
+        for stat in self.required(known)? {
+            used.push(stat.min.map_or_else(|| stat.text.clone(), |min| format!("{} (min {min})", stat.text)));
+            filters.push(stat.filter);
         }
         if !filters.is_empty() {
             query.insert("stats".into(), json!([{ "type": "and", "filters": filters }]));
@@ -173,15 +201,63 @@ impl Filter {
         Ok((Value::Object(query), used))
     }
 
+    fn required(&self, known: &[Stat]) -> Result<Vec<Required>, UnknownStat> {
+        let resolved = self.stats.iter().map(|StatFilter { text, min }| {
+            let stat = resolve(known, text).ok_or_else(|| UnknownStat(text.clone()))?;
+            let filter = min.map_or_else(|| json!({ "id": stat.id }), |min| json!({ "id": stat.id, "value": { "min": min } }));
+            Ok(Required { text: stat.text.clone(), min: *min, filter })
+        });
+        resolved.collect()
+    }
+
+    /// Busca por peças com pelo menos `least` dos mods, dados pelo identificador do site e pelo menor valor.
+    pub fn to_mods_query(&self, mods: &[ModFilter], least: usize) -> Value {
+        let filter =
+            |m: &ModFilter| m.min.map_or_else(|| json!({ "id": m.id }), |min| json!({ "id": m.id, "value": { "min": round2(min) } }));
+        let mut limits = Value::Object(self.limits());
+        limits["type_filters"]["filters"]["rarity"] = json!({ "option": "nonunique" });
+        let filters: Vec<Value> = mods.iter().map(filter).collect();
+        json!({ "filters": limits, "stats": [{ "type": "count", "value": { "min": least }, "filters": filters }] })
+    }
+
     /// A search ordered by the sum of `weights`, asking for at least half of what the `current` item adds up to.
-    pub fn to_weighted_query(&self, weights: &[Weight], current: f64) -> Value {
-        let filters: Vec<Value> =
-            weights.iter().take(MAX_WEIGHTS).map(|w| json!({ "id": w.id, "value": { "weight": round2(w.weight) } })).collect();
+    /// Os mods de `stats` são obrigatórios e ocupam o lugar dos pesos menores.
+    ///
+    /// # Errors
+    ///
+    /// Falha quando um mod obrigatório não existe em `known`.
+    pub fn to_weighted_query(&self, weights: &[Weight], current: f64, known: &[Stat]) -> Result<Value, UnknownStat> {
+        let required: Vec<Value> = self.required(known)?.into_iter().map(|stat| stat.filter).collect();
+        let filters: Vec<Value> = weights
+            .iter()
+            .take(MAX_WEIGHTS.saturating_sub(required.len()))
+            .map(|w| json!({ "id": w.id, "value": { "weight": round2(w.weight) } }))
+            .collect();
         let mut limits = Value::Object(self.limits());
         limits["type_filters"]["filters"]["rarity"] = json!({ "option": "nonunique" });
         let least = round2((current * 0.5).max(0.0));
-        json!({ "filters": limits, "stats": [{ "type": "weight", "value": { "min": least }, "filters": filters }] })
+        let mut stats = vec![json!({ "type": "weight", "value": { "min": least }, "filters": filters })];
+        if !required.is_empty() {
+            stats.push(json!({ "type": "and", "filters": required }));
+        }
+        Ok(json!({ "filters": limits, "stats": stats }))
     }
+}
+
+/// Um mod obrigatório, já com o filtro do site.
+struct Required {
+    text: String,
+    min: Option<f64>,
+    filter: Value,
+}
+
+/// Um mod do site e o menor valor aceito.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ModFilter {
+    /// Identificador do mod no site.
+    pub id: String,
+    /// Menor valor.
+    pub min: Option<f64>,
 }
 
 /// How much one unit of a mod is worth for a character.
@@ -204,6 +280,9 @@ fn words(text: &str) -> Vec<String> {
 
 /// The filter with every asked word and the fewest extra ones; ties go to the pseudo stat, which adds up all sources.
 fn resolve<'a>(known: &'a [Stat], text: &str) -> Option<&'a Stat> {
+    if let Some(stat) = known.iter().find(|s| s.id == text) {
+        return Some(stat);
+    }
     let asked = words(text);
     let rank = |id: &str| ["pseudo.", "explicit.", "implicit."].iter().position(|p| id.starts_with(p)).unwrap_or(3);
     known
@@ -257,24 +336,54 @@ mod tests {
         let filter = Filter {
             category: Some("armour.boots".into()),
             stats: wanted("cold resistance", Some(30.0)),
-            max_price: Some(Price { max: 5.0, currency: "chaos".parse().unwrap() }),
+            price: Some(Price { min: Some(2.0), max: Some(5.0), currency: "chaos".parse().unwrap() }),
             ..Filter::default()
         };
         let (query, used) = filter.to_query(&known()).unwrap();
         let sent = unpack(&search_link("My League", &query));
         assert_eq!(sent["status"]["option"], "securable");
         assert_eq!(sent["stats"][0]["filters"][0], json!({ "id": "pseudo.d", "value": { "min": 30.0 } }));
-        assert_eq!(sent["filters"]["trade_filters"]["filters"]["price"], json!({ "option": "chaos", "max": 5.0 }));
+        assert_eq!(sent["filters"]["trade_filters"]["filters"]["price"], json!({ "option": "chaos", "min": 2.0, "max": 5.0 }));
+        let open = Filter { price: Some(Price { min: None, max: Some(5.0), currency: Currency::Chaos }), ..Filter::default() };
+        assert_eq!(open.limits()["trade_filters"]["filters"]["price"], json!({ "option": "chaos", "max": 5.0 }));
         assert_eq!(used, ["+#% total to Cold Resistance (min 30)"]);
         let missing = Filter { stats: wanted("nothing like it", None), ..Filter::default() };
         assert_eq!(missing.to_query(&known()), Err(UnknownStat("nothing like it".into())));
     }
 
     #[test]
+    fn required_mods_and_attributes_limit_the_weighted_search() {
+        let weights: Vec<Weight> = (0..50).map(|i| Weight { id: format!("explicit.{i}"), weight: 1.0 }).collect();
+        let filter = Filter {
+            stats: vec![StatFilter { text: "explicit.a".into(), min: None }],
+            attributes: Some(Attributes { str: 10, dex: 90, int: 0 }),
+            max_level: Some(60),
+            ..Filter::default()
+        };
+        let query = filter.to_weighted_query(&weights, 100.0, &known()).unwrap();
+        assert_eq!(query["stats"][1], json!({ "type": "and", "filters": [{ "id": "explicit.a" }] }));
+        assert_eq!(query["stats"][0]["filters"].as_array().unwrap().len(), MAX_WEIGHTS - 1);
+        assert_eq!(
+            query["filters"]["req_filters"]["filters"],
+            json!({ "lvl": { "max": 60 }, "str": { "max": 10 }, "dex": { "max": 90 }, "int": { "max": 0 } })
+        );
+        assert!(filter.to_weighted_query(&weights, 100.0, &[]).is_err());
+    }
+
+    #[test]
+    fn mods_can_be_asked_for_in_part() {
+        let mods = [ModFilter { id: "explicit.a".into(), min: Some(12.345) }, ModFilter { id: "explicit.b".into(), min: None }];
+        let query = Filter { category: Some("armour.boots".into()), ..Filter::default() }.to_mods_query(&mods, 1);
+        assert_eq!((&query["stats"][0]["type"], &query["stats"][0]["value"]["min"]), (&json!("count"), &json!(1)));
+        assert_eq!(query["stats"][0]["filters"], json!([{ "id": "explicit.a", "value": { "min": 12.35 } }, { "id": "explicit.b" }]));
+        assert_eq!(query["filters"]["type_filters"]["filters"]["category"]["option"], "armour.boots");
+    }
+
+    #[test]
     fn weights_become_one_search() {
         let weights: Vec<Weight> = (0..50).map(|i| Weight { id: format!("explicit.{i}"), weight: 2.3456 }).collect();
         let filter = Filter { category: Some("armour.boots".into()), ..Filter::default() };
-        let query = filter.to_weighted_query(&weights, 100.0);
+        let query = filter.to_weighted_query(&weights, 100.0, &[]).unwrap();
         assert_eq!(query["stats"][0]["filters"].as_array().unwrap().len(), MAX_WEIGHTS);
         assert_eq!(query["stats"][0]["filters"][0]["value"]["weight"], 2.35);
         assert_eq!(query["stats"][0]["value"]["min"], 50.0);

@@ -1,8 +1,12 @@
 /* Portuguese for the codes and names that come from Rust; the screens write the rest */
-const SLOT_NAMES = { 'Weapon 1': 'Arma principal', 'Weapon 2': 'Secundária', 'Weapon 1 Swap': 'Arma principal II', 'Weapon 2 Swap': 'Secundária II', Helmet: 'Elmo', 'Body Armour': 'Corpo', Gloves: 'Luvas', Boots: 'Botas', Amulet: 'Amuleto', 'Ring 1': 'Anel 1', 'Ring 2': 'Anel 2', 'Ring 3': 'Anel 3', Belt: 'Cinto', 'Flask 1': 'Frasco 1', 'Flask 2': 'Frasco 2', 'Charm 1': 'Charm 1', 'Charm 2': 'Charm 2', 'Charm 3': 'Charm 3' };
+const SLOT_NAMES = { 'Weapon 1': 'Arma principal', 'Weapon 2': 'Secundária', 'Weapon 1 Swap': 'Arma principal II', 'Weapon 2 Swap': 'Secundária II', Helmet: 'Elmo', 'Body Armour': 'Corpo', Gloves: 'Luvas', Boots: 'Botas', Amulet: 'Amuleto', 'Ring 1': 'Anel 1', 'Ring 2': 'Anel 2', 'Ring 3': 'Anel 3', Belt: 'Cinto', Jewel: 'Jewel', 'Flask 1': 'Frasco 1', 'Flask 2': 'Frasco 2', 'Charm 1': 'Charm 1', 'Charm 2': 'Charm 2', 'Charm 3': 'Charm 3' };
 const ATTRIBUTE_NAMES = { Str: 'força', Dex: 'destreza', Int: 'inteligência' };
 const ORIGIN_NAMES = { fractured: 'fraturado', desecrated: 'profanado', crafted: 'da bancada' };
-const slotName = slot => SLOT_NAMES[slot] || slot;
+const TAG_NAMES = { keep: 'Guardar', sell: 'Vender', other_character: 'Outro personagem' };
+/* mods que o Path of Building não entende, e que o ganho mostrado não conta */
+const ignoredText = item => item.skipped?.length ? `${item.skipped.length} ${item.skipped.length === 1 ? 'mod fora da conta' : 'mods fora da conta'}` : '';
+const tagName = name => TAG_NAMES[name] || name;
+const slotName = slot => SLOT_NAMES[slot] || (/^Jewel /.test(slot) ? 'Jewel' : slot);
 const stageName = name => name === 'own' ? 'Seu personagem' : name.replace('Act ', 'Ato ').replace('Level', 'nível').replace('Early maps', 'Primeiros mapas');
 const sourceName = source => source === 'tree_and_class' ? 'Árvore e classe' : source;
 const keyLabel = key => key.replace(/Key|Digit/g, '').split('+').join(' + ');
@@ -11,43 +15,33 @@ const PART_NAMES = { first_swap: 'a primeira troca de suporte', quest_rewards: '
 const EFFECT_NAMES = { CombinedDPS: 'DPS', TotalEHP: 'Vida efetiva', SpiritUnreserved: 'Spirit livre', Resists: 'Resistências' };
 const resistsText = values => values.map(v => fmt(v)).join(' / ');
 
-const CAVEATS = {
-  'Hit and Run': 'só depois de andar uma distância; o PoB conta sempre',
-  "Garukhan's Resolve": 'precisa de Combo; o PoB conta sempre',
-  'Inexorable Critical': 'o PoB assume 10 s sem crítico; real ≈ +3,5%',
-  'Avowed Inexorable Critical': 'mesma ressalva do Inexorable Critical',
-  'Minion Pact I': 'só funciona com um minion com vida sobrando para drenar; o PoB conta sempre',
-  'Minion Pact II': 'só funciona com um minion com vida sobrando para drenar; o PoB conta sempre'
+/* o que o número principal conta, quando não é dano por segundo comum */
+const MEASURES = {
+  dot: 'É dano por tempo: o Path of Building soma o que o alvo sofre por segundo.',
+  use: 'É o dano de cada uso, e não por segundo: o Path of Building não calcula o ritmo desta skill.',
+  totem: 'É o dano de um totem ou balista. Com mais de um em campo, o total é maior.',
+  minion: 'É o dano de um minion. Com mais de um em campo, o total é maior.'
 };
-const NOTES = {
-  blade_of_night: {
-    title: 'Engastar o Blade of Night e abrir os packs com ele',
-    why: 'Ele aplica Engulfed in Darkness: cada Impale do Whirling Blades nesses alvos gera Darkness, que carrega o Eclipse. E é ele que extrai os Impales (quem aplica Impale não extrai). O PoB não calcula isso.',
-    effects: [['Eclipse', 'carrega pelo Impale'], ['Impale', 'passa a ser extraído']]
-  },
-  glory_maces: { title: 'Duas maces de Glory no set II', why: 'Só para o Eclipse: as duas somam mais de 100% de retenção de Glory.', effects: [['Glory', 'retida sempre']] },
-  chakra_of_rhythm: { title: 'Pegar o notável Chakra of Rhythm', why: 'A 1 ponto do seu caminho: 6% de velocidade de ataque.' }
-};
-const SWAP_REASONS = {
-  "Dominus' Grasp": "Troca de chefe: o Dominus' Grasp só dobra os chains, então não soma em alvo único, mas ajuda a limpar pack. O Close Combat rende o máximo colado no alvo e some a partir de 3,5 m."
-};
-const KEEP_REASONS = {
-  'Grim Bargain': 'Sem o Blade of Night, ele é a sua única fonte de Darkness. Desligue só depois de engastar o Blade of Night.'
-};
+const measureName = (measure = D.base.measure) => measure === 'use' ? 'Dano por uso' : 'DPS';
+const measureText = () => [MEASURES[D.base.measure], D.base.part && `Parte medida: ${D.base.part}.`].filter(Boolean).join(' ');
+const noDamageReason = reason => /weapon/i.test(reason) ? 'A arma equipada não serve para ela.' : reason ? `O Path of Building diz: ${reason}.` : 'Pode ser uma aura, uma marca ou um buff que veio de um item.';
+
+/* a anotação em português; o resto dela é para o assistente */
+const noteText = n => ({ title: n.title, why: n.why, effects: n.effects?.map(effectText), ...n.pt });
 
 const ACTIONS = {
   quest_rewards: a => ({
     title: `Você já fez estas ${a.count} quests?`,
     why: 'Elas dão Spirit, vida e resistência, e estão desmarcadas no seu build. Se já fez, marque em Path of Building, aba Config, e recalcule. No jogo nada muda.'
   }),
-  note: a => ({ title: a.title, why: a.why, ...NOTES[a.id] }),
+  note: noteText,
   cap_resists: a => ({
     title: `Fechar as resistências com ${LIST.format(a.pieces.map(p => slotName(p.slot).toLowerCase()))}`,
     why: `${LIST.format(a.pieces.map(p => p.name))} são as peças que menos seguram DPS e vida efetiva hoje.`
   }),
   swap_support: a => ({
     title: `Trocar ${a.from} por ${a.to}`,
-    why: [SWAP_REASONS[a.from] || a.why || `${a.worth > 1 ? `Dos suportes que somam dano, o ${a.from} é o que menos soma: ${fmt(a.worth)} de DPS` : `O ${a.from} não soma DPS`}. O ${a.to} foi o melhor dos ${a.tried} testados no lugar.`,
+    why: [`${a.worth > 1 ? `Dos suportes que somam dano, o ${a.from} é o que menos soma: ${fmt(a.worth)} de DPS` : `O ${a.from} não soma DPS`}. O ${a.to} foi o melhor dos ${a.tried} testados no lugar.`,
       ...Object.entries(a.missing).map(([k, v]) => `Falta ${fmt(v)} de ${ATTRIBUTE_NAMES[k]}.`)].join(' ')
   }),
   raise_gem: a => ({
@@ -56,7 +50,7 @@ const ACTIONS = {
   }),
   disable_skill: a => ({
     title: a.after ? `Desligar o ${a.gem}, só depois do ${a.after}` : `Desligar o ${a.gem}`,
-    why: a.after && (KEEP_REASONS[a.gem] || a.why) || `Não está na build que você segue e reserva ${fmt(a.reserved)} de Spirit.`
+    why: `Não está na build que você segue e reserva ${fmt(a.reserved)} de Spirit.`
   })
 };
 const COSTS = {
@@ -96,14 +90,18 @@ const ERRORS = {
   unknown_slot: p => `Espaço desconhecido: ${p.slot}.`,
   empty_slot: p => `Não há nada em ${slotName(p.slot)}: equipe um item ou diga a base.`,
   no_trade_category: p => `O trade não tem categoria para ${slotName(p.slot)}.`,
+  no_jewel_socket: () => 'A árvore do personagem não tem encaixe de jewel ligado.',
+  set_does_not_fit: () => 'Essas peças não cabem juntas: duas disputam o mesmo espaço.',
   does_not_fit: () => 'Não cabe em nenhum espaço do personagem.',
   build_unreadable: p => `Não consegui ler o build ${p.path}.`,
   build_invalid: () => 'O arquivo do build está com defeito. Salve de novo no PoB.',
   no_main_skill: () => 'O build não tem gemas na skill principal.',
+  hit_impossible: p => `Com as suas defesas de hoje, ${p.kind === 'Physical' ? 'dano físico' : `dano de ${DAMAGES.find(([k]) => k === p.kind)?.[1].toLowerCase()}`} nenhum passa nesse valor. Confira o número ou marque “Antes das defesas”.`,
   root_not_found: () => 'Não achei a pasta do Path of Building. Reinstale o app.',
   no_builds: () => 'Nenhum build ainda. Salve um personagem no Path of Building.',
   invalid_build_name: p => `Nome de build inválido: ${p.name}.`,
   build_not_found: p => `Não achei o build ${p.name}.`,
+  unknown_stage: () => 'Esse build não tem mais essa etapa.',
   file_failed: p => `Não consegui ler ou gravar ${p.path}.`,
   file_invalid: p => `O arquivo ${p.path} está com defeito.`,
   missing_result: p => `O PoB não devolveu o resultado de ${p.name}.`,
@@ -132,6 +130,7 @@ const ERRORS = {
   not_an_item: () => 'O que está copiado não é um item.',
   clipboard_busy: () => 'Outro programa está usando a área de transferência. Aperte de novo.',
   not_a_build: () => 'Isso não é um build de Path of Exile 2. Cole o link ou o código do Path of Building.',
+  not_a_guide: p => p.name ? `${p.name} não é um arquivo de guia. Escolha os que terminam em .build.` : 'Escolha de 1 a 100 arquivos .build.',
   unknown_build_link: () => 'Esse link não traz o código do Path of Building. No poe.ninja, abra o personagem e copie o código em “Path of Building”.',
   download_failed: () => 'O site do build não respondeu. Tente de novo ou cole o código.',
   not_a_picture: () => 'Isso não é uma imagem que eu consiga ler. Use PNG, JPEG ou WebP.',
@@ -139,6 +138,8 @@ const ERRORS = {
   game_not_in_front: () => 'Aperte com o jogo na frente e a aba do stash aberta.',
   shortcut_repeated: p => `O atalho ${keyLabel(p.key)} já é de outra ação do app.`,
   no_game_log: () => 'Não achei o Client.txt aí. Escolha a pasta do Path of Exile 2.',
+  autostart_failed: () => 'O Windows não deixou mudar a abertura automática. Tente de novo.',
+  tray_failed: () => 'Não consegui pôr o ícone na bandeja. O app continua fechando junto com a janela.',
   no_pob_folder: () => 'Não achei a pasta de builds do Path of Building nesta máquina. Copie o código e importe por lá.',
   no_prices: () => 'O poe.ninja não respondeu e ainda não há preços salvos. Tente de novo.',
   no_price: p => `A bolsa não tem preço para ${p.name}.`,

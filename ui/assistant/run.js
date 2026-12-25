@@ -4,6 +4,7 @@ const CHAT = { agents: null, run: null, queue: [], limit: null, listening: false
 const CARD_OF = {
   suggest_change: (input, r) => ({ type: 'change', title: input.title, input, changes: r.changes, attributes: r.attributes, required: r.required }),
   find_upgrades: (input, r) => ({ type: 'search', slot: input.slot, mods: r.best_mods.slice(0, 5), link: r.link }),
+  best_piece: (input, r) => ({ type: 'ladder', slot: input.slot, today: r.dps_today, unit: r.goal === 'defence' ? 'de vida efetiva' : 'DPS', steps: r.steps.map(s => { const by = r.goal === 'defence' ? 'ehp' : 'dps'; return { mods: s.mods, gain: s[`${by}_percent`], lost: s[`${by}_lost_to_ceiling_percent`], missing: s.missing_attributes, link: s.link }; }) }),
   trade_link: (_, r) => ({ type: 'link', link: r.link }),
   rate_items: (input, r) => ({ type: 'rated', dps: r.dps, items: r.items.filter(i => !i.error).slice(0, 4).map(i => ({ title: i.title, base: i.base, slot: i.slot, rarity: i.rarity, dps: i.delta.CombinedDPS, ehp: i.delta.TotalEHP, text: input.items[i.index] })) })
 };
@@ -21,16 +22,18 @@ function onAnswer({ payload: { kind, value } }) {
     const step = { id: value.id, name: value.name, input: value.input, state: 'on', pic: value.input?.swap_support?.to };
     if (last?.kind === 'work') last.steps.push(step); else parts.push({ kind: 'work', steps: [step] });
   }
-  else if (kind === 'tool_end') endStep(parts, value);
+  else if (kind === 'tool_end') endStep(parts, value, run.talk.patch?.unmeasured);
   else if (kind === 'failed') run.msg.error = errorText(value);
   paintRun();
 }
-function endStep(parts, { id, failed, result }) {
+/* `unmeasured`: a conversa é sobre um patch que o motor ainda não tem */
+function endStep(parts, { id, failed, result }, unmeasured) {
   const work = parts.find(p => p.steps?.some(s => s.id === id)), step = work?.steps.find(s => s.id === id); if (!step) return;
   step.state = failed ? 'no' : 'ok';
-  if (step.name === 'simulate' && !failed && result) step.gain = result?.changes?.CombinedDPS?.percent ?? 0;
+  if (step.name === 'simulate' && !failed && result && !unmeasured) step.gain = result?.changes?.CombinedDPS?.percent ?? 0;
+  if (!failed && result?.date) step.date = result.date;
   if (failed || !result || !CARD_OF[step.name]) return;
-  try { parts.push({ kind: 'card', ...CARD_OF[step.name](step.input, result) }); } catch { return; }
+  try { parts.push({ kind: 'card', ...CARD_OF[step.name](step.input, result), ...unmeasured && { unmeasured } }); } catch { return; }
   if (step.name === 'suggest_change') { work.steps = work.steps.filter(s => s !== step); if (!work.steps.length) parts.splice(parts.indexOf(work), 1); }
 }
 /* what the history keeps of a finished step */

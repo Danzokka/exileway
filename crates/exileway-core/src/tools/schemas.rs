@@ -1,14 +1,15 @@
+use super::knowledge;
 use exileway_pob::{Goal, LookupKind};
 use exileway_trade::Currency;
 use serde_json::{json, Value};
 
 const SLOTS: [&str; 10] = ["Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt"];
 
-fn object(properties: Value, required: &[&str]) -> Value {
+pub(super) fn object(properties: Value, required: &[&str]) -> Value {
     json!({ "type": "object", "properties": properties, "required": required, "additionalProperties": false })
 }
 
-fn tool(name: &str, description: &str, schema: Value) -> Value {
+pub(super) fn tool(name: &str, description: &str, schema: Value) -> Value {
     json!({ "name": name, "description": description, "inputSchema": schema, "annotations": { "readOnlyHint": true } })
 }
 
@@ -42,10 +43,12 @@ pub fn schemas() -> Vec<Value> {
     let goal =
         json!({ "type": "string", "enum": Goal::ALL, "description": "What matters most: DPS, effective life or both equally (default)" });
     let slot = json!({ "type": "string", "enum": SLOTS });
+    let any_slot = json!({ "type": "string", "enum": SLOTS.iter().chain(&["Jewel"]).collect::<Vec<_>>(), "description": "Jewel means the free socket, or the one whose jewel gives the least" });
+    let min_price = json!({ "type": "number", "description": "Lowest price, in `currency`" });
     let price = json!({ "type": "number", "description": "Highest price, in `currency`" });
     let currency = json!({ "type": "string", "enum": Currency::ALL });
     let stat = object(json!({ "text": { "type": "string" }, "min": { "type": "number" } }), &["text"]);
-    vec![
+    let mut all = vec![
         tool(
             "character",
             "The active character: class, level, league, Path of Building stats, equipment with its mods and gem groups. Call it before giving advice.",
@@ -56,19 +59,7 @@ pub fn schemas() -> Vec<Value> {
             "Recalculates the character in Path of Building with changes and returns before and after. It is the only valid source of DPS and defence numbers.",
             simulate(&slot),
         ),
-        tool(
-            "fight_damage",
-            "Damage of the main skill in a real fight. Path of Building shows one snapshot, against a pinnacle boss at 2 metres and with the conditions of the fight turned off. This one measures the start (opening) and the end with the enemy on Low Life (finish), the average over the whole life bar and how long the mana lasts, with the conditions the player keeps up. Call it with measure to list the conditions (options) and the gain of each one in percent; `used` marks the ones that the build depends on. Ask the player which ones they keep up instead of assuming.",
-            object(
-                json!({
-                    "enemy": { "type": "string", "enum": super::Enemy::ALL, "description": "Default: pinnacle" },
-                    "distance": { "type": "integer", "minimum": 0, "maximum": 150, "description": "Distance to the enemy, 10 units per metre" },
-                    "active": { "type": "object", "description": "Conditions that stay up, by id: true or an amount", "additionalProperties": { "type": ["boolean", "number"] } },
-                    "measure": { "type": "boolean" },
-                }),
-                &[],
-            ),
-        ),
+        super::fight::schema(),
         tool(
             "suggest_change",
             "Shows the player a card with a change you recommend, already measured, that they accept or dismiss. Takes the arguments of simulate plus a title. Nothing changes until the player accepts it.",
@@ -79,8 +70,21 @@ pub fn schemas() -> Vec<Value> {
             "Measures how much each possible mod of a slot is worth for this character and returns the best mods and a weighted trade search link, which the player opens in the browser. Use it for \"what do I buy to improve X\".",
             object(
                 json!({
-                    "slot": slot, "goal": goal, "base": { "type": "string", "description": "Item base, when it is not the equipped one" },
-                    "max_price": price, "currency": currency, "max_level": { "type": "integer" },
+                    "slot": any_slot, "goal": goal, "base": { "type": "string", "description": "Item base, when it is not the equipped one" },
+                    "stats": { "type": "array", "items": stat, "description": "Mods that the piece must have, such as movement speed on boots" },
+                    "min_price": min_price, "max_price": price, "currency": currency, "max_level": { "type": "integer" },
+                }),
+                &["slot"],
+            ),
+        ),
+        tool(
+            "best_piece",
+            "Theorycraft of one slot: the best rare piece it could have for this character (the ceiling, first step) and cheaper versions of it, each one measured whole in Path of Building, with the DPS against today, the DPS lost to the ceiling and a trade search. The search of the ceiling has no price limit; the others use the price range. Use it for \"find me a piece for this slot\".",
+            object(
+                json!({
+                    "slot": any_slot, "goal": { "type": "string", "enum": Goal::ALL, "description": "Default: damage" },
+                    "base": { "type": "string", "description": "Item base, when it is not the equipped one" },
+                    "min_price": min_price, "max_price": price, "currency": currency, "max_level": { "type": "integer" },
                 }),
                 &["slot"],
             ),
@@ -93,9 +97,23 @@ pub fn schemas() -> Vec<Value> {
                     "name": { "type": "string", "description": "Name of the unique" }, "base": { "type": "string" },
                     "category": { "type": "string", "description": "Trade category, e.g. armour.boots, accessory.ring, weapon.dagger, jewel" },
                     "stats": { "type": "array", "items": stat },
-                    "max_price": price, "currency": currency, "max_level": { "type": "integer" },
+                    "min_price": min_price, "max_price": price, "currency": currency, "max_level": { "type": "integer" },
                 }),
                 &[],
+            ),
+        ),
+        tool(
+            "measure_set",
+            "Measures several pieces worn together, which is not the sum of each one alone. With a budget, looks for the best combination that fits in it among the pieces with a price given by the player.",
+            object(
+                json!({
+                    "items": {
+                        "type": "array", "minItems": 1, "maxItems": 60,
+                        "items": object(json!({ "text": { "type": "string" }, "price": { "type": "number", "description": "Same currency as the budget" } }), &["text"]),
+                    },
+                    "budget": { "type": "number" }, "goal": goal,
+                }),
+                &["items"],
             ),
         ),
         tool(
@@ -110,7 +128,7 @@ pub fn schemas() -> Vec<Value> {
         ),
         tool(
             "craft_route",
-            "How to craft an item: free prefixes and suffixes, what each mod it can still receive is worth on this character, the next steps and the price of the currency. The chance of each mod is unknown: never state one.",
+            "How to craft an item: free prefixes and suffixes, what each mod it can still receive is worth on this character, the suggested route and up to two others (`cost` spends less, `risk` depends less on luck), each one with its steps, the good mods a step can remove (`loses`), where to stop and its price in divine orbs for one attempt. The chance of each mod is unknown: never state one.",
             json!({
                 "type": "object", "required": ["text"],
                 "properties": { "text": { "type": "string", "description": "Text of the item copied from the game" } },
@@ -144,5 +162,31 @@ pub fn schemas() -> Vec<Value> {
             "The build that the player follows (files of the game planner): stages, skills, supports and wanted items.",
             object(json!({ "stage": { "type": "string", "description": "Stage name; without it, the list of stages" } }), &[]),
         ),
-    ]
+        tool(
+            knowledge::STASH,
+            "What the player has in the stash, as they counted it: total worth and the piles worth the most, at the prices of the exchange. Use it for \"what do I buy with what I have\" and always state `date`, the last count (UTC; null when unknown): older piles may have changed since. A null worth means no price: never estimate it. It does not cover equipment.",
+            object(
+                json!({
+                    "text": { "type": "string", "description": "Part of the English name; the totals still cover everything" },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": knowledge::MOST },
+                }),
+                &[],
+            ),
+        ),
+        tool(
+            knowledge::BUILDS,
+            "Builds of other people that the player keeps as reference, each with the date (UTC) it was saved. With an id, its stages; with an id and a stage, the skills, supports and wanted items of that stage.",
+            object(
+                json!({ "id": { "type": "string", "description": "`id` from the list" }, "stage": { "type": "string" } }),
+                &[],
+            ),
+        ),
+        tool(
+            knowledge::HISTORY,
+            "Versions of the active character over time, newest first: date of the save (UTC), level, DPS and defences. Only compare numbers of versions marked `comparable`; the others were measured by another engine. Use it for \"how much did I grow\".",
+            object(json!({ "limit": { "type": "integer", "minimum": 1, "maximum": knowledge::MOST } }), &[]),
+        ),
+    ];
+    all.extend(super::patch::schemas());
+    all
 }

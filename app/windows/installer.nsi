@@ -179,6 +179,10 @@ Section Uninstall
   Delete "$INSTDIR\settings.json"
   Delete "$SMPROGRAMS\${NAME}.lnk"
   DeleteRegKey HKCU "${UNINSTALL}"
+  ; escrito pelo app quando a pessoa pede para abrir com o Windows
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${NAME}"
+  ; nome do app nas notificações do Windows
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\dev.exileway.app"
   ; builds\ stays: it is the history of the character
   RMDir "$INSTDIR"
 SectionEnd

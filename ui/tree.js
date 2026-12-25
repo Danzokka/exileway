@@ -95,13 +95,15 @@ function frameRect(sp, kind, asc, id, on) {
   else if (FRAME[kind]) name = FRAME[kind] + (on ? 'Allocated' : 'Unallocated');
   return name && sp['frame.webp'][name];
 }
+/* alguns pontos trazem o caminho do ícone no meio dos mods */
+const nodeLines = ([, , , , lines]) => lines.filter(l => !l.includes('.dds') && !/\bArt\/2DArt/.test(l));
 /* the points the game gives for free have no stats */
 const isStart = ([, , kind, , stats]) => !stats.length && kind !== 'jewel';
 const spentPoints = () => D.tree.mine.filter(id => T.nodes[id] && !isStart(T.nodes[id])).length;
 function buildPassive(filterAsc, planIds, sheets) {
   const mine = new Set(D.tree.mine), plan = new Set(planIds), nodes = [], byId = {}, sp = sheets?.sp;
   for (const [id, n] of Object.entries(T.nodes)) {
-    const [x, y, kind, name, lines, asc, g, o] = n, stats = lines.filter(l => !l.includes('.dds') && !/\bArt\/2DArt/.test(l));
+    const [x, y, kind, name, lines, asc, g, o] = n, stats = nodeLines(n);
     if (filterAsc ? asc !== filterAsc : asc) continue;
     if (kind === 'start') continue;
     const m = mine.has(+id), p = plan.has(+id);

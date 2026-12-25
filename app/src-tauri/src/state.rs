@@ -1,13 +1,15 @@
 use crate::error::{CommandError, Result};
 use exileway_assistant::{self as assistant, Effort, Question, Running};
 use exileway_core::game_log::GameLog;
+use exileway_core::item_tags::{self, Piece};
 use exileway_core::prices::Stack;
-use exileway_core::{art, collect, market_prices, Root, Settings, Tools};
+use exileway_core::{area_guide, art, collect, market_prices, pin, sequence, Root, Settings, Tools};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::env::{self, consts::EXE_SUFFIX};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::UNIX_EPOCH;
 use tauri::{AppHandle, Emitter};
@@ -22,6 +24,9 @@ const PROGRESS_STEP: usize = 5;
 pub(crate) struct Lab {
     root: Root,
     tools: Mutex<Tools>,
+    /// Motor à parte: trocar de personagem no principal atrasaria a medição do ativo.
+    others: Mutex<Tools>,
+    others_turn: AtomicU64,
     collecting: Mutex<()>,
     answering: Running,
     game_log: Mutex<GameLog>,
@@ -30,14 +35,15 @@ pub(crate) struct Lab {
 impl Lab {
     pub(crate) fn new(root: Root) -> Self {
         let (tools, game_log) = (Mutex::new(Tools::new(root.clone())), Mutex::new(GameLog::open(&root)));
-        Lab { tools, root, collecting: Mutex::new(()), answering: Running::default(), game_log }
+        let others = Mutex::new(Tools::new(root.clone()));
+        Lab { tools, others, others_turn: AtomicU64::new(0), root, collecting: Mutex::new(()), answering: Running::default(), game_log }
     }
 
     pub(crate) fn root(&self) -> &Root {
         &self.root
     }
 
-    fn tools(&self) -> MutexGuard<'_, Tools> {
+    pub(crate) fn tools(&self) -> MutexGuard<'_, Tools> {
         self.tools.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -50,6 +56,15 @@ impl Lab {
         let name = self.active_name()?;
         let (class, level) = self.root.who(&name).unwrap_or_default();
         Ok(self.game_log().check(&name, &class, level)?)
+    }
+
+    /// Onde a pessoa está, o que o personagem em uso já pegou e as notas dela, depois da mudança quando há uma.
+    pub(crate) fn area_guide(&self, change: Option<area_guide::Change>) -> Result<Value> {
+        let saved = area_guide::open(&self.root, change)?;
+        // Um log que não abre não pode esconder as notas.
+        let here = self.game_log().here().unwrap_or_else(|_| json!({ "state": "missing" }));
+        let build = self.active_name().unwrap_or_default();
+        Ok(json!({ "here": here, "done": saved.done.get(&build), "build": build, "notes": saved.notes }))
     }
 
     pub(crate) fn active_name(&self) -> Result<String> {
@@ -73,10 +88,35 @@ impl Lab {
 
     /// One item in its best slot, with the current DPS so the interface can show the percentage.
     pub(crate) fn rate(&self, text: &str) -> Result<Value> {
-        let mut rated = self.tool("rate_items", &json!({ "items": [text] }))?;
-        let mut item = rated["items"][0].take();
-        item["dps"] = rated["dps"].take();
-        Ok(item)
+        Ok(only_item(self.tool("rate_items", &json!({ "items": [text] }))?))
+    }
+
+    /// Os outros personagens que a pessoa escolheu para o cartão.
+    pub(crate) fn others(&self) -> Vec<String> {
+        Settings::load(&self.root).others(&self.active_name().unwrap_or_default())
+    }
+
+    /// Começa uma medição dos outros; a que estava em curso para no próximo personagem.
+    pub(crate) fn next_turn(&self) -> u64 {
+        self.others_turn.fetch_add(1, SeqCst) + 1
+    }
+
+    fn others_in(&self, turn: u64) -> Option<MutexGuard<'_, Tools>> {
+        let others = self.others.lock().unwrap_or_else(PoisonError::into_inner);
+        (self.others_turn.load(SeqCst) == turn).then_some(others)
+    }
+
+    /// O item em outro personagem; nada quando já começou outra medição.
+    pub(crate) fn rate_other(&self, turn: u64, name: &str, text: &str) -> Option<Result<Value>> {
+        let mut others = self.others_in(turn)?;
+        Some(others.rate_for(name, text).map(only_item).map_err(CommandError::from))
+    }
+
+    /// Fecha o motor dos outros, se ninguém o usou depois desta vez.
+    pub(crate) fn close_others(&self, turn: u64) {
+        if let Some(mut others) = self.others_in(turn) {
+            *others = Tools::new(self.root.clone());
+        }
     }
 
     /// What a copied pile is worth; nothing when the text is equipment.
@@ -88,6 +128,19 @@ impl Lab {
             let quote = quote.ok_or_else(|| no_price(&stack.name))?;
             Ok(json!({ "stack": stack, "quote": quote, "exalted": market["exalted"] }))
         }))
+    }
+
+    /// Etiquetas do item no cartão. O aviso de arquivo com defeito fica para a tela, que não cobre o jogo.
+    pub(crate) fn item_tags(&self, text: &str, item: &Value) -> Vec<String> {
+        let Some(base) = item["base"].as_str() else { return Vec::new() };
+        let piece = Piece { text: text.into(), base: base.into() };
+        let found = item_tags::open(&self.root, &[piece], None).ok().and_then(|mut view| view.items.pop()?.mark);
+        found.map(|mark| mark.tags).unwrap_or_default()
+    }
+
+    pub(crate) fn pile_tags(&self, name: &str) -> Vec<String> {
+        let found = item_tags::open(&self.root, &[], None).ok().and_then(|mut view| view.piles.remove(name));
+        found.map(|mark| mark.tags).unwrap_or_default()
     }
 
     /// Icons of a rated item and of the one it replaces; only `download` waits for the network.
@@ -104,11 +157,23 @@ impl Lab {
         json!({ "item": icon(item, item["rarity"] == "UNIQUE"), "worn": icon(&item["worn"], false) })
     }
 
-    /// Icons of an item to craft and of the currency in its route, by name.
-    pub(crate) fn craft_icons(&self, item: &Value, download: bool) -> Value {
+    /// Onde o item está na rota fixada; o cartão mostra os passos mesmo quando o arquivo dela não abre.
+    pub(crate) fn pinned_route(&self, text: &str, item: &Value) -> Value {
+        pin::open(&self.root, text, item, None).map_or_else(|e| json!({ "error": CommandError::from(e) }), |view| json!(view))
+    }
+
+    /// O que cada passo de craft mudou no item lido ou, sem leitura, em todos.
+    pub(crate) fn craft_history(&self, read: Option<(&str, &Value)>, change: Option<sequence::Change>) -> Result<sequence::View> {
+        let measure = |texts: [&str; 2], slot: &str| self.tool("rate_items", &json!({ "items": texts, "slot": slot })).ok();
+        Ok(sequence::open(&self.root, read, change, measure)?)
+    }
+
+    /// Icons of an item to craft and of the currency in its routes, the pinned one included, by name.
+    pub(crate) fn craft_icons(&self, item: &Value, pin: &Value, download: bool) -> Value {
         let ui = self.root.ui();
         let base = item["base"].as_str().unwrap_or_default();
-        let steps = item["route"].as_array().into_iter().flatten().filter_map(|s| s["currency"].as_str());
+        let routes = item["routes"].as_array().into_iter().flatten().chain([&pin["progress"]["route"]]);
+        let steps = routes.filter_map(|r| r["steps"].as_array()).flatten().filter_map(|s| s["currency"].as_str());
         let names: BTreeSet<&str> = steps.chain([base]).filter(|name| !name.is_empty()).collect();
         if download {
             let items = names.iter().map(|n| (n.to_string(), n.to_string())).collect();
@@ -160,7 +225,9 @@ impl Lab {
         Settings { build: Some(name.into()), ..Settings::load(&self.root) }.save(&self.root)?;
         let Some(snapshot) = self.snapshot(&build) else { return Ok(false) };
         let modified = modified_ms(&build);
-        let good = read(&snapshot).is_some_and(|old| old["version"] == current["version"] && old["modified"] == json!(modified));
+        let main = self.root.character(&build)?.main_group;
+        let good = read(&snapshot)
+            .is_some_and(|old| old["version"] == current["version"] && old["modified"] == json!(modified) && old["main"] == json!(main));
         Ok(good && fs::copy(&snapshot, self.root.ui().join(DATA)).is_ok())
     }
 
@@ -195,8 +262,29 @@ impl Lab {
     }
 }
 
+/// O item de uma medição de um só, com o DPS de hoje junto.
+fn only_item(mut rated: Value) -> Value {
+    let mut item = rated["items"][0].take();
+    item["dps"] = rated["dps"].take();
+    item
+}
+
 /// Last change of a build, in milliseconds since 1970.
 pub(crate) fn modified_ms(build: &Path) -> Option<u64> {
     let modified = fs::metadata(build).ok()?.modified().ok()?;
     Some(modified.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_press_stops_the_other_characters_of_the_old_one() {
+        let lab = Lab::new(Root::new("/nowhere"));
+        let old = lab.next_turn();
+        let new = lab.next_turn();
+        assert!(lab.rate_other(old, "nobody", "").is_none());
+        assert!(lab.rate_other(new, "nobody", "").unwrap().is_err());
+    }
 }

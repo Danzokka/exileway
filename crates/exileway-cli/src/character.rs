@@ -36,13 +36,13 @@ struct Session {
 impl Session {
     fn open(root: &Root, name: Option<&str>) -> Result<Self> {
         let build = build_path(root, name)?;
-        let character = Character::load(&build)?;
+        let character = root.character(&build)?;
         eprintln!("loading Path of Building…");
         Ok(Session { engine: Engine::start(root.as_path())?, build, character })
     }
 
     fn calc(&mut self, jobs: &[Value]) -> Result<Vec<Value>> {
-        let results = self.engine.calc(&self.build, jobs)?;
+        let results = self.engine.ask(&self.build, json!({ "main": self.character.main_group, "jobs": jobs }))?;
         match results.iter().find_map(Rejection::from_result) {
             Some(rejection) => bail!("Path of Building refused the scenario: {rejection}"),
             None => Ok(results),

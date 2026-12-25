@@ -1,13 +1,19 @@
 use crate::{Error, Result, Settings};
+use exileway_pob::Character;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::cmp::Reverse;
+#[cfg(target_os = "linux")]
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 use std::{env, fs};
 
 const MARKER: &str = "vendor/pob/src/HeadlessWrapper.lua";
 const SAVED_BUILDS: &str = "Documents/Path of Building (PoE2)/Builds";
+/// Onde o Path of Building nativo do Linux salva, dentro da pasta de dados da pessoa.
+#[cfg(target_os = "linux")]
+const LINUX_SAVED_BUILDS: &str = "RustyPathOfBuilding2/userdata/Path of Building (PoE2)/Builds";
 
 /// A saved build.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -57,7 +63,7 @@ impl Root {
         self.0.join("builds")
     }
 
-    /// Local builds and the ones saved by Path of Building on Windows, newest first.
+    /// Local builds and the ones saved by Path of Building, newest first.
     pub fn builds(&self) -> Vec<Build> {
         let mut found: Vec<Build> = Vec::new();
         for dir in saved_builds().chain([self.local_builds()]) {
@@ -75,8 +81,20 @@ impl Root {
 
     /// Class and level of the newest copy of a build, without reading the rest of it.
     pub fn who(&self, name: &str) -> Option<(String, u32)> {
+        who_in(&fs::read_to_string(self.newest_copy(name)?).ok()?)
+    }
+
+    fn newest_copy(&self, name: &str) -> Option<PathBuf> {
         let copies = saved_builds().chain([self.local_builds()]).map(|dir| dir.join(format!("{name}.xml")));
-        who_in(&fs::read_to_string(copies.max_by_key(|file| modified_at(file))?).ok()?)
+        copies.max_by_key(|file| modified_at(file))
+    }
+
+    /// Onde está um build que não é o ativo. Nada é copiado: a cópia teria a data de hoje e passaria por save novo.
+    pub(crate) fn find_build(&self, name: &str) -> Result<PathBuf> {
+        if name.contains(['/', '\\', ':']) {
+            return Err(Error::InvalidBuildName(name.into()));
+        }
+        self.newest_copy(name).filter(|file| file.exists()).ok_or_else(|| Error::BuildNotFound(name.into()))
     }
 
     /// The build chosen in the settings, or the newest one.
@@ -89,6 +107,23 @@ impl Root {
         let chosen = Settings::load(self).build.filter(|name| all.iter().any(|b| b.name == *name));
         let name = chosen.or_else(|| all.first().map(|b| b.name.clone())).ok_or(Error::NoBuilds)?;
         self.sync_build(&name)
+    }
+
+    /// Lê um build com a skill principal escolhida no app; o arquivo fica como o Path of Building salvou.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the file cannot be read or is not a build.
+    pub fn character(&self, build: &Path) -> Result<Character> {
+        self.character_as(build, &build.file_stem().unwrap_or_default().to_string_lossy())
+    }
+
+    /// Um arquivo com a skill principal escolhida para o build `name`.
+    pub(crate) fn character_as(&self, file: &Path, name: &str) -> Result<Character> {
+        let mut character = Character::load(file)?;
+        let chosen = Settings::load(self).main_skills.get(name).and_then(|main| main.find(&character.groups));
+        character.main_group = chosen.unwrap_or(character.main_group);
+        Ok(character)
     }
 
     /// Brings the build saved by Path of Building when it is newer than the local copy.
@@ -157,8 +192,18 @@ pub(crate) fn windows_path(path: &str) -> PathBuf {
     }
 }
 
+/// Pastas onde o Path of Building salva neste computador.
 pub(crate) fn saved_builds() -> impl Iterator<Item = PathBuf> {
-    windows_homes().into_iter().map(|home| home.join(SAVED_BUILDS))
+    let folders = windows_homes().into_iter().map(|home| home.join(SAVED_BUILDS));
+    #[cfg(target_os = "linux")]
+    let folders = folders.chain(linux_builds(env::var_os("XDG_DATA_HOME"), env::var_os("HOME")));
+    folders
+}
+
+#[cfg(target_os = "linux")]
+fn linux_builds(data: Option<OsString>, home: Option<OsString>) -> Option<PathBuf> {
+    let data = data.map(PathBuf::from).filter(|dir| dir.is_absolute());
+    Some(data.or_else(|| Some(PathBuf::from(home?).join(".local/share")))?.join(LINUX_SAVED_BUILDS))
 }
 
 /// Last change of a file, in milliseconds since 1970.
@@ -192,9 +237,20 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
+    fn linux_builds_follow_the_data_folder() {
+        let at = |data: Option<&str>| linux_builds(data.map(Into::into), Some("/home/me".into())).unwrap();
+        assert_eq!(at(None), Path::new("/home/me/.local/share").join(LINUX_SAVED_BUILDS));
+        assert_eq!(at(Some("/data")), Path::new("/data").join(LINUX_SAVED_BUILDS));
+        assert_eq!(at(Some("")), at(None));
+    }
+
+    #[test]
     fn build_name_stays_in_the_builds_folder() {
         let root = Root::new("/nowhere");
         assert!(matches!(root.sync_build("../settings"), Err(Error::InvalidBuildName(_))));
+        assert!(matches!(root.find_build("../settings"), Err(Error::InvalidBuildName(_))));
+        assert!(matches!(root.find_build("no-such-build-here"), Err(Error::BuildNotFound(_))));
         assert!(matches!(root.sync_build("no-such-build-here"), Err(Error::BuildNotFound(_))));
     }
 }

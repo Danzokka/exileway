@@ -120,7 +120,7 @@ fn parse_pair(text: &str) -> Result<(String, String), String> {
 fn parse_price(text: &str) -> Result<Price, String> {
     let (max, currency) = text.split_once(' ').ok_or("write the price as \"5 chaos\"")?;
     let max = max.parse().map_err(|_| format!("not a number: {max}"))?;
-    Ok(Price { max, currency: currency.parse().map_err(|e| format!("{e}"))? })
+    Ok(Price { min: None, max: Some(max), currency: currency.parse().map_err(|e| format!("{e}"))? })
 }
 
 #[cfg(test)]
@@ -132,7 +132,7 @@ mod tests {
     #[test]
     fn arguments_are_consistent() {
         Cli::command().debug_assert();
-        assert_eq!(parse_price("5 chaos"), Ok(Price { max: 5.0, currency: Currency::Chaos }));
+        assert_eq!(parse_price("5 chaos"), Ok(Price { min: None, max: Some(5.0), currency: Currency::Chaos }));
         assert!(parse_price("5 dollars").is_err() && parse_price("chaos").is_err());
         assert!(parse_pair("Amulet").is_err());
     }

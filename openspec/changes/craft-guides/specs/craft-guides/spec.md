@@ -30,3 +30,18 @@ O overlay SHALL mostrar o passo, a moeda, o que esperar e quando parar.
 #### Scenario: Medir o item
 - **WHEN** a pessoa aperta o atalho de craft com um guia aberto
 - **THEN** o cartão diz em que passo o item está
+
+### Requirement: Crafts da liga
+O app SHALL trazer uma base pública de crafts da liga, com base, materiais, passos, riscos, ponto de parada e o autor e o minuto de cada passo, e SHALL mostrar quantos autores independentes concordam.
+
+#### Scenario: Material sem preço
+- **WHEN** um material não tem preço na bolsa
+- **THEN** a tela diz que ele está sem preço e não estima um valor
+
+#### Scenario: Relato de lucro
+- **WHEN** um autor disse quanto ganhou
+- **THEN** a tela mostra como palavra dele, com data e link, e o que pode dar prejuízo
+
+#### Scenario: Seguir no jogo
+- **WHEN** a pessoa segue um craft da liga e aperta o atalho de craft
+- **THEN** o cartão mostra o passo em que ela está, e só ela avança, porque o app não julga se o passo deu certo

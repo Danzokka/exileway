@@ -44,7 +44,12 @@ impl StageGoals {
     }
 
     pub(crate) fn needs(&self, lookup: &Value) -> Vec<Need> {
-        let gems = self.skills.iter().filter_map(|s| Need::for_gem(lookup, &s.name, STAGE_GEM_LEVEL));
+        self.needs_with(lookup, |_| STAGE_GEM_LEVEL)
+    }
+
+    /// Os requisitos com cada gema no nível que `gem_level` disser.
+    pub(crate) fn needs_with(&self, lookup: &Value, gem_level: impl Fn(&str) -> u64) -> Vec<Need> {
+        let gems = self.skills.iter().filter_map(|s| Need::for_gem(lookup, &s.name, gem_level(&s.name)));
         let items = self.slots.iter().filter_map(|slot| {
             let wanted = WantedItem::from_slot(slot)?;
             let base = if wanted.unique { lookup["uniques"][wanted.name].as_str()? } else { wanted.name };

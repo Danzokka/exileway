@@ -1,6 +1,6 @@
-const GUIDE_STEPS = [['globe', 'Baixe no Mobalytics', 'Abra o guia e clique em Download Build File.'], ['folder', 'Ponha na pasta do jogo', 'Documentos, My Games, Path of Exile 2, BuildPlanner.'], ['refresh', 'Recalcule', 'O app mede cada etapa com o seu personagem.']];
+const GUIDE_STEPS = [['globe', 'Baixe no Mobalytics', 'Abra o guia e clique em Download Build File.'], ['folder', 'Envie os arquivos', 'Se vier zipado, extraia antes. Selecione todos os .build de uma vez, um por etapa.'], ['refresh', 'Confira e guarde', 'O app mostra as etapas antes de guardar e mede cada uma com o seu personagem.']];
 const guideSteps = () => `<ul class="facts3">${GUIDE_STEPS.map(([icon, title, text]) => `<li>${glyph(icon)}<span><b class="b">${title}</b><br><span class="m">${text}</span></span></li>`).join('')}</ul>`;
-const NO_GUIDE = () => `<div class="void first" style="text-align:left;justify-items:start"><h2>Você ainda não segue um guia</h2><p>Com um guia do planner do jogo, o app mostra o que falta em cada etapa e mede cada árvore com o seu equipamento.</p>${guideSteps()}<div class="acts">${button('Recalcular', { icon: 'refresh', kind: 'pri', data: 'data-recalc' })}${button('Escolher um guia', { icon: 'book', data: 'data-go="settings"' })}</div></div>`;
+const NO_GUIDE = () => `<div class="void first" style="text-align:left;justify-items:start"><h2>Você ainda não segue um guia</h2><p>Com um guia do planner do jogo, o app mostra o que falta em cada etapa e mede cada árvore com o seu equipamento.</p>${guideSteps()}<div class="acts">${button('Enviar arquivos', { icon: 'import', kind: 'pri', data: 'data-guide' })}${button('Builds guardados', { icon: 'book', data: 'data-go="library"' })}</div></div>`;
 
 const missingOf = (from, to) => { const has = new Set(to); return from.filter(id => !has.has(id)); };
 /* the stage whose tree is closest to the one of the character */
@@ -10,7 +10,7 @@ const pickedStage = () => stageAt(state.stage) || D.stages[Math.max(0, reachedSt
 function stageItems(stage) {
   return stage.slots.map(s => {
     const slot = /^(Flask|Charm)1$/.test(s.inventory_id) ? `${s.inventory_id.slice(0, 5)} ${(Number(s.slot_x) || 0) + 1}` : INVENTORY[s.inventory_id], [base, ...mods] = (s.additional_text || '').split('\n');
-    return slot && { slot, name: cleanName(s.unique_name || base || slotName(slot)), rarity: s.unique_name ? 'Unique' : 'Rare', mods: mods.map(m => m.replace(/^\d+\.\s*/, '')), trade: s.trade, from: s.level_interval?.[0] || 0 };
+    return slot && { slot, name: cleanName(s.unique_name || base || slotName(slot)), base, rarity: s.unique_name ? 'Unique' : 'Rare', mods: mods.map(m => m.replace(/^\d+\.\s*/, '')), trade: s.trade, from: s.level_interval?.[0] || 0 };
   }).filter(Boolean);
 }
 const sameItem = item => { const mine = D.gear[item.slot]; return !!mine && (mine.name === item.name || item.rarity !== 'Unique' && mine.base === item.name); };
@@ -24,7 +24,7 @@ const nodeSprite = (id, size) => `<i class="spr" data-node-art="${id}" style="wi
 
 PAGES.leveling = {
   title: 'Trilha', need: needTree,
-  top: () => D.plan ? `<span class="m t2">${esc(D.plan.title)}, de ${esc(D.plan.author)}</span><span class="sp"></span>${outLink(D.plan.link, 'Abrir o guia', 'gh')}${button('Trocar de guia', { icon: 'book', kind: 'gh', data: 'data-go="settings"' })}` : '<span class="sp"></span>',
+  top: () => (D.plan ? `<span class="m t2">${esc(D.plan.title)}, ${byAuthor(D.plan)}</span><span class="sp"></span>${outLink(D.plan.link, 'Abrir o guia', 'gh')}${button('Trocar de guia', { icon: 'book', kind: 'gh', data: 'data-go="library"' })}` : '<span class="sp"></span>') + referencesButton(),
   html() {
     if (!D.plan || !D.stages.length) return NO_GUIDE();
     const at = reachedStage(), stage = pickedStage(), skills = stageSkills(stage), items = stageItems(stage), lacking = missingOf(D.tree.plans[stage.name] || [], D.tree.mine), notables = lacking.filter(id => T.nodes[id] && T.nodes[id][2] !== 'small' && T.nodes[id][3]);
@@ -40,6 +40,6 @@ PAGES.leveling = {
     const items = stageItems(pickedStage());
     paintNodeArt();
     $('#stages').onclick = e => { const b = e.target.closest('button'); if (b) { state.stage = state.treeStage = b.dataset.stage; save(); go('leveling'); } };
-    if (items.length) onPick('wanted', i => { const it = items[i]; openSide(slotName(it.slot), itemSheet({ ...it, base: '' }, { actions: outLink(it.trade, 'Buscar no trade', 'pri') })); });
+    if (items.length) onPick('wanted', i => { const it = items[i]; openSide(slotName(it.slot), itemSheet({ ...it, base: '' }, { actions: outLink(it.trade, 'Buscar no trade', 'pri') + wishButton() })); $('#side [data-wish]').onclick = () => saveWish(guideWish(it, pickedStage())); });
   }
 };

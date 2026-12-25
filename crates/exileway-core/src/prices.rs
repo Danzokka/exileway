@@ -1,12 +1,13 @@
 //! What each currency costs, from the public exchange summary of poe.ninja.
 
 use crate::root::{read_json, write_atomic};
-use crate::{Result, Root};
+use crate::{Error, Result, Root};
 use exileway_pob::Character;
 use exileway_trade::DEFAULT_LEAGUE;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -31,6 +32,7 @@ pub const KINDS: [&str; 14] = [
 ];
 const FRESH_SECONDS: u64 = 3600;
 const TIMEOUT: Duration = Duration::from_secs(5);
+const HISTORY: &str = "price-history.json";
 
 /// One item of the exchange.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -91,6 +93,40 @@ pub fn warm(root: &Root) -> Result<()> {
     let league = Character::load(&root.active_build()?)?.league;
     load(root, league.as_deref().unwrap_or(DEFAULT_LEAGUE));
     Ok(())
+}
+
+/// Preço em divine por liga, item e dia.
+pub type History = BTreeMap<String, BTreeMap<String, BTreeMap<String, f64>>>;
+
+/// Guarda o preço do dia destes itens, na liga do personagem em uso, e devolve tudo o que já foi guardado.
+///
+/// # Errors
+///
+/// Falha sem build, sem preços ou quando o arquivo do histórico não pode ser lido ou gravado.
+pub fn remember(root: &Root, day: &str, names: &[String]) -> Result<History> {
+    let league = Character::load(&root.active_build()?)?.league.unwrap_or_else(|| DEFAULT_LEAGUE.into());
+    let prices = load(root, &league).ok_or(Error::NoPrices(league))?;
+    keep(root, &prices, day, names)
+}
+
+fn keep(root: &Root, prices: &Prices, day: &str, names: &[String]) -> Result<History> {
+    // Duas telas podem pedir ao mesmo tempo, e a segunda não pode apagar o que a primeira gravou.
+    static TURN: Mutex<()> = Mutex::new(());
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let file = root.as_path().join(HISTORY);
+    // Um arquivo ilegível para aqui: começar outro por cima perderia as ligas antigas.
+    let mut history: History = if file.exists() { read_json(&file)? } else { History::new() };
+    let mut changed = false;
+    for (name, price) in names.iter().filter_map(|name| Some((name, *prices.divine.get(name)?))) {
+        let days = history.entry(prices.league.clone()).or_default().entry(name.clone()).or_default();
+        changed |= days.insert(day.into(), price) != Some(price);
+    }
+    if changed {
+        // shortcut: o arquivo é regravado inteiro e nunca é podado; trocar por um arquivo por liga se passar de alguns MB.
+        let text = serde_json::to_vec(&history).map_err(|source| Error::InvalidFile { path: file.clone(), source })?;
+        write_atomic(&file, &text)?;
+    }
+    Ok(history)
 }
 
 fn download(league: &str) -> Option<Prices> {
@@ -178,6 +214,31 @@ mod tests {
         assert_eq!((prices.exalted, prices.chaos, prices.divine.len(), prices.divine["Orb of Alchemy"]), (300.0, 25.0, 1, 0.004));
         assert_eq!((prices.quotes[0].trend.as_slice(), &prices.quotes[0].icon), ([1.0, -2.0].as_slice(), &None));
         assert!(parse("Standard", &[("Currency", json!({ "error": "down" }))]).is_none());
+    }
+
+    #[test]
+    fn each_league_keeps_one_price_per_day() {
+        let dir = std::env::temp_dir().join(format!("exileway-prices-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let root = Root::new(&dir);
+        let names = ["Divine Orb".to_string(), "Not Sold".to_string()];
+        let on = |league: &str, day: &str, price: f64| {
+            let prices = Prices { league: league.into(), divine: HashMap::from([(names[0].clone(), price)]), ..Prices::default() };
+            keep(&root, &prices, day, &names)
+        };
+        on("Old", "2026-12-01", 1.0).unwrap();
+        on("Old", "2026-12-01", 2.0).unwrap();
+        on("Old", "2026-12-02", 3.0).unwrap();
+        let history = on("New", "2026-12-03", 9.0).unwrap();
+        let days = |league: &str| history[league]["Divine Orb"].iter().map(|(day, price)| (day.as_str(), *price)).collect::<Vec<_>>();
+        assert_eq!(days("Old"), [("2026-12-01", 2.0), ("2026-12-02", 3.0)]);
+        assert_eq!(days("New"), [("2026-12-03", 9.0)]);
+        assert!(!history["New"].contains_key("Not Sold"));
+
+        std::fs::write(dir.join(HISTORY), "{").unwrap();
+        assert!(on("New", "2026-12-04", 9.0).is_err());
+        assert_eq!(std::fs::read_to_string(dir.join(HISTORY)).unwrap(), "{");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

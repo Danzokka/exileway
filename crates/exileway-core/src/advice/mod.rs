@@ -1,3 +1,4 @@
+mod notes;
 mod path;
 mod swaps;
 
@@ -7,6 +8,8 @@ use exileway_pob::{paste_format, Character, Gem};
 use exileway_trade::search_link;
 use serde_json::{json, Map, Value};
 use swaps::{swapped, Swaps};
+
+pub(crate) use notes::{Notes, Subject};
 
 /// Resistance stat, its name in a mod line and in a trade filter.
 const RESISTS: [(&str, &str, &str); 3] =
@@ -37,7 +40,10 @@ pub(crate) struct Facts<'a> {
     pub(crate) first: &'a Results,
     pub(crate) catalog: &'a Value,
     pub(crate) lookup: &'a Value,
-    pub(crate) notes: &'a Value,
+    pub(crate) notes: &'a Notes,
+    pub(crate) subject: Subject<'a>,
+    /// Versão do jogo que o Path of Building conhece.
+    pub(crate) patch: &'a str,
     pub(crate) gear: &'a [GearPiece],
     /// Supports that work on the main skill, from the highest DPS to the lowest.
     pub(crate) supports: &'a [Value],
@@ -50,6 +56,8 @@ pub(crate) struct Facts<'a> {
 #[derive(Debug)]
 pub(crate) struct Advice {
     pub(crate) actions: Vec<Value>,
+    /// O que o Path of Building não mede, separado dos passos medidos.
+    pub(crate) notes: Vec<Value>,
     pub(crate) swaps: Vec<Value>,
     pub(crate) combined: Value,
     /// Stats after each step that Path of Building can measure, on top of the previous ones.
@@ -82,7 +90,7 @@ pub(crate) fn build(facts: &Facts<'_>, pool: &mut Pool) -> Result<Advice> {
     let cap_mods = cap_mods.join("\n");
 
     let quest_action = (!quests.is_empty()).then(|| facts.quest_rewards(&quests, &after_quests));
-    let mut notes = facts.notes_that_apply(pool)?.into_iter();
+    let (measured_notes, notes) = facts.notes_that_apply(pool)?;
     let gear_action = if missing.is_empty() {
         None
     } else {
@@ -107,16 +115,16 @@ pub(crate) fn build(facts: &Facts<'_>, pool: &mut Pool) -> Result<Advice> {
 
     let mut swap_actions = swap_actions.into_iter();
     let mut actions: Vec<Value> = quest_action.into_iter().collect();
-    actions.extend(notes.next());
     actions.extend(gear_action);
     actions.extend(swap_actions.next());
     actions.extend(facts.raise_gem());
-    actions.extend(notes);
+    actions.extend(measured_notes);
     actions.extend(swap_actions);
     actions.extend(skill_actions);
     Ok(Advice {
         path: path::walk(facts.main, &actions, pool)?,
         actions,
+        notes,
         swaps,
         combined: json!({
             "DPS": pair("CombinedDPS"), "Life": pair("Life"), "TotalEHP": pair("TotalEHP"),
@@ -145,10 +153,6 @@ impl Facts<'_> {
         number(self.base, "CombinedDPS")
     }
 
-    fn has_gem(&self, name: &str) -> bool {
-        self.character.groups.iter().any(|g| g.gems.iter().any(|x| x.name == name))
-    }
-
     fn quest_rewards(&self, quests: &Map<String, Value>, after: &Value) -> Value {
         json!({
             "kind": "quest_rewards", "count": quests.len(), "cost": { "kind": "free" }, "apply": { "config": quests },
@@ -160,35 +164,36 @@ impl Facts<'_> {
         })
     }
 
-    /// Hand-written advice for the main skill that the character did not follow yet.
-    fn notes_that_apply(&self, pool: &mut Pool) -> Result<Vec<Value>> {
-        let mut out = Vec::new();
-        let notes = self.notes["actions"].as_array().into_iter().flatten();
-        for note in notes.filter(|n| n["skill"] == self.main[0].name.as_str() && self.is_pending(&n["until"])) {
-            let mut action = note.clone();
-            if let Some(action) = action.as_object_mut() {
-                action.shift_remove("until");
-                action.shift_remove("skill");
-                action.insert("kind".into(), json!("note"));
+    /// Anotações que valem para o personagem: as que o Path of Building mede como ganho e as outras.
+    fn notes_that_apply(&self, pool: &mut Pool) -> Result<(Vec<Value>, Vec<Value>)> {
+        let (mut measured, mut unmeasured) = (Vec::new(), Vec::new());
+        for note in self.notes.actions.iter().filter(|n| self.subject.applies(n)) {
+            let mut action = note.shown(self.patch);
+            action["kind"] = json!("note");
+            if let Some(link) = note.link(self.league, self.wearable()) {
+                action["links"] = json!([{ "label": "Trade", "url": link }]);
             }
-            if let Some(node) = note["until"]["node"].as_u64() {
-                let gain = number(&pool.run_one(json!({ "name": "node", "nodes": [node] }))?, "CombinedDPS");
-                if gain <= self.dps() {
-                    continue;
-                }
+            let Some(node) = note.get("node").as_u64() else {
+                action["effects"] = json!(note.get("effects").as_array().cloned().unwrap_or_default());
+                unmeasured.push(action);
+                continue;
+            };
+            let gain = number(&pool.run_one(json!({ "name": "node", "nodes": [node] }))?, "CombinedDPS");
+            if gain > self.dps() {
                 action["effects"] = json!([effect("CombinedDPS", self.dps(), gain)]);
                 action["apply"] = json!({ "nodes": [node] });
+                measured.push(action);
             }
-            out.push(action);
         }
-        Ok(out)
+        Ok((measured, unmeasured))
     }
 
-    fn is_pending(&self, until: &Value) -> bool {
-        let gem = until["gem"].as_str().is_some_and(|g| self.has_gem(g));
-        let node = until["node"].as_u64().is_some_and(|n| self.character.nodes.iter().any(|x| u64::from(*x) == n));
-        let gear = until["gear"].as_str().is_some_and(|t| self.character.gear.values().any(|i| i.contains(t)));
-        !(gem || node || gear)
+    /// Filtros de requisito do trade para o que o personagem já consegue usar.
+    fn wearable(&self) -> Value {
+        let mut required = Map::new();
+        required.insert("lvl".into(), json!({ "max": self.character.level }));
+        required.extend(ATTRIBUTES.map(|a| (a.to_lowercase(), json!({ "max": number(self.base, a) }))));
+        Value::Object(required)
     }
 
     fn cap_resists(&self, before: &Value, capped: &Value, missing: &[Missing], mods: &str) -> Value {
@@ -224,12 +229,9 @@ impl Facts<'_> {
             filters.push(pseudo("increased_movement_speed", 20.0));
         }
         filters.extend(missing.iter().take(2).map(|m| pseudo(&format!("total_{}_resistance", m.filter), 25.0)));
-        let mut required = Map::new();
-        required.insert("lvl".into(), json!({ "max": self.character.level }));
-        required.extend(ATTRIBUTES.map(|a| (a.to_lowercase(), json!({ "max": number(self.base, a) }))));
         let query = json!({
             "stats": [{ "type": "and", "filters": filters }],
-            "filters": { "req_filters": { "filters": required }, "type_filters": { "filters": { "category": { "option": category } } } },
+            "filters": { "req_filters": { "filters": self.wearable() }, "type_filters": { "filters": { "category": { "option": category } } } },
         });
         search_link(self.league, &query)
     }
@@ -246,7 +248,7 @@ impl Facts<'_> {
         if number(best, "level") <= gem.level.into() {
             return None;
         }
-        let dps = self.gem_levels.iter().find(|g| g["level"] == best["level"]).map(|g| number(g, "dps"))?;
+        let dps = self.gem_levels.iter().find(|g| g["level"] == best["level"]).map(|g| number(g, "dps")).filter(|dps| *dps > self.dps())?;
         Some(json!({
             "kind": "raise_gem", "gem": gem.name, "from": gem.level, "to": best["level"], "characterLevel": self.character.level,
             "cost": { "kind": "gems", "amount": 1 }, "effects": [effect("CombinedDPS", self.dps(), dps)],
@@ -271,15 +273,14 @@ impl Facts<'_> {
             if spirit >= 0.0 {
                 break;
             }
-            let keep = &self.notes["keep"][name];
-            let after = keep["until_gem"].as_str().filter(|g| !self.has_gem(g));
+            let keep = self.notes.keep.iter().find(|n| n.is_about_gem(name) && self.subject.applies(n));
             let mut action = json!({
                 "kind": "disable_skill", "gem": name, "reserved": freed, "cost": { "kind": "free" },
                 "effects": [effect("SpiritUnreserved", spirit, spirit + freed)], "apply": { "disable": [index] }, "go": "#gems",
             });
-            if let Some(after) = after {
-                action["after"] = json!(after);
-                action["why"] = keep["why"].clone();
+            if let Some(keep) = keep {
+                action["after"] = keep.get("after").clone();
+                action["notes"] = json!([keep.shown(self.patch)]);
             }
             actions.push(action);
             spirit += freed;

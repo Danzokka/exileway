@@ -6,8 +6,11 @@ __pycache__/
 
 # player data
 /builds/
+/guides/
+/history/
 /cache/
 /settings.json
+/settings.json.bad
 /ui/data.json
 /ui/img/gems/
 /ui/img/items/
@@ -25,3 +28,12 @@ __pycache__/
 !/engine/variant.py
 node_modules/
 /game-log.json
+/price-history.json
+/ledger.json
+/item-tags.json
+/pinned-route.json
+/craft-history.json
+/stash.json
+/wishlist.json
+/patch-notes.json
+/area-guide.json

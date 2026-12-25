@@ -234,9 +234,15 @@ function paintIsland(msg) {
 const rest = () => { if (ISLAND.idle) paintIsland(ISLAND.idle); };
 /* a message on screen stays until its time ends */
 function setIdle(msg) { const quiet = !ISLAND.now || ISLAND.now === ISLAND.idle; ISLAND.idle = msg; if (quiet) rest(); }
+/* os últimos vinte, e os que ainda não foram vistos */
+function keepLog(msg) { ISLAND.log = [{ ...msg, at: new Date() }, ...ISLAND.log].filter((m, i) => i < 20 || m.unseen); paintLog(); paintUnseen(); }
+function paintUnseen() {
+  const n = ISLAND.log.reduce((sum, m) => sum + (m.unseen ? m.count : 0), 0), mark = $('#unseen');
+  mark.hidden = !n; mark.textContent = n > 99 ? '99+' : n; $('#isl').setAttribute('aria-label', n ? `Avisos, ${plural(n, 'não visto', 'não vistos')}` : 'Avisos');
+}
 function say(msg, { keep, log = true } = {}) {
   paintIsland(msg);
-  if (log) { ISLAND.log = [{ ...msg, at: new Date() }, ...ISLAND.log].slice(0, 20); paintLog(); }
+  if (log) keepLog(msg);
   if (msg.text.length > LONG_TEXT) openLog(true);
   if (!keep) ISLAND.timer = setTimeout(rest, msg.run ? BACK_MS * 3 : BACK_MS);
 }
@@ -244,11 +250,11 @@ const complain = error => say({ icon: '<i class="dot" style="background:var(--no
 function paintLog() {
   const live = typeof LIVE_ENGINE === 'object' ? LIVE_ENGINE : {}, known = typeof D === 'object' && D;
   const head = known ? `<div class="lh">${navIcon('character')}<span><b>${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</b><small>${esc(D.build)}, salvo ${ago(D.modified)}</small></span>${button('Atualizar', { icon: 'refresh', data: 'data-recalc' })}</div><p class="lm"><i class="dot${live.on ? '' : ' off'}"></i>${live.on ? 'Motor do Path of Building ligado' : 'Motor do Path of Building parado'}</p>` : '';
-  $('#log').innerHTML = head + ISLAND.log.map((m, i) => `<div class="li"><span>${m.icon || ''}</span><span>${esc(m.text)}</span><span class="r">${m.run ? button(m.value, { data: `data-log="${i}"` }) : m.value ? `<b class="b">${m.value}</b> ` : ''}<span class="d">${m.at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></span></div>`).join('');
+  $('#log').innerHTML = head + ISLAND.log.map((m, i) => `<div class="li"><span>${m.icon || ''}</span><span>${esc(m.text)}${m.unseen ? ` ${tag('', 'novo')}` : ''}</span><span class="r">${m.run ? button(m.value, { data: `data-log="${i}"` }) : m.value ? `<b class="b">${m.value}</b> ` : ''}<span class="d">${m.at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></span></div>`).join('');
 }
-function openLog(on) { if (on) paintLog(); $('#log').classList.toggle('shut', !on); $('#isl').setAttribute('aria-expanded', on); }
+function openLog(on) { if (on) { paintLog(); ISLAND.log.forEach(m => { m.unseen = false; }); paintUnseen(); } $('#log').classList.toggle('shut', !on); $('#isl').setAttribute('aria-expanded', on); }
 /* an offer of the island works once, there or in the history */
-function takeOffer(msg) { const { run } = msg; ISLAND.log = ISLAND.log.map(m => m.run === run ? { ...m, run: null, value: '' } : m); rest(); openLog(false); run(); }
+function takeOffer(msg) { const { run } = msg; ISLAND.log = ISLAND.log.map(m => m.run === run ? { ...m, run: null, value: '', unseen: false } : m); paintUnseen(); rest(); openLog(false); run(); }
 $('#log').addEventListener('click', e => { const b = e.target.closest('[data-log]'); if (b) takeOffer(ISLAND.log[+b.dataset.log]); });
 $('#isl').onclick = () => { if (ISLAND.now?.run) takeOffer(ISLAND.now); else openLog($('#log').classList.contains('shut')); };
 addEventListener('click', e => { if (!e.target.closest('.isl')) openLog(false); });

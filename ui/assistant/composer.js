@@ -102,7 +102,8 @@ function takeMenu(i) {
   if (row.text) fillAsk(row.text);
   else { addChip(row); const start = box.value.slice(0, from), rest = box.value.slice(end); box.value = `${start}${row.label} ${rest.trimStart()}`; box.selectionStart = box.selectionEnd = from + row.label.length + 1; changedAsk(); }
 }
-function addChip(chip) { if (!DRAFT.chips.some(c => c.label === chip.label)) DRAFT.chips.push(chip); paintChips(); }
+/* dois itens podem ter o mesmo nome, e vale o último */
+function addChip(chip) { DRAFT.chips = [...DRAFT.chips.filter(c => c.label !== chip.label), chip]; paintChips(); }
 const growAsk = () => { const box = $('#ask'); box.style.height = ''; if (box.value) box.style.height = `${box.scrollHeight}px`; };
 function changedAsk() { growAsk(); paintMenu(); paintBusy(); }
 function fillAsk(text) { const box = $('#ask'); box.value = text; box.focus(); box.selectionStart = box.selectionEnd = text.length; changedAsk(); }
@@ -124,11 +125,13 @@ function recall(by) {
   DRAFT.recall = at; fillAsk(asked[at] ?? '');
 }
 /* an item pasted from the game or from the trade becomes a chip */
-function pasteAsk(e) {
-  const text = e.clipboardData.getData('text/plain'), items = splitItems(text).filter(t => /^(Item Class|Rarity):/.test(t)); if (!items.length) return;
-  e.preventDefault();
+function pasteAsk(e) { if (attachItems(e.clipboardData.getData('text/plain'))) e.preventDefault(); }
+/* a pergunta fica pronta e só a pessoa envia; o que ela já escreveu continua no campo */
+function attachItems(text) {
+  const items = splitItems(text).filter(t => /^(Item Class|Rarity):/.test(t)); if (!items.length) return false;
   items.forEach(t => { const lines = t.split('\n').map(l => l.trim()), name = lines[lines.findIndex(l => l.startsWith('Rarity:')) + 1] || 'Item colado'; addChip({ kind: 'item', label: name, icon: itemPic(name), body: `"${name}", an item the player pasted:\n${t}` }); });
-  if (!$('#ask').value.trim()) fillAsk(items.length > 1 ? 'Qual desses itens vale mais para mim?' : 'Esse item vale a pena para mim?');
+  if ($('#ask')?.value.trim() === '') fillAsk(items.length > 1 ? 'Qual desses itens vale mais para mim?' : 'Esse item vale a pena para mim?');
+  return true;
 }
 
 function wireComposer() {

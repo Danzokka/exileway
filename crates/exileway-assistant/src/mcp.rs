@@ -1,6 +1,6 @@
 //! MCP server over standard input and output: JSON-RPC 2.0, one message per line.
 
-use exileway_core::tools::schemas;
+use exileway_core::tools::available;
 use exileway_core::{Root, Tools};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
@@ -9,8 +9,9 @@ use std::io::{self, BufRead, Write};
 pub const NAME: &str = "exileway";
 const PROTOCOL: &str = "2025-06-18";
 const INSTRUCTIONS: &str = "Build lab for Path of Exile 2 on top of the Path of Building engine. Every DPS or defence number comes from \
-simulate, rate_items or find_upgrades; never estimate. Call character before giving advice. Trade links are for the player to open: do not \
-access them.";
+simulate, rate_items, best_piece or find_upgrades; never estimate. Call character before giving advice. Trade links are for the player to open: do not \
+access them. For what the player owns, keeps or was before, call stash, saved_builds and character_history, and say the date of the data; one that \
+is missing was turned off by the player.";
 const PARSE_ERROR: i64 = -32700;
 const METHOD_NOT_FOUND: i64 = -32601;
 
@@ -51,7 +52,7 @@ fn reply(tools: &mut Tools, line: &str) -> Option<Value> {
             "instructions": INSTRUCTIONS,
         }),
         "ping" => json!({}),
-        "tools/list" => json!({ "tools": schemas() }),
+        "tools/list" => json!({ "tools": available(tools.root()) }),
         "tools/call" => call(tools, params),
         method => return Some(failure(id, METHOD_NOT_FOUND, &format!("unknown method: {method}"))),
     };

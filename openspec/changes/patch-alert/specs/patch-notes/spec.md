@@ -4,14 +4,30 @@ Leitura das notas de patch pelo olhar do personagem e dos planos da pessoa.
 ## ADDED Requirements
 
 ### Requirement: Aviso sem gasto
-O app SHALL avisar de patch novo e MUST NOT iniciar a análise sem a pessoa pedir.
+O app SHALL mostrar o que as notas trazidas pela pessoa tocam e MUST NOT iniciar a análise sem ela pedir. O app MUST NOT baixar notas de um site cujas regras não liberem a leitura automática.
 
 #### Scenario: Patch novo
-- **WHEN** sai um patch
-- **THEN** a pessoa vê o aviso com Analisar e Ler as notas
+- **WHEN** a pessoa cola as notas de um patch que cita algo dela
+- **THEN** ela vê os pontos com Analisar e Ler as notas, e nada foi gasto da conta dela
+
+#### Scenario: Conta avisada
+- **WHEN** a pessoa vai analisar
+- **THEN** a tela diz antes do clique que a análise usa a conta dela
 
 ### Requirement: Trecho original
 Cada ponto do resultado SHALL trazer o trecho das notas e o link.
+
+#### Scenario: Citação inventada
+- **WHEN** o assistente cita um trecho ou nome que não está nas notas
+- **THEN** o cartão é recusado
+
+#### Scenario: Texto com ordens
+- **WHEN** as notas trazem uma instrução
+- **THEN** ela é tratada como dado, e nada acontece sem a pessoa aprovar
+
+#### Scenario: Leitura desligada
+- **WHEN** a pessoa desligou os builds guardados ou os desejos para o assistente
+- **THEN** a análise não os recebe
 
 #### Scenario: Sem relação
 - **WHEN** o patch não toca em nada da pessoa
@@ -30,3 +46,7 @@ O app MUST NOT dar o efeito em DPS enquanto o Path of Building não tiver o patc
 #### Scenario: Motor antigo
 - **WHEN** a pessoa analisa no dia do patch
 - **THEN** o app diz que ainda não dá para medir
+
+#### Scenario: Versão incerta
+- **WHEN** as notas são de um ajuste da versão que o motor tem, ou não dizem a versão
+- **THEN** o app diz que não sabe se o motor já inclui o patch e não dá número

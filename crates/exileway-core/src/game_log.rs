@@ -1,16 +1,18 @@
 //! What the log written by the game says: levels, deaths, areas and trades. Never the chat.
 
+use crate::areas::{self, Place};
 use crate::root::{program_folders, read_json, windows_path, write_atomic};
 use crate::{Error, Result, Root};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
+use std::mem;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 
 const FILE: &str = "game-log.json";
 const LOG: &str = "logs/Client.txt";
@@ -44,6 +46,14 @@ pub enum Event {
         id: String,
         /// Monster level.
         level: u32,
+        /// Identifica a instância: voltar ao mesmo mapa pelo portal repete o número.
+        #[serde(default)]
+        seed: u64,
+    },
+    /// O jogo abriu.
+    Opened {
+        /// Hora da última linha antes desta, que é quando o jogo tinha fechado; vazia na primeira vez.
+        closed: String,
     },
     /// A direct trade ended.
     Trade {
@@ -78,6 +88,8 @@ struct Saved {
     /// Log that `offset` belongs to.
     source: Option<PathBuf>,
     offset: u64,
+    /// Hora da última linha lida; vazia no que foi guardado antes das sessões, e aí o log é relido.
+    last: String,
     /// Character of each build; an empty name means none of the known ones.
     names: BTreeMap<String, String>,
     levels: BTreeMap<String, Reached>,
@@ -89,13 +101,30 @@ struct Saved {
 pub struct GameLog {
     file: PathBuf,
     saved: Saved,
+    /// O arquivo existe e não deu para ler; nada é gravado por cima dele.
+    broken: bool,
+    /// Já leu desde que abriu ou foi ligado; antes disso o log só tem o passado, que não vira aviso.
+    live: bool,
+    news: Vec<Event>,
+    places: OnceLock<BTreeMap<String, Place>>,
+    data: PathBuf,
 }
 
 impl GameLog {
     /// What was kept from the last time; the log itself is not touched.
     pub fn open(root: &Root) -> Self {
         let file = root.as_path().join(FILE);
-        GameLog { saved: read_json(&file).unwrap_or_default(), file }
+        let saved = read_json(&file).ok();
+        let broken = saved.is_none() && file.exists();
+        GameLog {
+            saved: saved.unwrap_or_default(),
+            file,
+            broken,
+            live: false,
+            news: Vec::new(),
+            places: OnceLock::new(),
+            data: root.as_path().join(areas::FILE),
+        }
     }
 
     /// Allows or stops the reading. Stopping keeps what is known until [`GameLog::forget`].
@@ -104,7 +133,10 @@ impl GameLog {
     ///
     /// Fails when the choice cannot be saved.
     pub fn allow(&mut self, allowed: bool) -> Result<()> {
+        self.mend()?;
         self.saved.allowed = Some(allowed);
+        self.live = false;
+        self.news.clear();
         self.save()
     }
 
@@ -115,6 +147,8 @@ impl GameLog {
     /// Fails when the file cannot be written.
     pub fn forget(&mut self) -> Result<()> {
         self.saved = Saved { allowed: Some(false), path: self.saved.path.take(), ..Saved::default() };
+        self.broken = false;
+        self.news.clear();
         self.save()
     }
 
@@ -124,6 +158,7 @@ impl GameLog {
     ///
     /// Fails when there is no log of the game there.
     pub fn choose(&mut self, path: &str) -> Result<()> {
+        self.mend()?;
         let path = windows_path(path.trim().trim_matches('"'));
         let log = if path.is_dir() { path.join(LOG) } else { path };
         if !log.is_file() || log.file_name() != Path::new(LOG).file_name() {
@@ -139,6 +174,7 @@ impl GameLog {
     ///
     /// Fails when the choice cannot be saved.
     pub fn claim(&mut self, build: &str, name: Option<&str>) -> Result<()> {
+        self.mend()?;
         match name {
             Some(name) => self.saved.names.insert(build.into(), name.into()),
             None => self.saved.names.remove(build),
@@ -152,18 +188,98 @@ impl GameLog {
     ///
     /// Fails when the log exists and cannot be read.
     pub fn check(&mut self, build: &str, class: &str, level: u32) -> Result<Value> {
+        self.mend()?;
         match self.saved.allowed {
             None => return Ok(json!({ "state": "ask" })),
             Some(false) => return Ok(json!({ "state": "off" })),
             Some(true) => {}
         }
-        let Some(log) = self.saved.path.clone().filter(|path| path.is_file()).or_else(find) else {
+        let Some(log) = self.log() else {
             return Ok(json!({ "state": "missing" }));
         };
         self.read(&log)?;
         let mut answer = self.compare(build, class, level);
         answer["path"] = json!(log);
         Ok(answer)
+    }
+
+    /// Lê o que há de novo e devolve tudo o que serve para montar as sessões. Com a leitura desligada, só o que já estava guardado.
+    ///
+    /// # Errors
+    ///
+    /// Falha quando o log ou o que foi guardado não pode ser lido.
+    pub fn events(&mut self) -> Result<Value> {
+        self.mend()?;
+        let state = self.refresh()?;
+        let known = self.places.get_or_init(|| areas::load(&self.data));
+        let ids = self.saved.events.iter().filter_map(|dated| match &dated.event {
+            Event::Area { id, .. } => Some(id.as_str()),
+            _ => None,
+        });
+        let areas: BTreeMap<&str, Place> = ids.map(|id| (id, known.get(id).cloned().unwrap_or_else(|| Place::guess(id)))).collect();
+        let names: BTreeSet<&String> = self.saved.names.values().filter(|name| !name.is_empty()).collect();
+        Ok(json!({ "state": state, "names": names, "last": self.saved.last, "events": self.saved.events, "areas": areas }))
+    }
+
+    /// Lê o que há de novo quando a leitura está ligada, e diz como ela está.
+    fn refresh(&mut self) -> Result<&'static str> {
+        Ok(match self.saved.allowed {
+            None => "ask",
+            Some(false) => "off",
+            Some(true) => match self.log() {
+                None => "missing",
+                Some(log) => {
+                    self.read(&log)?;
+                    "on"
+                }
+            },
+        })
+    }
+
+    /// Onde a pessoa está. Sem área quando a leitura está desligada, porque a guardada seria antiga, ou quando o jogo só abriu.
+    ///
+    /// # Errors
+    ///
+    /// Falha quando o log ou o que foi guardado não pode ser lido.
+    pub fn here(&mut self) -> Result<Value> {
+        self.mend()?;
+        let state = self.refresh()?;
+        let last = self.saved.events.iter().rev().find_map(|dated| match &dated.event {
+            Event::Area { id, .. } => Some(Some(id)),
+            Event::Opened { .. } => Some(None),
+            _ => None,
+        });
+        let Some(id) = last.flatten().filter(|_| state == "on") else { return Ok(json!({ "state": state })) };
+        let place = self.places.get_or_init(|| areas::load(&self.data)).get(id).cloned().unwrap_or_else(|| Place::guess(id));
+        Ok(json!({ "state": state, "id": id, "name": place.name }))
+    }
+
+    /// Pedidos de compra e trocas aceitas que chegaram desde a última vez, com o app já aberto.
+    ///
+    /// # Errors
+    ///
+    /// Falha quando o log ou o que foi guardado não pode ser lido.
+    pub fn news(&mut self) -> Result<Vec<Event>> {
+        self.mend()?;
+        if self.saved.allowed == Some(true) {
+            if let Some(log) = self.log() {
+                self.read(&log)?;
+            }
+        }
+        Ok(mem::take(&mut self.news))
+    }
+
+    fn log(&self) -> Option<PathBuf> {
+        self.saved.path.clone().filter(|path| path.is_file()).or_else(find)
+    }
+
+    /// Um arquivo ilegível para tudo aqui: gravar por cima perderia as sessões. Consertado, ele volta a valer.
+    fn mend(&mut self) -> Result<()> {
+        if self.broken {
+            self.saved = read_json(&self.file)?;
+            self.broken = false;
+        }
+        Ok(())
     }
 
     fn compare(&self, build: &str, class: &str, level: u32) -> Value {
@@ -184,7 +300,8 @@ impl GameLog {
     fn read(&mut self, log: &Path) -> Result<()> {
         let mut file = File::open(log).map_err(Error::file(log))?;
         let len = file.metadata().map_err(Error::file(log))?.len();
-        let same = self.saved.source.as_deref() == Some(log) && self.saved.offset <= len;
+        let same = self.saved.source.as_deref() == Some(log) && self.saved.offset <= len && !self.saved.last.is_empty();
+        let live = mem::replace(&mut self.live, true) && same;
         let start = if same { self.saved.offset } else { 0 }.max(len.saturating_sub(MOST_BYTES));
         if same && start == len {
             return Ok(());
@@ -193,10 +310,24 @@ impl GameLog {
         file.seek(SeekFrom::Start(start)).and_then(|_| file.take(len - start).read_to_end(&mut bytes)).map_err(Error::file(log))?;
         // The last line may still be being written.
         let whole = bytes.iter().rposition(|b| *b == b'\n').map_or(0, |end| end + 1);
-        let found: Vec<Dated> = String::from_utf8_lossy(&bytes[..whole]).lines().filter_map(event_in).collect();
         if !same {
-            self.saved.events.clear();
+            self.saved.last.clear();
             self.saved.source = Some(log.into());
+        }
+        let text = String::from_utf8_lossy(&bytes[..whole]);
+        let mut found: Vec<Dated> = Vec::new();
+        for line in text.lines() {
+            let Some(at) = time_of(line) else { continue };
+            if !same && self.saved.last.is_empty() {
+                // O log novo pode repetir o fim do que já foi lido; o que veio antes dele só existe aqui.
+                self.saved.events.retain(|old| old.at.as_str() < at);
+            }
+            if is_opening(line) {
+                found.push(Dated { at: at.into(), event: Event::Opened { closed: self.saved.last.clone() } });
+            } else {
+                found.extend(event_in(line));
+            }
+            self.saved.last = at.into();
         }
         self.saved.offset = start + whole as u64;
         if same && found.is_empty() {
@@ -207,7 +338,13 @@ impl GameLog {
                 self.saved.levels.insert(name.clone(), Reached { class: class.clone(), level: *level, at: dated.at.clone() });
             }
         }
+        if live {
+            // As telas também leem o log, então o que serve de aviso espera aqui por quem avisa.
+            self.news
+                .extend(found.iter().map(|d| &d.event).filter(|e| matches!(e, Event::Offer | Event::Trade { accepted: true })).cloned());
+        }
         self.saved.events.extend(found);
+        // shortcut: guarda só os eventos mais novos, algumas semanas de jogo; arquivar as sessões antigas se alguém pedir.
         let extra = self.saved.events.len().saturating_sub(MOST_EVENTS);
         self.saved.events.drain(..extra);
         self.save()
@@ -218,12 +355,24 @@ impl GameLog {
     }
 }
 
+/// Hora em que a linha foi escrita, no relógio da pessoa.
+fn time_of(line: &str) -> Option<&str> {
+    static TIME: LazyLock<Regex> = LazyLock::new(|| pattern(r"^\d{4}/\d\d/\d\d \d\d:\d\d:\d\d"));
+    Some(TIME.find(line)?.as_str())
+}
+
+/// Linha que o jogo escreve ao abrir. A conversa nunca tem os asteriscos logo depois da hora.
+fn is_opening(line: &str) -> bool {
+    static OPENING: LazyLock<Regex> = LazyLock::new(|| pattern(r"^[\d/]+ [\d:]+ \*+ LOG FILE OPENING \*+\s*$"));
+    OPENING.is_match(line)
+}
+
 /// Lines of the game itself start with a colon; the ones of the chat start with the channel or the name.
 fn event_in(line: &str) -> Option<Dated> {
     static LINE: LazyLock<Regex> = LazyLock::new(|| pattern(r"^(\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) \d+ \w+ \[\w+ Client \d+\] (.*)$"));
     static LEVEL: LazyLock<Regex> = LazyLock::new(|| pattern(r"^: (\S+) \(([^)]+)\) is now level (\d+)$"));
     static DEATH: LazyLock<Regex> = LazyLock::new(|| pattern(r"^: (\S+) has been slain\.$"));
-    static AREA: LazyLock<Regex> = LazyLock::new(|| pattern(r#"^Generating level (\d+) area "([^"]+)""#));
+    static AREA: LazyLock<Regex> = LazyLock::new(|| pattern(r#"^Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?"#));
     let line = LINE.captures(line.trim_end())?;
     let text = line.get(2)?.as_str();
     let event = if let Some(found) = LEVEL.captures(text) {
@@ -231,7 +380,11 @@ fn event_in(line: &str) -> Option<Dated> {
     } else if let Some(found) = DEATH.captures(text) {
         Event::Death { name: found[1].into() }
     } else if let Some(found) = AREA.captures(text) {
-        Event::Area { id: found[2].into(), level: found[1].parse().ok()? }
+        Event::Area {
+            id: found[2].into(),
+            level: found[1].parse().ok()?,
+            seed: found.get(3).and_then(|seed| seed.as_str().parse().ok()).unwrap_or_default(),
+        }
     } else if text.starts_with("@From ") && text.contains("like to buy your") {
         Event::Offer
     } else {
@@ -290,7 +443,7 @@ mod tests {
         assert_eq!(event(&line(": Trade accepted.")), Some(Event::Trade { accepted: true }));
         assert_eq!(event(&line("@From Buyer: Hi, I would like to buy your ring")), Some(Event::Offer));
         let area = r#"Generating level 80 area "MapCabaret" with seed 29"#;
-        assert_eq!(event(&line(area)), Some(Event::Area { id: "MapCabaret".into(), level: 80 }));
+        assert_eq!(event(&line(area)), Some(Event::Area { id: "MapCabaret".into(), level: 80, seed: 29 }));
         for chat in ["#Someone: : Tester (Infiltrator) is now level 99", "Someone: Trade accepted.", "@From Friend: hello"] {
             assert_eq!(event(&line(chat)), None, "{chat}");
         }
@@ -338,7 +491,58 @@ mod tests {
         assert_eq!((game.saved.events.len(), game.saved.levels["Tester"].level), (2, 91));
         fs::write(&log, line(": Tester has been slain.")).unwrap();
         game.read(&log).unwrap();
-        assert_eq!(game.saved.events.len(), 1);
+        // O que era do log antigo continua: a pessoa apagou o arquivo do jogo, não as sessões.
+        assert_eq!(game.saved.events.len(), 3);
+    }
+
+    #[test]
+    fn knows_when_the_game_closed_and_keeps_no_chat() {
+        let (root, log) = folder("open");
+        let area = r#"Generating level 80 area "MapTestOnly" with seed 7"#;
+        let chat = line("#Someone: ***** LOG FILE OPENING *****").replace("03:20:00", "03:25:00");
+        fs::write(&log, format!("{}{chat}2026/12/24 09:00:00 ***** LOG FILE OPENING *****\r\n", line(area))).unwrap();
+        let mut game = GameLog::open(&root);
+        assert_eq!(game.events().unwrap()["state"], "ask");
+        game.allow(true).unwrap();
+        game.choose(log.to_str().unwrap()).unwrap();
+        game.claim("Mine", Some("Tester")).unwrap();
+        let told = game.events().unwrap();
+        assert_eq!((&told["state"], &told["last"], &told["names"]), (&json!("on"), &json!("2026/12/24 09:00:00"), &json!(["Tester"])));
+        assert_eq!(told["events"].as_array().unwrap().len(), 2);
+        assert_eq!(told["events"][1], json!({ "at": "2026/12/24 09:00:00", "kind": "opened", "closed": "2026/12/24 03:25:00" }));
+        assert_eq!(told["areas"]["MapTestOnly"], json!({ "name": "Test Only", "kind": "map" }));
+        game.allow(false).unwrap();
+        let off = GameLog::open(&root).events().unwrap();
+        assert_eq!((&off["state"], off["events"].as_array().unwrap().len()), (&json!("off"), 2));
+    }
+
+    #[test]
+    fn says_where_the_player_is_only_while_reading() {
+        let (root, log) = folder("here");
+        let mut game = GameLog::open(&root);
+        assert_eq!(game.here().unwrap(), json!({ "state": "ask" }));
+        let area = |id: &str| line(&format!(r#"Generating level 2 area "{id}" with seed 7"#));
+        fs::write(&log, format!("{}{}{}", area("G1_1"), area("MapTestOnly"), line(": Tester has been slain."))).unwrap();
+        game.allow(true).unwrap();
+        game.choose(log.to_str().unwrap()).unwrap();
+        assert_eq!(game.here().unwrap(), json!({ "state": "on", "id": "MapTestOnly", "name": "Test Only" }));
+        fs::OpenOptions::new().append(true).open(&log).unwrap().write_all(b"2026/12/24 09:00:00 ***** LOG FILE OPENING *****\r\n").unwrap();
+        assert_eq!(game.here().unwrap(), json!({ "state": "on" }));
+        game.allow(false).unwrap();
+        assert_eq!(game.here().unwrap(), json!({ "state": "off" }));
+    }
+
+    #[test]
+    fn damaged_file_is_not_replaced_until_the_player_erases_it() {
+        let (root, _) = folder("damaged");
+        let file = root.as_path().join(FILE);
+        fs::write(&file, "{ half").unwrap();
+        let mut game = GameLog::open(&root);
+        assert!(matches!(game.allow(true), Err(Error::InvalidFile { .. })));
+        assert!(game.events().is_err() && game.check("Mine", "Infiltrator", 85).is_err());
+        assert_eq!(fs::read_to_string(&file).unwrap(), "{ half");
+        game.forget().unwrap();
+        assert_eq!(GameLog::open(&root).events().unwrap()["state"], "off");
     }
 
     #[test]
@@ -356,6 +560,26 @@ mod tests {
         }
         let mut game = GameLog::open(&root);
         assert!(matches!(game.choose("/nowhere"), Err(Error::NoGameLog)));
+    }
+
+    #[test]
+    fn only_what_happens_with_the_app_open_is_news() {
+        let (root, log) = folder("news");
+        let offer = line("@From Buyer: Hi, I would like to buy your ring");
+        let write = |text: &str| fs::OpenOptions::new().append(true).create(true).open(&log).unwrap().write_all(text.as_bytes()).unwrap();
+        write(&offer);
+        let mut game = GameLog::open(&root);
+        assert!(game.news().unwrap().is_empty());
+        game.allow(true).unwrap();
+        game.choose(log.to_str().unwrap()).unwrap();
+        assert!(game.news().unwrap().is_empty());
+        write(&format!("{offer}{}{}{}", line(": Trade cancelled."), line(": Trade accepted."), line(": Tester has been slain.")));
+        // Uma tela leu antes de quem avisa.
+        game.events().unwrap();
+        assert_eq!(game.news().unwrap(), [Event::Offer, Event::Trade { accepted: true }]);
+        assert!(game.news().unwrap().is_empty());
+        write(&offer);
+        assert!(GameLog::open(&root).news().unwrap().is_empty());
     }
 
     #[test]

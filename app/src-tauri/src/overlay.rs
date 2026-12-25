@@ -1,4 +1,5 @@
 use crate::error::CommandError;
+use crate::MAIN_WINDOW;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::sync::{Mutex, PoisonError};
@@ -20,12 +21,38 @@ pub(crate) struct Anchor(Mutex<Option<PhysicalPosition<f64>>>);
 #[serde(tag = "status", rename_all = "lowercase")]
 pub(crate) enum Measurement {
     Busy,
-    Failed { error: CommandError },
-    Rated { item: Value, icons: Value },
-    Crafted { item: Value, icons: Value },
-    Counted { pile: Value },
-    Tab { items: usize, doubts: usize },
+    Failed {
+        error: CommandError,
+    },
+    /// `others` são os personagens cuja medição ainda vem, por [`show_other`].
+    Rated {
+        item: Value,
+        icons: Value,
+        text: String,
+        others: Vec<String>,
+        tags: Vec<String>,
+    },
+    /// `pin` é a rota fixada e onde o item está nela; `track`, o que mudou desde a leitura anterior.
+    Crafted {
+        item: Value,
+        icons: Value,
+        text: String,
+        pin: Value,
+        track: Value,
+    },
+    Counted {
+        pile: Value,
+        tags: Vec<String>,
+    },
+    Tab {
+        items: usize,
+        doubts: usize,
+    },
     Reading,
+    /// Onde a pessoa está e o que ela já pegou; o texto de cada área sai de `ui/areas.json`.
+    Area {
+        guide: Value,
+    },
 }
 
 /// Creates the hidden window. It never takes focus, so the game keeps the keyboard.
@@ -60,6 +87,11 @@ pub(crate) fn show_icons(app: &AppHandle, item: &Value, icons: Value) {
     let _ = app.emit_to(LABEL, "icons", json!({ "title": item["title"], "icons": icons }));
 }
 
+/// O item em outro personagem; o texto diz à página se o cartão ainda é o dele.
+pub(crate) fn show_other(app: &AppHandle, text: &str, name: &str, item: &Value) {
+    let _ = app.emit_to(LABEL, "other", json!({ "text": text, "name": name, "item": item }));
+}
+
 /// Start of the card on one axis: after the cursor, or before it when there is no room.
 fn place(cursor: f64, size: f64, gap: f64, start: f64, end: f64) -> f64 {
     let after = cursor + gap;
@@ -68,8 +100,12 @@ fn place(cursor: f64, size: f64, gap: f64, start: f64, end: f64) -> f64 {
 }
 
 /// Shows the window next to the cursor with the height of the card, so nothing transparent is over the game.
+/// O que chega depois (`late`) não traz de volta um cartão que a pessoa já fechou.
 #[tauri::command]
-pub(crate) fn fit_overlay(window: WebviewWindow, anchor: State<'_, Anchor>, height: f64) {
+pub(crate) fn fit_overlay(window: WebviewWindow, anchor: State<'_, Anchor>, height: f64, late: bool) {
+    if late && !window.is_visible().unwrap_or(true) {
+        return;
+    }
     let Some(at) = *anchor.0.lock().unwrap_or_else(PoisonError::into_inner) else { return };
     let Ok(Some(screen)) = window.monitor_from_point(at.x, at.y) else { return };
     let (scale, area) = (screen.scale_factor(), screen.work_area());
@@ -92,6 +128,17 @@ pub(crate) fn hide_overlay(window: WebviewWindow) {
     let _ = native::hide(&window);
 }
 
+/// Leva o item do cartão ao assistente, que deixa a pergunta pronta e espera a pessoa enviar.
+#[tauri::command]
+pub(crate) fn ask_about_item(app: AppHandle, window: WebviewWindow, text: String) {
+    let _ = app.emit_to(MAIN_WINDOW, "item-question", text);
+    if let Some(main) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = main.unminimize();
+        let _ = native::raise(&main);
+    }
+    let _ = native::hide(&window);
+}
+
 // The window library shows windows with activation, which would take the keyboard from the game.
 #[cfg(windows)]
 #[allow(unsafe_code)]
@@ -103,9 +150,10 @@ mod native {
     use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE, VK_LBUTTON, VK_RBUTTON};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, IsWindowVisible, SetWindowLongPtrW, SetWindowPos, ShowWindow,
-        GWL_EXSTYLE, GWL_STYLE, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE, WS_CAPTION, WS_EX_APPWINDOW,
-        WS_EX_TOOLWINDOW, WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+        GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, IsWindowVisible, SetForegroundWindow, SetWindowLongPtrW,
+        SetWindowPos, ShowWindow, GWL_EXSTYLE, GWL_STYLE, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE,
+        WS_CAPTION, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU,
+        WS_THICKFRAME,
     };
 
     const FRAME: u32 = WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
@@ -174,6 +222,15 @@ mod native {
         unsafe { ShowWindow(handle, SW_HIDE) };
         Ok(())
     }
+
+    /// A biblioteca de janelas, quando o Windows recusa o foco, simula um Alt, que chegaria ao jogo.
+    /// shortcut: se o Windows recusar, só o botão da barra de tarefas pisca; rever se acontecer com o jogo aberto.
+    pub(super) fn raise(window: &WebviewWindow) -> tauri::Result<()> {
+        let handle = window.hwnd()?.0;
+        // SAFETY: o identificador é de uma janela que vive tanto quanto o app.
+        unsafe { SetForegroundWindow(handle) };
+        Ok(())
+    }
 }
 
 #[cfg(not(windows))]
@@ -188,6 +245,10 @@ mod native {
 
     pub(super) fn hide(window: &WebviewWindow) -> tauri::Result<()> {
         window.hide()
+    }
+
+    pub(super) fn raise(window: &WebviewWindow) -> tauri::Result<()> {
+        window.set_focus()
     }
 }
 

@@ -21,12 +21,7 @@ O personagem e o stash de verdade, e medidas em que dá para confiar.
 | [`game-log`](changes/game-log/proposal.md) | Ler o log do jogo e saber que o save ficou para trás | #10 | pronto; falta conferir no jogo |
 | [`stash-from-screenshot`](changes/stash-from-screenshot/proposal.md) | Ler a aba do stash a partir de uma imagem | #8 | pronto; falta conferir no jogo e em outras abas |
 | [`ask-permissions`](changes/ask-permissions/proposal.md) | Perguntas à GGG e aos sites de builds | #18 | nada |
-| [`advice-for-every-class`](changes/advice-for-every-class/proposal.md) | Conselhos para qualquer classe | #43 | nada |
-| [`fight-damage-model`](changes/fight-damage-model/proposal.md) | Dano real além do retrato do Path of Building | #44 | nada |
-| [`targeted-trade-search`](changes/targeted-trade-search/proposal.md) | Busca com mods obrigatórios, jewels e orçamento | #5, #39 | nada |
-| [`market-tools`](changes/market-tools/proposal.md) | Conversor, favoritos e altas e quedas no Mercado | #2 | nada |
-| [`build-library`](changes/build-library/proposal.md) | Biblioteca de builds e o que mudou em cada versão | #6, #7 | nada |
-| [`overlay-more-actions`](changes/overlay-more-actions/proposal.md) | Mais no overlay: outros personagens e pergunta ao assistente | #3, #4, #15 | nada |
+| [`overlay-more-actions`](changes/overlay-more-actions/proposal.md) | Mais no overlay: outros personagens e pergunta ao assistente | #3, #4, #15 | pronto; falta conferir no Windows com o jogo |
 | [`fill-every-screen`](changes/fill-every-screen/proposal.md) | Telas cheias e regras de interface no CI | #28 | nada |
 
 ## 0.4.0
@@ -35,22 +30,19 @@ A sessão de jogo, o dinheiro e o craft.
 
 | Change | O que entrega | Issues | Depende de |
 |---|---|---|---|
-| [`character-history`](changes/character-history/proposal.md) | Histórico do personagem | #14 | nada |
-| [`assistant-knowledge`](changes/assistant-knowledge/proposal.md) | Assistente que conhece stash, preços e builds guardados | #15 | `build-library`, `character-history` |
-| [`session-summary`](changes/session-summary/proposal.md) | Resumo da sessão e abrir junto com o jogo | #11, #34 | `game-log` |
-| [`session-earnings`](changes/session-earnings/proposal.md) | Ganhos da sessão e livro-caixa | #12, #40 | `session-summary`, `stash-from-screenshot` |
+| [`assistant-knowledge`](changes/assistant-knowledge/proposal.md) | Assistente que conhece stash, preços e builds guardados | #15 | pronto; falta uma conversa real com o assistente |
+| [`session-summary`](changes/session-summary/proposal.md) | Resumo da sessão e abrir junto com o jogo | #11, #34 | pronto; falta conferir no Windows com o jogo |
+| [`session-earnings`](changes/session-earnings/proposal.md) | Ganhos da sessão e livro-caixa | #12, #40 | pronto; falta conferir no Windows com o jogo |
 | [`sales-history`](changes/sales-history/proposal.md) | Histórico de vendas | #9 | `stash-from-screenshot`, `session-earnings` |
-| [`notifications`](changes/notifications/proposal.md) | Avisos do Windows e da ilha | #13, #29 | `game-log`, `market-tools` |
-| [`item-tags`](changes/item-tags/proposal.md) | Etiquetas e notas nos itens | #41 | nada |
-| [`sell-first`](changes/sell-first/proposal.md) | O que vender primeiro | #36 | `item-tags`, `market-tools` |
-| [`wishlist`](changes/wishlist/proposal.md) | Lista de desejos | #35 | nada |
-| [`craft-or-buy`](changes/craft-or-buy/proposal.md) | Craftar ou comprar, com a rota fixada no overlay | #38, #42 | nada |
-| [`craft-history`](changes/craft-history/proposal.md) | O item antes e depois do craft | #23 | `craft-or-buy` |
-| [`craft-guides`](changes/craft-guides/proposal.md) | Guias de craft a partir de vídeo | #32 | `craft-or-buy` |
-| [`respec-simulation`](changes/respec-simulation/proposal.md) | Simular a troca de build antes de gastar ouro | #21 | `build-library` |
-| [`atlas-recommendations`](changes/atlas-recommendations/proposal.md) | Árvores de atlas recomendadas por objetivo | #33 | nada |
-| [`patch-alert`](changes/patch-alert/proposal.md) | Alerta de patch lido pelo assistente | #37 | `build-library`, `notifications` |
-| [`death-recap`](changes/death-recap/proposal.md) | Explicar a morte pelo Death Recap | #22 | `stash-from-screenshot` |
+| [`notifications`](changes/notifications/proposal.md) | Avisos do Windows e da ilha | #13, #29 | pronto; falta conferir no Windows com o jogo |
+| [`item-tags`](changes/item-tags/proposal.md) | Etiquetas e notas nos itens | #41 | pronto; falta conferir no jogo |
+| [`craft-or-buy`](changes/craft-or-buy/proposal.md) | Craftar ou comprar, com a rota fixada no overlay | #38, #42 | pronto; falta conferir no jogo |
+| [`craft-history`](changes/craft-history/proposal.md) | O item antes e depois do craft | #23 | pronto; falta conferir no jogo |
+| [`craft-guides`](changes/craft-guides/proposal.md) | Guias de craft a partir de vídeo | #32 | crafts da liga prontos, com o passo a passo no overlay; falta conferir no jogo e o guia a partir de um vídeo da pessoa |
+| [`respec-simulation`](changes/respec-simulation/proposal.md) | Simular a troca de build antes de gastar ouro | #21 | pronto; falta a fórmula do ouro |
+| [`atlas-recommendations`](changes/atlas-recommendations/proposal.md) | Árvores de atlas recomendadas por objetivo, com fontes da comunidade | #33 | pronto; falta conferir no jogo |
+| [`patch-alert`](changes/patch-alert/proposal.md) | Notas de patch lidas pelo olhar da pessoa | #37 | pronto para notas coladas; aviso automático espera uma fonte que permita a leitura |
+| [`death-recap`](changes/death-recap/proposal.md) | Explicar a morte pelo Death Recap | #22 | pronto para golpe digitado; falta confirmar no jogo se o valor é antes ou depois das defesas, e ler por imagem |
 | [`voice-assistant`](changes/voice-assistant/proposal.md) | Assistente por voz | #31 | `overlay-more-actions` |
 
 ## 0.5.0
@@ -62,7 +54,7 @@ Abrir para a comunidade.
 | [`first-minutes`](changes/first-minutes/proposal.md) | Instalar e entender o app nos primeiros minutos | #17 | `publish-on-r2` |
 | [`english-app`](changes/english-app/proposal.md) | App em inglês | #16 | nada |
 | [`accessible-text-and-tree`](changes/accessible-text-and-tree/proposal.md) | Árvore em alto contraste e texto ajustável | #24 | nada |
-| [`area-guide`](changes/area-guide/proposal.md) | Guia da área e notas do atlas | #25 | `game-log` |
+| [`area-guide`](changes/area-guide/proposal.md) | Guia da área e notas do atlas | #25 | pronto; falta conferir no Windows com o jogo |
 
 ## Site
 
@@ -80,9 +72,10 @@ Abrir para a comunidade.
 
 | Issue | O que existe | O que falta |
 |---|---|---|
-| #2 | Tela Mercado | `market-tools` |
+| #2 | Mercado com conversor, favoritos, altas e quedas | |
 | #3, #4 | Overlay com o ganho do item | `overlay-more-actions` |
-| #5, #39 | Fila de upgrades e busca com pesos | `targeted-trade-search` |
+| #5, #39 | Fila com mods obrigatórios, jewels, conjunto e orçamento | conferir os links no site |
+| #6, #7 | Builds guardados e o que mudou em cada versão | |
 | #1 | Atalho que copia e lê uma vez | conferir no jogo |
 | #8 | Stash por pilha, à mão ou por imagem da aba | conferir no jogo e em outras abas |
 | #10 | Log do jogo em inglês, com permissão e aviso de save atrasado | conferir no jogo; outros idiomas |

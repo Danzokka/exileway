@@ -19,6 +19,10 @@ use tauri_plugin_global_shortcut::{Builder, GlobalShortcutExt, Shortcut, Shortcu
 
 /// Time for a card that was open to leave the screen.
 const CARD_GONE: Duration = Duration::from_millis(80);
+/// O Path of Building retém memória a cada troca de personagem; reabrir o motor a devolve.
+const ROUNDS_PER_ENGINE: u64 = 8;
+/// Tempo sem medir até o motor dos outros personagens fechar e devolver a memória ao jogo.
+const OTHERS_IDLE: Duration = Duration::from_secs(120);
 
 /// Measures once for each press: repeats of a held key and presses during a measurement are ignored.
 pub(crate) fn plugin() -> TauriPlugin<Wry> {
@@ -33,6 +37,8 @@ pub(crate) fn plugin() -> TauriPlugin<Wry> {
                     let is = |key| parse(key).ok().flatten() == Some(shortcut);
                     if is(settings.tab_key()) {
                         read_tab(&app);
+                    } else if is(settings.area_key()) {
+                        show_area(&app);
                     } else if is(settings.craft_key()) {
                         craft(&app, shortcut);
                     } else {
@@ -96,6 +102,18 @@ fn read_tab(app: &AppHandle) {
     }
 }
 
+/// O que importa na área atual. Nada é copiado nem digitado no jogo.
+fn show_area(app: &AppHandle) {
+    overlay::dismiss(app);
+    overlay::anchor_to_cursor(app);
+    let guide = app.state::<Arc<Lab>>().area_guide(None);
+    log(
+        app,
+        &guide.as_ref().map_or_else(|e| format!("area failed: {}", json!(e)["code"]), |g| format!("area: log {}", g["here"]["state"])),
+    );
+    overlay::show(app, guide.map_or_else(|error| Measurement::Failed { error }, |guide| Measurement::Area { guide }));
+}
+
 fn fail_tab(app: &AppHandle, error: CommandError) {
     log(app, &format!("tab failed: {}", json!(error)["code"]));
     let _ = app.emit_to(MAIN_WINDOW, "capture-failed", &error);
@@ -109,12 +127,15 @@ fn craft(app: &AppHandle, shortcut: Shortcut) {
         Ok(item) => item,
         Err(error) => return overlay::show(app, Measurement::Failed { error }),
     };
-    let icons = lab.craft_icons(&item, false);
+    let pin = lab.pinned_route(&text, &item);
+    // O cartão mostra os passos mesmo quando o arquivo da sequência não abre.
+    let track = lab.craft_history(Some((&text, &item)), None).map_or_else(|error| json!({ "error": error }), |view| json!(view));
+    let icons = lab.craft_icons(&item, &pin, false);
     let missing = icons.as_object().is_some_and(|i| i.values().any(Value::is_null));
-    overlay::show(app, Measurement::Crafted { item: item.clone(), icons });
+    overlay::show(app, Measurement::Crafted { item: item.clone(), icons, text, pin: pin.clone(), track });
     if missing {
         let (app, lab) = (app.clone(), Arc::clone(&lab));
-        thread::spawn(move || overlay::show_icons(&app, &item, lab.craft_icons(&item, true)));
+        thread::spawn(move || overlay::show_icons(&app, &item, lab.craft_icons(&item, &pin, true)));
     }
 }
 
@@ -125,7 +146,8 @@ fn measure(app: &AppHandle, shortcut: Shortcut) {
         return match counted {
             Ok(pile) => {
                 let _ = app.emit_to(MAIN_WINDOW, "stack-captured", &pile);
-                overlay::show(app, Measurement::Counted { pile });
+                let tags = lab.pile_tags(pile["stack"]["name"].as_str().unwrap_or_default());
+                overlay::show(app, Measurement::Counted { pile, tags });
             }
             Err(error) => overlay::show(app, Measurement::Failed { error }),
         };
@@ -137,11 +159,33 @@ fn measure(app: &AppHandle, shortcut: Shortcut) {
     };
     let icons = lab.icons(&item, false);
     let missing = icons["item"].is_null();
-    overlay::show(app, Measurement::Rated { item: item.clone(), icons });
+    // O texto que o motor não entende para um personagem não serve para nenhum.
+    let others = if item["error"]["code"] == "unknown_item" { Vec::new() } else { lab.others() };
+    let tags = lab.item_tags(&text, &item);
+    overlay::show(app, Measurement::Rated { item: item.clone(), icons, text: text.clone(), others: others.clone(), tags });
+    if !others.is_empty() {
+        let (app, lab) = (app.clone(), Arc::clone(&lab));
+        thread::spawn(move || measure_others(&app, &lab, &text, &others));
+    }
     if missing {
         let (app, lab) = (app.clone(), Arc::clone(&lab));
         thread::spawn(move || overlay::show_icons(&app, &item, lab.icons(&item, true)));
     }
+}
+
+/// Depois do cartão pronto, mede o item nos outros personagens; um aperto novo interrompe o anterior.
+fn measure_others(app: &AppHandle, lab: &Lab, text: &str, others: &[String]) {
+    let turn = lab.next_turn();
+    for name in others {
+        let started = Instant::now();
+        let Some(rated) = lab.rate_other(turn, name, text) else { return };
+        log(app, &format!("other character in {} ms", started.elapsed().as_millis()));
+        overlay::show_other(app, text, name, &rated.unwrap_or_else(|error| json!({ "error": error })));
+    }
+    if !turn.is_multiple_of(ROUNDS_PER_ENGINE) {
+        thread::sleep(OTHERS_IDLE);
+    }
+    lab.close_others(turn);
 }
 
 /// Windows code of the key, which for letters and digits is the character itself.

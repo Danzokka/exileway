@@ -1,0 +1,3520 @@
+{
+ "patch": "1.0",
+ "checked": "2026-12-25",
+ "league": "Conquerors of Wraeclast",
+ "start": "2026-12-11",
+ "budgets": {
+  "low": "até 5 divine, pelo gasto que os autores relatam",
+  "medium": "de 5 a 30 divine, pelo gasto que os autores relatam",
+  "high": "mais de 30 divine, ou sem teto",
+  "unknown": "os autores não dizem o gasto"
+ },
+ "profitRisks": [
+  "Variância: um acerto paga várias perdas, e a sua sequência pode ser pior.",
+  "Banca: sem moeda para muitas tentativas, a média não chega.",
+  "Concorrência: todos viram o mesmo vídeo.",
+  "Venda lenta: preço de anúncio não é venda.",
+  "O preço pode ter caído desde a data do vídeo.",
+  "Um patch pode mudar o craft."
+ ],
+ "rules": [
+  {
+   "text": "Um item aceita um mod de craft (de essence ou alloy) e um mod do osso. Astrid's Creativity libera mais um mod de craft.",
+   "sources": [{"id": "maxroll"}, {"id": "SiIg9DeyLJ4", "at": "1:03"}, {"id": "GZzCBMEJWRY", "at": "2:47"}]
+  },
+  {"text": "Omen of Greater Exaltation só funciona com dois espaços vazios.", "sources": [{"id": "maxroll"}]},
+  {
+   "text": "Marque todos os mods que quer mudar antes de revelar. O que sai fica fraturado, e um item fraturado não aceita outra marca.",
+   "sources": [{"id": "4CswK7P6aQs", "at": "1:02"}, {"id": "UI5if6fxnIg", "at": "3:30"}, {"id": "DI97aD13I-U", "at": "4:12"}]
+  },
+  {
+   "text": "Marcar o mod do osso e revelar libera o espaço para outro osso, sem Omen of Light.",
+   "sources": [{"id": "rA08humMt0Y", "at": "14:52"}, {"id": "IGjf_yYsvBI", "at": "3:11"}, {"id": "giriVDMU3eY", "at": "4:55"}]
+  },
+  {
+   "text": "Com um lado cheio, o osso e o Exalted Orb caem no outro lado: dá para poupar o omen.",
+   "sources": [{"id": "hM-n0ef264s", "at": "10:38"}, {"id": "WRiDxHv7tQE", "at": "4:47"}, {"id": "GZzCBMEJWRY", "at": "23:44"}]
+  },
+  {
+   "text": "Perfect Essence e alloy tiram um mod antes de colocar o deles. Os omens de Crystallisation escolhem o lado.",
+   "sources": [{"id": "itnMHGtLW9Q", "at": "9:19"}, {"id": "v3XNbKY28U4", "at": "14:18"}]
+  }
+ ],
+ "names": {
+  "Akoyan Spear": "pob",
+  "Altered Collarbone": "both",
+  "Ancestral Tiara": "pob",
+  "Ancient Collarbone": "both",
+  "Ancient Jawbone": "both",
+  "Ancient Rib": "both",
+  "Astrid's Creativity": "both",
+  "Auric Gold": "pob",
+  "Bloodvial of Eldra": "pob",
+  "Bloodvial of Komaki": "pob",
+  "Bloodvial of Rithva": "pob",
+  "Bloodvial of Sevira": "pob",
+  "Celestial Alloy": "both",
+  "Chaos Orb": "both",
+  "Chiming Staff": "pob",
+  "Crimson Copper": "pob",
+  "Crimson Iron": "pob",
+  "Crimson Leather": "pob",
+  "Crystal Focus": "pob",
+  "Divine Orb": "both",
+  "Dueling Wand": "pob",
+  "Emerald": "pob",
+  "Essence of Horror": "both",
+  "Essence of Hysteria": "both",
+  "Essence of the Abyss": "both",
+  "Essence of the Breach": "both",
+  "Exalted Orb": "both",
+  "Flying Spear": "pob",
+  "Fracturing Orb": "both",
+  "Gnawed Jawbone": "both",
+  "Gold Amulet": "pob",
+  "Gold Ring": "pob",
+  "Greater Desert Rune": "both",
+  "Greater Essence of Abrasion": "both",
+  "Greater Essence of Command": "both",
+  "Greater Essence of Enhancement": "both",
+  "Greater Essence of Grounding": "both",
+  "Greater Essence of Haste": "both",
+  "Greater Essence of Insulation": "both",
+  "Greater Essence of Opulence": "both",
+  "Greater Essence of Ruin": "both",
+  "Greater Essence of Sorcery": "both",
+  "Greater Essence of Thawing": "both",
+  "Greater Exalted Orb": "both",
+  "Greater Iron Rune": "both",
+  "Greater Regal Orb": "both",
+  "Greatsword": "pob",
+  "Guardian Bow": "pob",
+  "Hedgewitch Assandra's Rune of Wisdom": "both",
+  "Imperial Greathelm": "pob",
+  "Incurable Hide": "pob",
+  "Kolr's Hunt": "both",
+  "Lesser Essence of Abrasion": "both",
+  "Lesser Essence of Sorcery": "both",
+  "Massive Greathammer": "pob",
+  "Massive Mitts": "pob",
+  "Masterwork Rune": "both",
+  "Necrotic Catalyst": "both",
+  "Obliterator Bow": "pob",
+  "Omen of Abyssal Echoes": "prices",
+  "Omen of Catalysing Exaltation": "prices",
+  "Omen of Dextral Annulment": "prices",
+  "Omen of Dextral Crystallisation": "prices",
+  "Omen of Dextral Exaltation": "prices",
+  "Omen of Dextral Necromancy": "prices",
+  "Omen of Greater Exaltation": "prices",
+  "Omen of Sinistral Crystallisation": "prices",
+  "Omen of Sinistral Exaltation": "prices",
+  "Omen of Sinistral Necromancy": "prices",
+  "Omen of the Blackblooded": "prices",
+  "Omen of the Blessed": "prices",
+  "Omen of the Liege": "prices",
+  "Omen of the Sovereign": "prices",
+  "Orb of Alchemy": "both",
+  "Orb of Annulment": "both",
+  "Orb of Augmentation": "both",
+  "Orb of Transmutation": "both",
+  "Perfect Essence of Abrasion": "both",
+  "Perfect Essence of Battle": "both",
+  "Perfect Essence of Enhancement": "both",
+  "Perfect Exalted Orb": "both",
+  "Perfect Orb of Augmentation": "both",
+  "Perfect Orb of Transmutation": "both",
+  "Perfect Regal Orb": "both",
+  "Potent Liquid Melancholy": "both",
+  "Preserved Collarbone": "both",
+  "Preserved Jawbone": "both",
+  "Preserved Rib": "both",
+  "Prismatic Alloy": "both",
+  "Prismatic Ring": "pob",
+  "Rattling Sceptre": "pob",
+  "Reaver Catalyst": "both",
+  "Refined Carapace Catalyst": "both",
+  "Regal Orb": "both",
+  "Ruby": "pob",
+  "Runic Alloy": "both",
+  "Sandsworn Sandals": "pob",
+  "Sanguine Iron": "pob",
+  "Sapphire": "pob",
+  "Sekhema Sandals": "pob",
+  "Sibilant Catalyst": "both",
+  "Siege Crossbow": "pob",
+  "Skycrown Tiara": "pob",
+  "Solar Amulet": "pob",
+  "Sovereign Alloy": "both",
+  "Sovereign Iron": "pob",
+  "Storm Dagger": "pob",
+  "Swift Alloy": "both",
+  "Tawhoan Tower Shield": "pob",
+  "Transcendent Alloy": "both",
+  "Tul's Catalyst": "both",
+  "Undying Hide": "pob",
+  "Uul-Netol's Catalyst": "both",
+  "Vaal Mitts": "pob",
+  "Vile Robe": "pob",
+  "Warlord Cuirass": "pob",
+  "Warmonger Bow": "pob",
+  "Xoph's Catalyst": "both"
+ },
+ "sources": {
+  "-fKY1DVyGlM": {
+   "site": "YouTube",
+   "title": "Craft de JOIAS da Build do FUBGUN: Fácil e Barato | PoE2 1.0",
+   "author": "ChibaTTV",
+   "url": "https://www.youtube.com/watch?v=-fKY1DVyGlM",
+   "date": "2026-12-22",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "pt",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "04Ryp7aq8Yk": {
+   "site": "YouTube",
+   "title": "How to PRINT DIVINES Crafting Sceptres in PoE2 1.0",
+   "author": "MostlyHuman",
+   "url": "https://www.youtube.com/watch?v=04Ryp7aq8Yk",
+   "date": "2026-12-19",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "10Kn2FV29DI": {
+   "site": "YouTube",
+   "title": "How I Crafted a HIGH DPS Ring for Ice Shot Deadeye | PoE 2 1.0 #poe2",
+   "author": "soul_gaming",
+   "url": "https://www.youtube.com/watch?v=10Kn2FV29DI",
+   "date": "2026-12-19",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "1f372lsqgX0": {
+   "site": "YouTube",
+   "title": "POE2 How I made 500 Divines crafting minion belts with new currency",
+   "author": "SaVeQ",
+   "url": "https://www.youtube.com/watch?v=1f372lsqgX0",
+   "date": "2026-12-21",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "21Sd4V1YLns": {
+   "site": "YouTube",
+   "title": "How to Craft a High-DPS Physical Bow for 1.0 on a Budget - Path of Exile 2",
+   "author": "Fubgun",
+   "url": "https://www.youtube.com/watch?v=21Sd4V1YLns",
+   "date": "2026-12-19",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "2fcmiojRlR0": {
+   "site": "YouTube",
+   "title": "PoE2 Patch 1.0 | How To Craft Endgame Body Armour 2200 Armour with Elemental Resistances",
+   "author": "Arkk",
+   "url": "https://www.youtube.com/watch?v=2fcmiojRlR0",
+   "date": "2026-12-15",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "2mrbDno6WT8": {
+   "site": "YouTube",
+   "title": "How to Craft: 2H Swords in POE 2 | Step by Step (Everything Explained)",
+   "author": "Diztoh",
+   "url": "https://www.youtube.com/watch?v=2mrbDno6WT8",
+   "date": "2026-12-18",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "4CswK7P6aQs": {
+   "site": "YouTube",
+   "title": "How to use the NEW Crafting Currency in PoE2 1.0",
+   "author": "GhazzyTV",
+   "url": "https://www.youtube.com/watch?v=4CswK7P6aQs",
+   "date": "2026-12-14",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "76zbAAsFcRI": {
+   "site": "YouTube",
+   "title": "PoE 2 1.0 – Insane Amulet Crafting Tech That Made Me 400 Divines!",
+   "author": "SaVeQ",
+   "url": "https://www.youtube.com/watch?v=76zbAAsFcRI",
+   "date": "2026-12-22",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "8CjpGqSMyVA": {
+   "site": "YouTube",
+   "title": "How to craft martial weapons in POE2 1.0 | Conquerors of Wraeclast",
+   "author": "nightbreakpoe",
+   "url": "https://www.youtube.com/watch?v=8CjpGqSMyVA",
+   "date": "2026-12-21",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "92hdqLZMvbE": {
+   "site": "YouTube",
+   "title": "How to Craft Gear EARLY in Path of Exile 2 (1.0 Beginner Guide)",
+   "author": "RyxexGaming",
+   "url": "https://www.youtube.com/watch?v=92hdqLZMvbE",
+   "date": "2026-12-19",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "B-oH1AELjzM": {
+   "site": "YouTube",
+   "title": "[PoE 2] How to Craft SWORD for Cyclone Duelist & Other Builds in Path of Exile 2 1.0",
+   "author": "ronarray",
+   "url": "https://www.youtube.com/watch?v=B-oH1AELjzM",
+   "date": "2026-12-19",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "manual"
+  },
+  "Cc6MXSDeeus": {
+   "site": "YouTube",
+   "title": "Крафт ИМБЫ из мусора? Первая часть - фокусы. | PoE 2 1.0",
+   "author": "Ame_on",
+   "url": "https://www.youtube.com/watch?v=Cc6MXSDeeus",
+   "date": "2026-12-16",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "ru",
+   "checked": "frames",
+   "captions": "auto"
+  },
+  "DI97aD13I-U": {
+   "site": "YouTube",
+   "title": "How To Craft Leveling & Mid-Budget Daggers Path of Exile 2",
+   "author": "CaptainLance9",
+   "url": "https://www.youtube.com/watch?v=DI97aD13I-U",
+   "date": "2026-12-15",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "GZzCBMEJWRY": {
+   "site": "YouTube",
+   "title": "Craft This Cheap Starter Staff For Casters! Crafting Guide - Path of Exile 2 Conquerors of Wraeclast",
+   "author": "Lexyu",
+   "url": "https://www.youtube.com/watch?v=GZzCBMEJWRY",
+   "date": "2026-12-16",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "Gyu-fHR8u8w": {
+   "site": "YouTube",
+   "title": "Craft de WAND para CASTER: de 20 para 70 DIVINES | PoE2 1.0",
+   "author": "ChibaTTV",
+   "url": "https://www.youtube.com/watch?v=Gyu-fHR8u8w",
+   "date": "2026-12-23",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "pt",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "HfnC7Rz8-jw": {
+   "site": "YouTube",
+   "title": "[PoE2 1.0] Lots of Currency to be Made with Bloodvials Crafting",
+   "author": "SnooBAE85",
+   "url": "https://www.youtube.com/watch?v=HfnC7Rz8-jw",
+   "date": "2026-12-24",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "IGjf_yYsvBI": {
+   "site": "YouTube",
+   "title": "HOW TO crafting good impale daggers for ~10-12d",
+   "author": "Dsfarblarwaggle",
+   "url": "https://www.youtube.com/watch?v=IGjf_yYsvBI",
+   "date": "2026-12-15",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "IXOwWa-0brw": {
+   "site": "YouTube",
+   "title": "Craft a 600 DPS bow in 5 Minutes! Step by step guide for Ice Shot Deadeye | POE 2 1.0",
+   "author": "Sheepishly",
+   "url": "https://www.youtube.com/watch?v=IXOwWa-0brw",
+   "date": "2026-12-14",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "KhGQEpqxSK4": {
+   "site": "YouTube",
+   "title": "POE2 1.0 – How to Craft a +4 Minion Sceptre | Minion Crafting Guide",
+   "author": "MinionCasualMaster",
+   "url": "https://www.youtube.com/watch?v=KhGQEpqxSK4",
+   "date": "2026-12-16",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "NqFgu5a_yG8": {
+   "site": "YouTube",
+   "title": "FREE MINION RINGS... WORTH UP TO 100+ DIVS?! POE 2 1.0 Conquerors of Wraeclast",
+   "author": "Mezuman",
+   "url": "https://www.youtube.com/watch?v=NqFgu5a_yG8",
+   "date": "2026-12-15",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "RcVILpCdxKU": {
+   "site": "YouTube",
+   "title": "This Body Armour Craft Is INSANE for Cold Spellcasters! | PoE 2 1.0",
+   "author": "anime princess",
+   "url": "https://www.youtube.com/watch?v=RcVILpCdxKU",
+   "date": "2026-12-19",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "Ro_Hyttxlrg": {
+   "site": "YouTube",
+   "title": "This Endgame Caster Staff Is Cheaper Than You Think! | PoE 2",
+   "author": "anime princess",
+   "url": "https://www.youtube.com/watch?v=Ro_Hyttxlrg",
+   "date": "2026-12-16",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "SiIg9DeyLJ4": {
+   "site": "YouTube",
+   "title": "Easy Staff Crafting Guide for Budget setups! - Path of Exile 2 1.0",
+   "author": "Bigdaddy",
+   "url": "https://www.youtube.com/watch?v=SiIg9DeyLJ4",
+   "date": "2026-12-17",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "TOIvwOOmsD8": {
+   "site": "YouTube",
+   "title": "POE2 1.0 – Crafting for Profit! Buying & Upgrading a +4 Minion Scepter 20%-100% Profit (",
+   "author": "MinionCasualMaster",
+   "url": "https://www.youtube.com/watch?v=TOIvwOOmsD8",
+   "date": "2026-12-18",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "UI5if6fxnIg": {
+   "site": "YouTube",
+   "title": "How I profited 100d+ crafting ES helmets (POE2 1.0 step by step guide)",
+   "author": "Fre drik",
+   "url": "https://www.youtube.com/watch?v=UI5if6fxnIg",
+   "date": "2026-12-15",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "WAHMnu37mkg": {
+   "site": "YouTube",
+   "title": "Craft de VILE ROBE: +740 de Energy Shield Passo a Passo | PoE2 1.0",
+   "author": "ChibaTTV",
+   "url": "https://www.youtube.com/watch?v=WAHMnu37mkg",
+   "date": "2026-12-22",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "pt",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "WRiDxHv7tQE": {
+   "site": "YouTube",
+   "title": "How I Crafted My +6 Spell Staff | Path of Exile 2 1.0",
+   "author": "Sleepy Cat",
+   "url": "https://www.youtube.com/watch?v=WRiDxHv7tQE",
+   "date": "2026-12-19",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "WS4dLGuYiuc": {
+   "site": "YouTube",
+   "title": "Сломанный крафт ботинок за копейки, о котором молчат | PoE 2 1.0",
+   "author": "Ame_on",
+   "url": "https://www.youtube.com/watch?v=WS4dLGuYiuc",
+   "date": "2026-12-17",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "ru",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "XXq3BD7czdA": {
+   "site": "YouTube",
+   "title": "How to Craft an Accuracy/Crit Spear in Path of Exile 2 1.0 Conquerors of Wraeclast",
+   "author": "Opulent Exile",
+   "url": "https://www.youtube.com/watch?v=XXq3BD7czdA",
+   "date": "2026-12-13",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "Y9gX-ycu8A8": {
+   "site": "YouTube",
+   "title": "How to Craft a 500 ES Helmet for Ice Shot Deadeye | PoE 2 1.0 #poe2",
+   "author": "soul_gaming",
+   "url": "https://www.youtube.com/watch?v=Y9gX-ycu8A8",
+   "date": "2026-12-22",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "Z3SUGNgGlSk": {
+   "site": "YouTube",
+   "title": "Two-Handed Mace Warrior Weapon Craft - Path of Exile 2  (1.0 LEAGUE)",
+   "author": "Diztoh",
+   "url": "https://www.youtube.com/watch?v=Z3SUGNgGlSk",
+   "date": "2026-12-20",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "aeFtq-HEZyE": {
+   "site": "YouTube",
+   "title": "Don't Craft +2 Projectile Gloves Until You Watch This! | PoE 2",
+   "author": "anime princess",
+   "url": "https://www.youtube.com/watch?v=aeFtq-HEZyE",
+   "date": "2026-12-21",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "amXzakDZ4R4": {
+   "site": "YouTube",
+   "title": "Tablet Craft ile Nasıl Zengin Olunur? | Path of Exile 2 1.0",
+   "author": "Olivianna",
+   "url": "https://www.youtube.com/watch?v=amXzakDZ4R4",
+   "date": "2026-12-21",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "tr",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "b5S_XVbwIco": {
+   "site": "YouTube",
+   "title": "Como CRAFTAR ANÉIS no PoE2: o truque do CATALISADOR que pouca gente usa",
+   "author": "ChibaTTV",
+   "url": "https://www.youtube.com/watch?v=b5S_XVbwIco",
+   "date": "2026-12-18",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "pt",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "d5PioyI0pTQ": {
+   "site": "YouTube",
+   "title": "How to Craft a Budget Endgame Bow | Ice Shot Deadeye | PoE 2 1.0 #poe2",
+   "author": "soul_gaming",
+   "url": "https://www.youtube.com/watch?v=d5PioyI0pTQ",
+   "date": "2026-12-22",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "dMXYtfgida8": {
+   "site": "YouTube",
+   "title": "Easy +3 Amulet Craft with New League Currency PoE 2",
+   "author": "Diztoh",
+   "url": "https://www.youtube.com/watch?v=dMXYtfgida8",
+   "date": "2026-12-22",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "eqeLASOATUE": {
+   "site": "YouTube",
+   "title": "Como CRAFTAR LUVAS no PoE2: gastei 6 Divines e vale 40+",
+   "author": "ChibaTTV",
+   "url": "https://www.youtube.com/watch?v=eqeLASOATUE",
+   "date": "2026-12-16",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "pt",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "evCZMQpcaAI": {
+   "site": "YouTube",
+   "title": "+4 LEVEL SPELL SKILLS SPIRIT AMULET easy profit craft | Step by Step Guide | Path of Exile 2 1.0",
+   "author": "DivLite",
+   "url": "https://www.youtube.com/watch?v=evCZMQpcaAI",
+   "date": "2026-12-21",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "eyBRx-0FBi4": {
+   "site": "YouTube",
+   "title": "How To Budget Craft Early: 2H Sword Edition - Crafting Guide | Path of Exile 2 1.0",
+   "author": "Ghosded",
+   "url": "https://www.youtube.com/watch?v=eyBRx-0FBi4",
+   "date": "2026-12-16",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "frTsVVc98G8": {
+   "site": "YouTube",
+   "title": "POE2 - Profit Crafting ES Helmets!",
+   "author": "Elucidous",
+   "url": "https://www.youtube.com/watch?v=frTsVVc98G8",
+   "date": "2026-12-20",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "gamerblurb": {
+   "site": "GamerBlurb",
+   "title": "PoE 2 Forgemark guide",
+   "author": "GamerBlurb",
+   "url": "https://gamerblurb.com/articles/poe-2-forgemark-guide-how-to-use-forgemarks-10",
+   "date": "2026-12-12",
+   "patch": "1.0",
+   "kind": "guide",
+   "checked": "read"
+  },
+  "gamertagmythras": {
+   "site": "Gamertag Mythras",
+   "title": "Path of Exile 2 crafting guide",
+   "author": "Mythras",
+   "url": "https://gamertagmythras.com/blog/path-of-exile-2/path-of-exile-2-crafting-guide",
+   "date": "2026-12-12",
+   "patch": "1.0",
+   "kind": "guide",
+   "checked": "read"
+  },
+  "giriVDMU3eY": {
+   "site": "YouTube",
+   "title": "Craft de EVASION com +3000: de 18 para 100 DIVINES | PoE2 1.0",
+   "author": "ChibaTTV",
+   "url": "https://www.youtube.com/watch?v=giriVDMU3eY",
+   "date": "2026-12-23",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "pt",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "hM-n0ef264s": {
+   "site": "YouTube",
+   "title": "How to craft 35% movement speed boots in POE 1.0 | Conquerors of Wraeclast",
+   "author": "nightbreakpoe",
+   "url": "https://www.youtube.com/watch?v=hM-n0ef264s",
+   "date": "2026-12-19",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "hO-EnoVSEQE": {
+   "site": "YouTube",
+   "title": "How to Craft 400+ ES 35% MS Boots in PoE 2 1.0 (Safe Essence of Horror)",
+   "author": "Rogue Monk",
+   "url": "https://www.youtube.com/watch?v=hO-EnoVSEQE",
+   "date": "2026-12-22",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "iCCO2VUEHgQ": {
+   "site": "YouTube",
+   "title": "How to Craft: +4 Spirit Amulets in POE 2 | Step by Step (Everything Explained)",
+   "author": "Diztoh",
+   "url": "https://www.youtube.com/watch?v=iCCO2VUEHgQ",
+   "date": "2026-12-23",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "isXCGY7GpQI": {
+   "site": "YouTube",
+   "title": "【PoE2 1.0】初心者でもできる！4耐性ベルトのクラフト手順を完全解説｜エンドゲームも快適に攻略！【耐性上げ方/装備 作り方/実践編】",
+   "author": "廃人ゲーマー攻略部@ハクスラ",
+   "url": "https://www.youtube.com/watch?v=isXCGY7GpQI",
+   "date": "2026-12-20",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "ja",
+   "checked": "captions",
+   "captions": "manual"
+  },
+  "itnMHGtLW9Q": {
+   "site": "YouTube",
+   "title": "Craft de CROSSBOW barato no PoE2: dei azar em TUDO e ainda lucrei",
+   "author": "ChibaTTV",
+   "url": "https://www.youtube.com/watch?v=itnMHGtLW9Q",
+   "date": "2026-12-15",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "pt",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "jxR1-YrligI": {
+   "site": "YouTube",
+   "title": "This profit craft paid for my Temporalis (PoE2 1.0)",
+   "author": "Fre drik",
+   "url": "https://www.youtube.com/watch?v=jxR1-YrligI",
+   "date": "2026-12-20",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "laE4-h21Fg4": {
+   "site": "YouTube",
+   "title": "How To Craft Spirit +3 Amulets With The Double Fracture Essence Cycle Tech!",
+   "author": "XTheFarmerX",
+   "url": "https://www.youtube.com/watch?v=laE4-h21Fg4",
+   "date": "2026-12-21",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "maxroll": {
+   "site": "Maxroll",
+   "title": "How to Craft in Path of Exile 2",
+   "author": "ZiggyD",
+   "url": "https://maxroll.gg/poe2/resources/how-to-craft-in-path-of-exile-2",
+   "date": "2026-12-11",
+   "patch": "1.0",
+   "kind": "guide",
+   "checked": "read"
+  },
+  "oUTyyxLZMIQ": {
+   "site": "YouTube",
+   "title": "Poe2 - 1.0 How I made 50 D with simple crafts on Day 1",
+   "author": "SaVeQ",
+   "url": "https://www.youtube.com/watch?v=oUTyyxLZMIQ",
+   "date": "2026-12-15",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "outputlag": {
+   "site": "Output Lag",
+   "title": "Path of Exile 2: how to craft in 1.0",
+   "author": "Steven Mills",
+   "url": "https://outputlag.com/guides/path-of-exile-2-how-to-craft-1-0-crafting-guide/",
+   "date": "2026-12-16",
+   "patch": "1.0.0c",
+   "kind": "guide",
+   "checked": "read"
+  },
+  "pioLXgyrdxw": {
+   "site": "YouTube",
+   "title": "PoE 2 1.0 – How to Craft INSANE 800+ DPS Two-Handed Swords",
+   "author": "SaVeQ",
+   "url": "https://www.youtube.com/watch?v=pioLXgyrdxw",
+   "date": "2026-12-24",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "pmDSRsXJ4ao": {
+   "site": "YouTube",
+   "title": "PoE2 Patch 1.0 - Crafting Guide STR/Armour Boots for Master-at-Arms",
+   "author": "Arkk",
+   "url": "https://www.youtube.com/watch?v=pmDSRsXJ4ao",
+   "date": "2026-12-14",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "qMvqF29v_Do": {
+   "site": "YouTube",
+   "title": "Path of Exile 2 (1.0) Budget Ring Crafting — 4 Resistances + High Flat Damage in 5 Steps!",
+   "author": "Rogue Monk",
+   "url": "https://www.youtube.com/watch?v=qMvqF29v_Do",
+   "date": "2026-12-17",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "rA08humMt0Y": {
+   "site": "YouTube",
+   "title": "Newbie-Friendly Dagger Crafting Guide (Works With All Weapons) [POE2 1.0]",
+   "author": "KingPinUwU",
+   "url": "https://www.youtube.com/watch?v=rA08humMt0Y",
+   "date": "2026-12-22",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "manual"
+  },
+  "suI64YlQ21g": {
+   "site": "YouTube",
+   "title": "Como CRAFTAR BOTAS no PoE2: 35% Movement Speed gastando pouco (2 métodos)",
+   "author": "ChibaTTV",
+   "url": "https://www.youtube.com/watch?v=suI64YlQ21g",
+   "date": "2026-12-18",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "pt",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "tclJRwqDLHM": {
+   "site": "YouTube",
+   "title": "How to Get Rich With Tablets – Tablet Crafting Guide for PoE2 1.0",
+   "author": "Vascor",
+   "url": "https://www.youtube.com/watch?v=tclJRwqDLHM",
+   "date": "2026-12-20",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "tv7ewDVUHl8": {
+   "site": "YouTube",
+   "title": "PoE 2 Patch 1.0 - Crafting Guide STR/Armour Helmet for Master-at-Arms",
+   "author": "Arkk",
+   "url": "https://www.youtube.com/watch?v=tv7ewDVUHl8",
+   "date": "2026-12-14",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "upVKwjAvH6E": {
+   "site": "YouTube",
+   "title": "How to craft double rarity rings in POE 1.0 | Conquerors of Wraeclast",
+   "author": "nightbreakpoe",
+   "url": "https://www.youtube.com/watch?v=upVKwjAvH6E",
+   "date": "2026-12-18",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "v3XNbKY28U4": {
+   "site": "YouTube",
+   "title": "How to craft +4 Melee skills amulets in POE 1.0 | Conquerors of Wraeclast",
+   "author": "nightbreakpoe",
+   "url": "https://www.youtube.com/watch?v=v3XNbKY28U4",
+   "date": "2026-12-22",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "w61ius9xOiY": {
+   "site": "YouTube",
+   "title": "POE2 1.0 – Crafting the +4 Minion Amulet | Step-by-Step Crafting Guide",
+   "author": "MinionCasualMaster",
+   "url": "https://www.youtube.com/watch?v=w61ius9xOiY",
+   "date": "2026-12-18",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "wRR2VZfZVQ0": {
+   "site": "YouTube",
+   "title": "PoE2 Patch 1.0 | How To Craft Endgame Gloves +2 Melee Skills, 900 Armour, High Resistances and more",
+   "author": "Arkk",
+   "url": "https://www.youtube.com/watch?v=wRR2VZfZVQ0",
+   "date": "2026-12-17",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "wRlVmm532y0": {
+   "site": "YouTube",
+   "title": "Poe2 1.0 Genesis Tree strikes Again How I made 400 divs from printing rings",
+   "author": "SaVeQ",
+   "url": "https://www.youtube.com/watch?v=wRlVmm532y0",
+   "date": "2026-12-19",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  },
+  "xCU1b-CCU7Q": {
+   "site": "YouTube",
+   "title": "Стена щитов в PoE 2 1.0 — ответы на вопросы и крафт щита и булавы",
+   "author": "Greed Gamer",
+   "url": "https://www.youtube.com/watch?v=xCU1b-CCU7Q",
+   "date": "2026-12-16",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "ru",
+   "checked": "frames",
+   "captions": "auto"
+  },
+  "xjriCSlfDe0": {
+   "site": "YouTube",
+   "title": "This +4 Spell Amulet Is Easier to Craft Than You Think! | PoE 2",
+   "author": "anime princess",
+   "url": "https://www.youtube.com/watch?v=xjriCSlfDe0",
+   "date": "2026-12-18",
+   "patch": "1.0",
+   "kind": "video",
+   "language": "en",
+   "checked": "captions",
+   "captions": "auto"
+  }
+ },
+ "crafts": [
+  {
+   "id": "campaign-weapon",
+   "title": "Arma para a campanha",
+   "goal": "Ter uma arma que acompanha a campanha gastando só o que cai no caminho.",
+   "slots": [{"slot": "Qualquer arma"}],
+   "base": {"names": [], "rarity": "normal", "itemLevel": null, "needs": "A melhor base que o seu nível e os seus atributos permitem."},
+   "budget": "low",
+   "mods": ["Adds # to # Physical Damage"],
+   "materials": [
+    {"name": "Orb of Transmutation", "quantity": "1"},
+    {"name": "Orb of Augmentation", "quantity": "1"},
+    {"name": "Lesser Essence of Abrasion", "quantity": "1", "note": "ou uma Regal Orb no lugar"},
+    {"name": "Exalted Orb", "quantity": "3", "note": "até três, um por espaço vazio"}
+   ],
+   "steps": [
+    {
+     "use": ["Orb of Transmutation", "Orb of Augmentation"],
+     "text": "Deixe a base mágica e preencha o segundo mod. Procure dano físico ou elemental em arma de ataque, e dano de magia em wand e staff.",
+     "expect": "Item mágico com até dois mods.",
+     "fail": "A base é barata: pegue outra.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "outputlag"}, {"id": "gamertagmythras"}, {"id": "92hdqLZMvbE", "at": "9:00"}]
+    },
+    {
+     "use": ["Lesser Essence of Abrasion", "Lesser Essence of Sorcery", "Regal Orb"],
+     "text": "Passe para raro. A essence garante o mod de dano (Abrasion em arma de ataque, Sorcery em wand e staff). Sem essence, use Regal Orb.",
+     "expect": "Item raro com o dano garantido, se usou a essence.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "outputlag"}, {"id": "gamertagmythras"}]
+    },
+    {
+     "use": ["Exalted Orb"],
+     "text": "Só continue se a arma já ficou melhor do que a sua. Preencha os espaços vazios.",
+     "expect": "Um mod aleatório por orb.",
+     "fail": "Pare e use a arma até achar uma base melhor.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "outputlag"}, {"id": "gamertagmythras"}, {"id": "92hdqLZMvbE", "at": "9:40"}]
+    }
+   ],
+   "stop": "Pare quando a arma ganhar da sua. Moeda boa rende mais no fim da campanha.",
+   "risks": ["Gastar Exalted Orb demais numa arma que dura poucos níveis."],
+   "confidence": {"level": "high", "agree": ["outputlag", "gamertagmythras", "92hdqLZMvbE"]},
+   "date": "2026-12-19",
+   "patch": "1.0"
+  },
+  {
+   "id": "low-level-marks",
+   "title": "Peça de nível baixo com marca Crimson",
+   "goal": "Subir um grau de mods bons numa peça de item level até 35 e trocar os ruins, para personagem novo ou para vender.",
+   "slots": [
+    {"slot": "Dagger", "change": "Sem nível exigido alto: dano físico plano mais dano físico %. Marca de arma: Crimson Copper."},
+    {"slot": "Sceptre", "change": "Base com nível de minions. Crimson Copper sobe +2 para +3."},
+    {"slot": "Boots", "change": "Marca de armadura: Crimson Leather. Essence of Hysteria antes de marcar, para subir o movimento."}
+   ],
+   "base": {
+    "names": [],
+    "rarity": "magic",
+    "itemLevel": null,
+    "maxItemLevel": 35,
+    "needs": "Item level até 35 é o limite das marcas Crimson que sobem o grau. Para adaga, a partir de 33."
+   },
+   "budget": "low",
+   "mods": ["+# to Level of all Minion Skills", "#% increased Movement Speed", "#% increased Physical Damage"],
+   "materials": [
+    {
+     "name": "Greater Essence of Abrasion",
+     "quantity": "1",
+     "note": "adaga. Sceptre usa Greater Essence of Command, bota usa uma essence de resistência"
+    },
+    {"name": "Exalted Orb", "quantity": "2-3"},
+    {"name": "Gnawed Jawbone", "quantity": "1", "note": "ou Preserved Jawbone. Em bota, Preserved Rib"},
+    {"name": "Crimson Copper", "quantity": "1-4", "note": "uma por mod bom. Em bota, Crimson Leather"},
+    {"name": "Crimson Iron", "quantity": "0-2", "note": "uma por mod ruim"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Abrasion", "Greater Essence of Command"],
+     "text": "Compre a base mágica com um mod bom e use a essence do seu objetivo.",
+     "expect": "Item raro com o mod da essence garantido.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "DI97aD13I-U", "at": "1:23"}, {"id": "04Ryp7aq8Yk", "at": "3:57"}, {"id": "WS4dLGuYiuc", "at": "1:04"}]
+    },
+    {
+     "use": ["Exalted Orb", "Omen of Dextral Exaltation", "Omen of Greater Exaltation"],
+     "text": "Preencha os espaços. No sceptre, os omens colocam dois sufixos de uma vez.",
+     "expect": "Quatro ou cinco mods.",
+     "fail": "Mods ruins ainda podem ser marcados no fim.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "DI97aD13I-U", "at": "2:27"}, {"id": "04Ryp7aq8Yk", "at": "6:44"}, {"id": "4CswK7P6aQs", "at": "4:08"}]
+    },
+    {
+     "use": ["Gnawed Jawbone", "Preserved Jawbone", "Preserved Rib"],
+     "text": "Use o osso no espaço que sobrou e escolha o mod no Well of Souls.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [
+      {"id": "DI97aD13I-U", "at": "3:09"},
+      {"id": "04Ryp7aq8Yk", "at": "8:52"},
+      {"id": "4CswK7P6aQs", "at": "4:08"},
+      {"id": "WS4dLGuYiuc", "at": "2:09"}
+     ]
+    },
+    {
+     "use": ["Omen of Sinistral Crystallisation", "Essence of Hysteria"],
+     "text": "Só em bota: tire um prefixo ruim e ganhe 30% de movimento garantido.",
+     "expect": "30% de movimento, que a marca sobe para 35%.",
+     "risk": "Tira um prefixo aleatório.",
+     "sources": [{"id": "WS4dLGuYiuc", "at": "2:49"}]
+    },
+    {
+     "use": ["Crimson Copper", "Crimson Leather"],
+     "text": "Marque TODOS os mods bons antes de usar o Reforging Bench. Marcas diferentes podem ir no mesmo item.",
+     "expect": "Cada mod marcado sobe um grau.",
+     "fail": "Depois de revelar, o item fica fraturado e não aceita mais marcas.",
+     "risk": "Não tira mods.",
+     "sources": [
+      {"id": "DI97aD13I-U", "at": "4:12"},
+      {"id": "4CswK7P6aQs", "at": "5:11"},
+      {"id": "04Ryp7aq8Yk", "at": "1:48"},
+      {"id": "WS4dLGuYiuc", "at": "3:09"}
+     ]
+    },
+    {
+     "use": ["Crimson Iron"],
+     "text": "Marque os mods ruins de arma, para que virem outros.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "DI97aD13I-U", "at": "5:14"}, {"id": "4CswK7P6aQs", "at": "5:54"}]
+    },
+    {
+     "use": [],
+     "text": "Leve ao Reforging Bench e revele tudo de uma vez.",
+     "expect": "Os mods marcados mudam juntos e ficam fraturados.",
+     "risk": "Não dá para voltar.",
+     "sources": [
+      {"id": "DI97aD13I-U", "at": "6:34"},
+      {"id": "4CswK7P6aQs", "at": "7:16"},
+      {"id": "04Ryp7aq8Yk", "at": "13:11"},
+      {"id": "WS4dLGuYiuc", "at": "5:12"}
+     ]
+    }
+   ],
+   "stop": "Pare depois de revelar. Na adaga, o autor ainda usa o osso ou Chaos Orb num prefixo que deixou livre.",
+   "risks": ["A marca que sobe o grau só entra em item de item level até 35.", "Revelar antes de marcar tudo desperdiça a peça."],
+   "profit": {
+    "claims": [
+     {"source": "WS4dLGuYiuc", "at": "5:32", "sale": "cerca de 3 a 8 divine, conforme os mods"},
+     {"source": "04Ryp7aq8Yk", "at": "11:03", "sample": "diz que 1 em 10 a 12 sai com +2 em minions"}
+    ],
+    "fails": ["A procura por peça de nível baixo cai quando a liga envelhece."]
+   },
+   "confidence": {
+    "level": "high",
+    "agree": ["DI97aD13I-U", "4CswK7P6aQs", "04Ryp7aq8Yk", "WS4dLGuYiuc"],
+    "differ": "O guia escrito da GamerBlurb diz que a marca que sobe o grau não fratura. Os quatro vídeos mostram que fratura."
+   },
+   "date": "2026-12-19",
+   "patch": "1.0"
+  },
+  {
+   "id": "low-level-focus",
+   "title": "Focus de nível baixo com velocidade de conjuração",
+   "goal": "Focus de item level até 35 com nível de magia, crítico e velocidade de conjuração.",
+   "slots": [{"slot": "Focus"}],
+   "base": {
+    "names": ["Crystal Focus"],
+    "rarity": "rare",
+    "itemLevel": null,
+    "maxItemLevel": 35,
+    "needs": "Item level até 35. Procure chance de crítico e dano crítico de magia."
+   },
+   "budget": "low",
+   "mods": ["#% increased Cast Speed", "#% increased Spell Damage"],
+   "materials": [
+    {"name": "Crimson Leather", "quantity": "2+", "note": "uma por mod que você quer subir"},
+    {"name": "Omen of Sinistral Crystallisation", "quantity": "1+"},
+    {"name": "Essence of the Abyss", "quantity": "1+"},
+    {"name": "Preserved Rib", "quantity": "1+"},
+    {"name": "Transcendent Alloy", "quantity": "1"}
+   ],
+   "steps": [
+    {
+     "use": [],
+     "text": "Compre um focus raro com chance de crítico e dano crítico nos sufixos.",
+     "expect": "Dois sufixos bons.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Cc6MXSDeeus", "at": "1:03"}]
+    },
+    {
+     "use": ["Crimson Leather"],
+     "text": "Marque os dois sufixos bons, sem revelar.",
+     "expect": "Os dois sobem um grau quando você revelar.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Cc6MXSDeeus", "at": "3:06"}]
+    },
+    {
+     "use": ["Omen of Sinistral Crystallisation", "Essence of the Abyss"],
+     "text": "Troque um prefixo ruim pela marca do Abyss, que melhora o próximo osso.",
+     "expect": "Um mod Mark of the Abyssal Lord no lugar do prefixo.",
+     "risk": "Tira um prefixo aleatório.",
+     "sources": [{"id": "Cc6MXSDeeus", "at": "4:10"}]
+    },
+    {
+     "use": ["Preserved Rib"],
+     "text": "Use o osso e escolha dano de magia ou energy shield.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Repita a essence e o osso: o autor faz isso até acertar.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Cc6MXSDeeus", "at": "4:52"}]
+    },
+    {
+     "use": ["Crimson Leather"],
+     "text": "Marque também o prefixo bom e revele no Reforging Bench.",
+     "expect": "Os mods marcados sobem de grau e ficam fraturados.",
+     "risk": "O item não aceita outra marca.",
+     "sources": [{"id": "Cc6MXSDeeus", "at": "5:12"}]
+    },
+    {
+     "use": ["Transcendent Alloy"],
+     "text": "Use o alloy no último sufixo.",
+     "expect": "Velocidade de conjuração garantida.",
+     "risk": "Tira um mod aleatório que não esteja fraturado.",
+     "sources": [{"id": "Cc6MXSDeeus", "at": "3:27"}, {"id": "Cc6MXSDeeus", "at": "11:04"}]
+    }
+   ],
+   "stop": "Pare quando os prefixos forem dano e nível de magia. O autor vende antes do alloy, porque ele sobe o nível exigido.",
+   "risks": ["O nível exigido sobe com o alloy.", "A legenda deste vídeo é traduzida do russo. As marcas foram conferidas na imagem."],
+   "profit": {
+    "claims": [{"source": "Cc6MXSDeeus", "at": "9:40", "cost": "até 5 divine (10:21)", "sale": "cerca de 13 a 15 divine"}],
+    "fails": ["Um só autor, e o vídeo é da primeira semana."]
+   },
+   "confidence": {"level": "low", "agree": ["Cc6MXSDeeus"]},
+   "date": "2026-12-16",
+   "patch": "1.0"
+  },
+  {
+   "id": "melee-skill-weapon",
+   "title": "Arma física com nível de skills",
+   "goal": "Arma de duas mãos com dano físico % alto, dano físico plano e nível de skills de ataque.",
+   "slots": [
+    {"slot": "Two-Handed Sword", "change": "Item level 82 libera o melhor grau de dano físico %. +3 da Perfect Essence of Battle."},
+    {"slot": "Crossbow", "change": "Mesma ordem, em Siege Crossbow. Serve também com grau mais baixo de dano físico %."},
+    {"slot": "Two-Handed Mace", "change": "Troque a mira do osso pelo prefixo do Kurgal: veja o craft de mace."}
+   ],
+   "base": {
+    "names": ["Greatsword", "Siege Crossbow"],
+    "rarity": "magic",
+    "itemLevel": 81,
+    "needs": "Mágica, com dano físico % de grau alto (T3 custa bem menos que T1), sem fratura e sem corrupção."
+   },
+   "budget": "medium",
+   "mods": ["#% increased Physical Damage", "Adds # to # Physical Damage", "+# to Level of all Attack Skills", "#% increased Attack Speed"],
+   "materials": [
+    {"name": "Perfect Orb of Augmentation", "quantity": "0-1", "note": "só se o sufixo estiver vazio"},
+    {"name": "Greater Essence of Abrasion", "quantity": "1"},
+    {"name": "Omen of Sinistral Necromancy", "quantity": "1"},
+    {"name": "Preserved Jawbone", "quantity": "1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "1"},
+    {"name": "Astrid's Creativity", "quantity": "1"},
+    {"name": "Omen of Dextral Crystallisation", "quantity": "1"},
+    {"name": "Perfect Essence of Battle", "quantity": "1"},
+    {"name": "Sanguine Iron", "quantity": "0-1", "note": "ou Bloodvial of Komaki"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Abrasion"],
+     "text": "Compre a base mágica com dano físico % e use a essence.",
+     "expect": "Item raro com dano físico plano garantido.",
+     "risk": "Não tira mods.",
+     "sources": [
+      {"id": "B-oH1AELjzM", "at": "4:08"},
+      {"id": "2mrbDno6WT8", "at": "0:43"},
+      {"id": "eyBRx-0FBi4", "at": "3:05"},
+      {"id": "pioLXgyrdxw", "at": "5:55"},
+      {"id": "itnMHGtLW9Q", "at": "2:06"}
+     ]
+    },
+    {
+     "use": ["Omen of Sinistral Necromancy", "Preserved Jawbone"],
+     "text": "Feche os prefixos com um mod do osso.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [
+      {"id": "B-oH1AELjzM", "at": "4:35"},
+      {"id": "2mrbDno6WT8", "at": "1:44"},
+      {"id": "eyBRx-0FBi4", "at": "4:29"},
+      {"id": "pioLXgyrdxw", "at": "7:18"},
+      {"id": "itnMHGtLW9Q", "at": "4:09"}
+     ]
+    },
+    {
+     "use": ["Omen of Greater Exaltation", "Greater Exalted Orb"],
+     "text": "Com os prefixos cheios, coloque dois sufixos de uma vez. Velocidade de ataque, crítico e nível de skills são os bons.",
+     "expect": "Dois sufixos aleatórios.",
+     "fail": "A Perfect Essence of Battle ainda troca um deles.",
+     "risk": "Não tira mods.",
+     "sources": [
+      {"id": "B-oH1AELjzM", "at": "5:44"},
+      {"id": "2mrbDno6WT8", "at": "2:05"},
+      {"id": "eyBRx-0FBi4", "at": "5:12"},
+      {"id": "pioLXgyrdxw", "at": "8:01"},
+      {"id": "itnMHGtLW9Q", "at": "7:36"}
+     ]
+    },
+    {
+     "use": ["Astrid's Creativity"],
+     "text": "Coloque num espaço de runa. Ela libera um segundo mod de craft no item.",
+     "expect": "O item aceita mais uma essence ou alloy.",
+     "risk": "Ocupa um espaço de runa, e só cabe uma por personagem.",
+     "sources": [
+      {"id": "B-oH1AELjzM", "at": "5:22"},
+      {"id": "2mrbDno6WT8", "at": "1:04"},
+      {"id": "pioLXgyrdxw", "at": "8:22"},
+      {"id": "itnMHGtLW9Q", "at": "8:18"}
+     ]
+    },
+    {
+     "use": ["Omen of Dextral Crystallisation", "Perfect Essence of Battle"],
+     "text": "Use com o omen ativo, para sair só um sufixo.",
+     "expect": "+3 em arma de duas mãos e crossbow, +2 em arma de uma mão e bow.",
+     "fail": "Se saiu o sufixo bom, a marca ainda tenta recuperar.",
+     "risk": "Tira um sufixo aleatório. Com três sufixos, a chance de perder o que você quer é de 1 em 3.",
+     "sources": [
+      {"id": "B-oH1AELjzM", "at": "6:08"},
+      {"id": "2mrbDno6WT8", "at": "1:24"},
+      {"id": "itnMHGtLW9Q", "at": "9:19"},
+      {"id": "pioLXgyrdxw", "at": "10:53"}
+     ]
+    },
+    {
+     "use": ["Sanguine Iron", "Bloodvial of Komaki"],
+     "text": "Marque o pior mod que sobrou. Sanguine Iron sorteia um mod normal; a Bloodvial of Komaki sorteia um mod especial de arma, no sufixo.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [
+      {"id": "B-oH1AELjzM", "at": "6:54"},
+      {"id": "2mrbDno6WT8", "at": "2:45"},
+      {"id": "eyBRx-0FBi4", "at": "7:19"},
+      {"id": "pioLXgyrdxw", "at": "9:05"},
+      {"id": "itnMHGtLW9Q", "at": "12:49"}
+     ]
+    }
+   ],
+   "stop": "Pare com dano físico %, dano plano e nível de skills. Velocidade de ataque é o que separa uma boa de uma cara.",
+   "risks": ["Perder a velocidade de ataque na Perfect Essence of Battle.", "A marca vai por último, porque depois dela nada mais troca aquele mod."],
+   "profit": {
+    "claims": [
+     {
+      "source": "B-oH1AELjzM",
+      "at": "10:00",
+      "cost": "menos de 20 divine, com 16 da base (8:51)",
+      "sale": "cerca de 30 divine; 80 a 120 com velocidade de ataque (13:40)"
+     },
+     {
+      "source": "pioLXgyrdxw",
+      "at": "9:47",
+      "cost": "cerca de 14 a 15 divine (até 11:16)",
+      "sale": "30 divine, vendida (17:54)",
+      "sample": "1 espada"
+     },
+     {
+      "source": "pioLXgyrdxw",
+      "at": "17:54",
+      "cost": "cerca de 30 a 35 divine na versão média",
+      "sale": "anunciada por 15, com prejuízo",
+      "sample": "1 espada"
+     },
+     {"source": "8CjpGqSMyVA", "at": "26:17", "sale": "estimadas em cerca de 11, 12, 60 e 4 divine (24:15 a 26:17)", "sample": "4 espadas"},
+     {"source": "itnMHGtLW9Q", "at": "16:02", "cost": "cerca de 2 a 2,5 divine", "sale": "cerca de 3 divine (crossbow)", "sample": "1 crossbow"}
+    ],
+    "fails": ["O valor vem de um único sufixo aleatório.", "A base boa é a maior parte do custo e costuma valer mais mágica do que pronta."]
+   },
+   "confidence": {
+    "level": "high",
+    "agree": ["B-oH1AELjzM", "2mrbDno6WT8", "eyBRx-0FBi4", "pioLXgyrdxw", "itnMHGtLW9Q"],
+    "differ": "A ordem do osso e da essence muda: nightbreakpoe usa a Perfect Essence of Battle antes do osso (15:13). Ghosded não usa Omen of Abyssal Echoes; SaVeQ só usa na base cara."
+   },
+   "date": "2026-12-24",
+   "patch": "1.0"
+  },
+  {
+   "id": "mace-kurgal",
+   "title": "Mace de duas mãos com o prefixo do Kurgal",
+   "goal": "Mace lenta e pesada, com o dano físico % extra que só o Kurgal dá.",
+   "slots": [{"slot": "Two-Handed Mace"}],
+   "base": {"names": ["Massive Greathammer"], "rarity": "normal", "itemLevel": 82, "needs": "Três espaços de runa."},
+   "budget": "high",
+   "mods": ["#% reduced Attack Speed", "#% increased Physical Damage", "+# to Level of all Attack Skills"],
+   "materials": [
+    {"name": "Orb of Transmutation", "quantity": "1+"},
+    {"name": "Orb of Augmentation", "quantity": "1+"},
+    {"name": "Orb of Annulment", "quantity": "0+", "note": "para tentar de novo na base mágica"},
+    {"name": "Greater Essence of Abrasion", "quantity": "1"},
+    {"name": "Omen of the Blackblooded", "quantity": "1"},
+    {"name": "Omen of Sinistral Necromancy", "quantity": "1"},
+    {"name": "Preserved Jawbone", "quantity": "1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "1"},
+    {"name": "Astrid's Creativity", "quantity": "1"},
+    {"name": "Perfect Essence of Battle", "quantity": "1"},
+    {"name": "Masterwork Rune", "quantity": "2"},
+    {"name": "Sanguine Iron", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Orb of Transmutation", "Orb of Augmentation", "Orb of Annulment"],
+     "text": "Role a base mágica até sair dano físico %.",
+     "expect": "Dano físico % alto, ou o mod de dano físico com precisão.",
+     "fail": "Tire um mod com Orb of Annulment e tente de novo.",
+     "risk": "A Orb of Annulment tira um mod aleatório.",
+     "sources": [{"id": "Z3SUGNgGlSk", "at": "1:01"}]
+    },
+    {
+     "use": ["Greater Essence of Abrasion"],
+     "text": "Garanta o dano físico plano.",
+     "expect": "Item raro com dano plano.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Z3SUGNgGlSk", "at": "1:41"}]
+    },
+    {
+     "use": ["Omen of the Blackblooded", "Omen of Sinistral Necromancy", "Preserved Jawbone"],
+     "text": "Os dois omens juntos pedem um prefixo do Kurgal.",
+     "expect": "O prefixo com muito dano físico % e menos velocidade de ataque.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Z3SUGNgGlSk", "at": "2:01"}]
+    },
+    {
+     "use": ["Omen of Greater Exaltation", "Greater Exalted Orb"],
+     "text": "Coloque dois sufixos.",
+     "expect": "Dois sufixos aleatórios.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Z3SUGNgGlSk", "at": "2:44"}]
+    },
+    {
+     "use": ["Astrid's Creativity", "Perfect Essence of Battle"],
+     "text": "Libere o segundo mod de craft e coloque o nível de skills.",
+     "expect": "+3 em skills de ataque.",
+     "risk": "Tira um sufixo aleatório.",
+     "sources": [{"id": "Z3SUGNgGlSk", "at": "3:04"}]
+    },
+    {
+     "use": ["Masterwork Rune"],
+     "text": "Suba as runas da arma.",
+     "expect": "Runas de dano físico em grau maior.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Z3SUGNgGlSk", "at": "3:24"}]
+    },
+    {
+     "use": ["Sanguine Iron"],
+     "text": "Marque o sufixo ruim.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "Z3SUGNgGlSk", "at": "8:20"}]
+    }
+   ],
+   "stop": "Pare com o prefixo do Kurgal, o dano plano e o nível de skills.",
+   "risks": ["O prefixo do Kurgal tira velocidade de ataque: serve para golpe lento."],
+   "profit": {
+    "claims": [{"source": "Z3SUGNgGlSk", "at": "10:23", "cost": "cerca de 30 divine, valor da base", "sale": "cerca de 70 divine em maces parecidas à venda"}],
+    "fails": ["O valor é de anúncio, não de venda feita."]
+   },
+   "confidence": {"level": "low", "agree": ["Z3SUGNgGlSk"]},
+   "date": "2026-12-20",
+   "patch": "1.0"
+  },
+  {
+   "id": "physical-bow",
+   "title": "Bow físico para a endgame",
+   "goal": "Bow com dano físico alto, crítico ou velocidade de ataque e +2 em skills de ataque.",
+   "slots": [{"slot": "Bow"}],
+   "base": {
+    "names": ["Guardian Bow", "Obliterator Bow", "Warmonger Bow"],
+    "rarity": "magic",
+    "itemLevel": 81,
+    "needs": "Mágico, com dano físico % T3 ou melhor."
+   },
+   "budget": "medium",
+   "mods": ["#% increased Physical Damage", "Adds # to # Physical Damage", "+# to Level of all Attack Skills", "#% increased Attack Speed"],
+   "materials": [
+    {"name": "Greater Essence of Abrasion", "quantity": "1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "1-2"},
+    {"name": "Astrid's Creativity", "quantity": "0-1"},
+    {"name": "Perfect Essence of Battle", "quantity": "1"},
+    {"name": "Omen of Dextral Crystallisation", "quantity": "1"},
+    {"name": "Omen of the Liege", "quantity": "1"},
+    {"name": "Omen of Dextral Necromancy", "quantity": "1"},
+    {"name": "Preserved Jawbone", "quantity": "1"},
+    {"name": "Omen of Abyssal Echoes", "quantity": "0-1", "note": "só em base cara"},
+    {"name": "Greater Iron Rune", "quantity": "2"},
+    {"name": "Sanguine Iron", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Abrasion"],
+     "text": "Use na base mágica.",
+     "expect": "Dano físico plano garantido.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "21Sd4V1YLns", "at": "1:22"}, {"id": "IXOwWa-0brw", "at": "0:42"}]
+    },
+    {
+     "use": ["Omen of Greater Exaltation", "Omen of Dextral Exaltation", "Greater Exalted Orb", "Perfect Exalted Orb"],
+     "text": "Preencha os sufixos de uma vez.",
+     "expect": "Dois sufixos aleatórios.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "21Sd4V1YLns", "at": "1:42"}, {"id": "IXOwWa-0brw", "at": "1:23"}]
+    },
+    {
+     "use": ["Astrid's Creativity", "Omen of Dextral Crystallisation", "Perfect Essence of Battle"],
+     "text": "Libere o segundo mod de craft e troque um sufixo por +2 em skills de ataque.",
+     "expect": "+2 em skills de ataque.",
+     "risk": "Tira um sufixo aleatório.",
+     "sources": [{"id": "21Sd4V1YLns", "at": "4:50"}, {"id": "d5PioyI0pTQ", "at": "1:03"}]
+    },
+    {
+     "use": ["Omen of the Liege", "Omen of Dextral Necromancy", "Preserved Jawbone"],
+     "text": "Peça um sufixo do Amanamu: a velocidade de ataque dele é maior que a dos outros.",
+     "expect": "Velocidade de ataque de 12% a 18%, se aparecer.",
+     "fail": "Com Omen of Abyssal Echoes você vê mais três opções (1:47).",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "21Sd4V1YLns", "at": "5:31"}, {"id": "d5PioyI0pTQ", "at": "1:25"}, {"id": "8CjpGqSMyVA", "at": "26:59"}]
+    },
+    {
+     "use": ["Greater Iron Rune"],
+     "text": "Complete as runas e a qualidade.",
+     "expect": "Mais dano físico %.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "21Sd4V1YLns", "at": "6:53"}, {"id": "IXOwWa-0brw", "at": "3:33"}, {"id": "d5PioyI0pTQ", "at": "3:12"}]
+    },
+    {
+     "use": ["Sanguine Iron"],
+     "text": "Marque o pior mod.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "21Sd4V1YLns", "at": "9:35"}, {"id": "IXOwWa-0brw", "at": "4:16"}]
+    }
+   ],
+   "stop": "Pare com dano físico %, dano plano, +2 e um sufixo de velocidade ou crítico.",
+   "risks": ["A Perfect Essence of Battle pode tirar o crítico ou a velocidade."],
+   "profit": {
+    "claims": [
+     {"source": "21Sd4V1YLns", "at": "8:35", "cost": "9 a 12 divine", "sale": "40 a 45 divine", "note": "O autor já espera que o lucro caia."},
+     {"source": "IXOwWa-0brw", "at": "0:00", "cost": "até 30 divine, com 25 da base (0:21)", "sale": "cerca de 60 divine em bows parecidos"}
+    ],
+    "fails": ["Vídeo com muita audiência: a base encarece e o resultado barateia."]
+   },
+   "confidence": {
+    "level": "high",
+    "agree": ["21Sd4V1YLns", "IXOwWa-0brw", "d5PioyI0pTQ"],
+    "differ": "soul_gaming não usa Astrid's Creativity: passa para raro com Perfect Regal Orb e guarda o único mod de craft para a Perfect Essence of Battle. Sheepishly usa Ancient Jawbone com Omen of Abyssal Echoes, sem escolher o lorde."
+   },
+   "date": "2026-12-22",
+   "patch": "1.0"
+  },
+  {
+   "id": "magic-weapon-base",
+   "title": "Rolar base mágica com dano físico % alto",
+   "goal": "Vender a base mágica pronta para craft, em vez da arma.",
+   "slots": [{"slot": "Qualquer arma de ataque física"}],
+   "base": {"names": ["Greatsword"], "rarity": "magic", "itemLevel": 82, "needs": "Item level 82 para T1 de dano físico %, 75 para T2."},
+   "budget": "medium",
+   "mods": ["#% increased Physical Damage"],
+   "materials": [
+    {"name": "Perfect Orb of Augmentation", "quantity": "20-60", "note": "o autor calcula perto de 40 tentativas por acerto"},
+    {"name": "Orb of Annulment", "quantity": "20-60"}
+   ],
+   "steps": [
+    {
+     "use": ["Perfect Orb of Augmentation", "Orb of Annulment"],
+     "text": "Deixe só um mod e repita: Augmentation, e Annulment se não veio dano físico % alto.",
+     "expect": "A maioria das tentativas erra.",
+     "fail": "Continue até o seu limite de gasto.",
+     "risk": "A Orb of Annulment tira um dos dois mods.",
+     "sources": [{"id": "8CjpGqSMyVA", "at": "1:47"}, {"id": "pioLXgyrdxw", "at": "12:20"}]
+    },
+    {
+     "use": ["Bloodvial of Komaki"],
+     "text": "Variante do SaVeQ: marque o sufixo da base mágica para travar aquele espaço e role só o prefixo.",
+     "expect": "O Annulment passa a acertar sempre o prefixo.",
+     "risk": "O sufixo vira fraturado quando você revelar.",
+     "sources": [{"id": "pioLXgyrdxw", "at": "11:37"}]
+    },
+    {
+     "use": [],
+     "text": "Venda a base mágica com T1 ou T2. Ou siga para o craft de arma física.",
+     "expect": "O autor diz que vender a base dá mais que terminar a arma.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "8CjpGqSMyVA", "at": "3:07"}, {"id": "pioLXgyrdxw", "at": "13:20"}]
+    }
+   ],
+   "stop": "Pare no T2 ou T1. Defina o limite de gasto antes de começar.",
+   "risks": ["Sequência longa sem acerto: precisa de banca."],
+   "profit": {
+    "claims": [
+     {
+      "source": "8CjpGqSMyVA",
+      "at": "3:07",
+      "cost": "cerca de 19,5 divine por acerto",
+      "sale": "17 divine (T2) e 38 (T1); média de cerca de 24 (5:38)",
+      "sample": "chance estimada pelo autor em 1 a cada 40"
+     }
+    ],
+    "fails": ["Variância alta.", "A margem some se a Perfect Orb of Augmentation subir ou se mais gente vender bases."]
+   },
+   "confidence": {
+    "level": "medium",
+    "agree": ["8CjpGqSMyVA", "pioLXgyrdxw"],
+    "differ": "SaVeQ usa a base no próprio craft e, na versão média, terminou com prejuízo. nightbreakpoe recomenda vender a base."
+   },
+   "date": "2026-12-24",
+   "patch": "1.0"
+  },
+  {
+   "id": "physical-dagger",
+   "title": "Dagger físico",
+   "goal": "Dagger de uma mão com dano físico alto para builds de impale e golpe.",
+   "slots": [{"slot": "Dagger"}],
+   "base": {"names": ["Storm Dagger"], "rarity": "magic", "itemLevel": 72, "needs": "Dano físico % T3 ou melhor."},
+   "budget": "medium",
+   "mods": ["#% increased Physical Damage", "Adds # to # Physical Damage", "Gain #% of Damage as Extra Physical Damage"],
+   "materials": [
+    {"name": "Greater Essence of Abrasion", "quantity": "1"},
+    {"name": "Astrid's Creativity", "quantity": "1"},
+    {"name": "Omen of Dextral Crystallisation", "quantity": "1"},
+    {"name": "Perfect Essence of Abrasion", "quantity": "1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Perfect Exalted Orb", "quantity": "1"},
+    {"name": "Preserved Jawbone", "quantity": "1"},
+    {"name": "Sanguine Iron", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Abrasion"],
+     "text": "Use na base mágica com dano físico %.",
+     "expect": "Dano plano garantido.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "IGjf_yYsvBI", "at": "0:21"}, {"id": "DI97aD13I-U", "at": "13:46"}]
+    },
+    {
+     "use": ["Astrid's Creativity", "Perfect Essence of Abrasion"],
+     "text": "Libere o segundo mod de craft e coloque o dano extra da essence perfeita.",
+     "expect": "Parte do dano ganha como dano físico extra.",
+     "risk": "Tira um mod aleatório. O autor usa Omen of Dextral Crystallisation para sair um sufixo.",
+     "sources": [{"id": "IGjf_yYsvBI", "at": "0:43"}]
+    },
+    {
+     "use": ["Omen of Greater Exaltation", "Perfect Exalted Orb"],
+     "text": "Preencha os sufixos.",
+     "expect": "Dois sufixos aleatórios.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "IGjf_yYsvBI", "at": "1:25"}]
+    },
+    {
+     "use": ["Preserved Jawbone", "Omen of the Blackblooded", "Omen of Dextral Necromancy"],
+     "text": "Feche com o osso. Para um sufixo do Kurgal, use os dois omens.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "IGjf_yYsvBI", "at": "1:46"}, {"id": "DI97aD13I-U", "at": "14:07"}]
+    },
+    {
+     "use": ["Sanguine Iron"],
+     "text": "Se o mod do osso é ruim, marque ele e revele: o item aceita outro osso.",
+     "expect": "O espaço do osso fica livre outra vez, mais barato que Omen of Light.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "IGjf_yYsvBI", "at": "3:11"}]
+    }
+   ],
+   "stop": "Pare com três prefixos de dano e um sufixo útil.",
+   "risks": ["Dagger de uma mão perde muito valor sem crítico ou velocidade."],
+   "profit": {
+    "claims": [{"source": "IGjf_yYsvBI", "at": "6:06", "cost": "cerca de 10 a 12 divine", "sale": "cerca de 15 a 20 divine"}],
+    "fails": ["Diferença pequena entre custo e valor."]
+   },
+   "confidence": {
+    "level": "medium",
+    "agree": ["IGjf_yYsvBI", "DI97aD13I-U"],
+    "differ": "CaptainLance9 mira o sufixo do Kurgal. Dsfarblarwaggle aceita qualquer sufixo e usa a Perfect Essence of Abrasion."
+   },
+   "date": "2026-12-15",
+   "patch": "1.0"
+  },
+  {
+   "id": "accuracy-crit-spear",
+   "title": "Spear de precisão e crítico",
+   "goal": "Spear físico barato, com +2 em skills e um mod especial de arma.",
+   "slots": [{"slot": "Spear"}],
+   "base": {"names": ["Akoyan Spear", "Flying Spear"], "rarity": "rare", "itemLevel": null, "needs": "Com precisão alta e dois mods de dano físico."},
+   "budget": "low",
+   "mods": ["+# to Level of all Attack Skills", "+# to Accuracy Rating"],
+   "materials": [
+    {"name": "Preserved Jawbone", "quantity": "1"},
+    {"name": "Perfect Essence of Battle", "quantity": "1"},
+    {"name": "Bloodvial of Komaki", "quantity": "1"}
+   ],
+   "steps": [
+    {
+     "use": ["Preserved Jawbone"],
+     "text": "Compre a base já com dano e precisão e feche o último espaço com o osso.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "XXq3BD7czdA", "at": "2:50"}]
+    },
+    {
+     "use": ["Perfect Essence of Battle"],
+     "text": "Coloque +2 em skills de ataque.",
+     "expect": "+2 em skills de ataque.",
+     "fail": "Se saiu a velocidade de ataque, o osso ainda pode trazer outra.",
+     "risk": "Tira um mod do lado dos sufixos.",
+     "sources": [{"id": "XXq3BD7czdA", "at": "2:50"}]
+    },
+    {
+     "use": ["Bloodvial of Komaki"],
+     "text": "Marque o sufixo que sobrou e revele.",
+     "expect": "Um mod especial de arma, fraturado. O autor viu poucos e avisa que alguns não servem.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "XXq3BD7czdA", "at": "4:35"}]
+    }
+   ],
+   "stop": "Pare depois da Bloodvial.",
+   "risks": ["O mod da Bloodvial é sorteado de uma lista curta, e parte dela não serve para spear."],
+   "confidence": {"level": "low", "agree": ["XXq3BD7czdA"]},
+   "date": "2026-12-13",
+   "patch": "1.0"
+  },
+  {
+   "id": "elemental-weapon",
+   "title": "Arma de ataque elemental barata",
+   "goal": "Arma de uma mão com dano elemental plano, velocidade de ataque e mods do osso, em muitas tentativas baratas.",
+   "slots": [{"slot": "Qualquer arma de ataque de uma mão"}],
+   "base": {"names": [], "rarity": "magic", "itemLevel": null, "needs": "Mágica, com dano elemental plano T2 ou melhor e um sufixo bom."},
+   "budget": "low",
+   "mods": ["Adds # to # Lightning Damage", "#% increased Attack Speed"],
+   "materials": [
+    {"name": "Greater Essence of Haste", "quantity": "1"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "2"},
+    {"name": "Preserved Jawbone", "quantity": "1-2"},
+    {"name": "Sanguine Iron", "quantity": "0-1", "note": "ou Sovereign Iron"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Haste"],
+     "text": "Garanta a velocidade de ataque.",
+     "expect": "Velocidade de ataque de 23% a 25%.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "rA08humMt0Y", "at": "7:12"}]
+    },
+    {
+     "use": ["Omen of Dextral Exaltation", "Greater Exalted Orb"],
+     "text": "Feche os sufixos primeiro.",
+     "expect": "Um sufixo aleatório.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "rA08humMt0Y", "at": "7:55"}]
+    },
+    {
+     "use": ["Preserved Jawbone"],
+     "text": "Com os sufixos cheios, o osso cai no prefixo sem omen.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "rA08humMt0Y", "at": "9:19"}]
+    },
+    {
+     "use": ["Greater Exalted Orb"],
+     "text": "Se já há dois prefixos bons, tente o terceiro.",
+     "expect": "Um prefixo aleatório.",
+     "fail": "Passe para a marca.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "rA08humMt0Y", "at": "11:23"}]
+    },
+    {
+     "use": ["Sanguine Iron", "Sovereign Iron"],
+     "text": "Marque o prefixo ruim e revele. Se marcou o mod do osso, use outro osso.",
+     "expect": "Uma nova chance no prefixo, mais barata que Omen of Light.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "rA08humMt0Y", "at": "12:06"}, {"id": "rA08humMt0Y", "at": "14:52"}]
+    }
+   ],
+   "stop": "Pare com dois ou três danos planos bons. Peça ruim volta para o mercado.",
+   "risks": ["Craft de quantidade: a maioria não fica boa."],
+   "profit": {
+    "claims": [
+     {
+      "source": "rA08humMt0Y",
+      "at": "15:54",
+      "cost": "menos de 3 divine por tentativa",
+      "sale": "pelo menos 100 divine no total",
+      "sample": "8 tentativas, 3 boas e 5 perdidas"
+     }
+    ],
+    "fails": ["Uma segunda leva do mesmo autor quase não deu lucro."]
+   },
+   "confidence": {"level": "low", "agree": ["rA08humMt0Y"]},
+   "date": "2026-12-22",
+   "patch": "1.0"
+  },
+  {
+   "id": "caster-staff",
+   "title": "Staff de magia com nível e velocidade",
+   "goal": "Staff com nível de magias, dano de magia e velocidade de conjuração.",
+   "slots": [{"slot": "Staff"}],
+   "base": {"names": ["Chiming Staff"], "rarity": "magic", "itemLevel": 78, "needs": "Mágico, com +4 ou +5 em nível de magias (do seu elemento ou de todas)."},
+   "budget": "medium",
+   "mods": ["+# to Level of all Spell Skills", "#% increased Cast Speed", "#% increased Spell Damage"],
+   "materials": [
+    {"name": "Perfect Orb of Augmentation", "quantity": "0-1"},
+    {"name": "Greater Essence of Sorcery", "quantity": "1"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "1"},
+    {"name": "Astrid's Creativity", "quantity": "1"},
+    {"name": "Omen of Dextral Crystallisation", "quantity": "1"},
+    {"name": "Transcendent Alloy", "quantity": "1"},
+    {"name": "Omen of Sinistral Necromancy", "quantity": "1"},
+    {"name": "Preserved Jawbone", "quantity": "1"},
+    {"name": "Greater Desert Rune", "quantity": "1"},
+    {"name": "Bloodvial of Komaki", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Sorcery"],
+     "text": "Use na base mágica que já tem o nível de magias.",
+     "expect": "Dano de magia alto garantido no prefixo.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "SiIg9DeyLJ4", "at": "4:10"}, {"id": "Ro_Hyttxlrg", "at": "1:04"}, {"id": "GZzCBMEJWRY", "at": "12:41"}]
+    },
+    {
+     "use": ["Omen of Dextral Exaltation", "Omen of Greater Exaltation", "Greater Exalted Orb"],
+     "text": "Coloque dois sufixos.",
+     "expect": "Dois sufixos aleatórios.",
+     "risk": "Não tira mods.",
+     "sources": [
+      {"id": "Ro_Hyttxlrg", "at": "1:26"},
+      {"id": "GZzCBMEJWRY", "at": "15:21"},
+      {"id": "SiIg9DeyLJ4", "at": "5:13"},
+      {"id": "WRiDxHv7tQE", "at": "3:27"}
+     ]
+    },
+    {
+     "use": ["Astrid's Creativity", "Omen of Dextral Crystallisation", "Transcendent Alloy"],
+     "text": "Libere o segundo mod de craft e coloque a velocidade de conjuração no lugar de um sufixo.",
+     "expect": "Velocidade de conjuração de 39% a 47% e dano elemental extra como frio.",
+     "risk": "Tira um sufixo aleatório.",
+     "sources": [{"id": "SiIg9DeyLJ4", "at": "4:31"}, {"id": "Ro_Hyttxlrg", "at": "2:47"}, {"id": "GZzCBMEJWRY", "at": "16:52"}]
+    },
+    {
+     "use": ["Omen of Sinistral Necromancy", "Preserved Jawbone"],
+     "text": "Feche o último prefixo.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "SiIg9DeyLJ4", "at": "4:52"}, {"id": "Ro_Hyttxlrg", "at": "3:48"}, {"id": "WRiDxHv7tQE", "at": "4:47"}]
+    },
+    {
+     "use": ["Bloodvial of Komaki"],
+     "text": "Opcional: marque um sufixo ruim.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "Ro_Hyttxlrg", "at": "5:31"}, {"id": "SiIg9DeyLJ4", "at": "6:57"}]
+    },
+    {
+     "use": ["Greater Desert Rune", "Hedgewitch Assandra's Rune of Wisdom"],
+     "text": "Complete com runas.",
+     "expect": "Dano ou nível de magia, conforme a runa.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Ro_Hyttxlrg", "at": "6:13"}]
+    }
+   ],
+   "stop": "Pare com nível de magias, dano e velocidade de conjuração.",
+   "risks": ["Astrid's Creativity ocupa um espaço de runa e é uma por personagem."],
+   "profit": {
+    "claims": [{"source": "WRiDxHv7tQE", "at": "6:51", "cost": "11 a 14 divine, com 8 da base", "sale": "50 a 80 divine em staffs parecidos"}],
+    "fails": ["O preço é de anúncio."]
+   },
+   "confidence": {
+    "level": "high",
+    "agree": ["SiIg9DeyLJ4", "Ro_Hyttxlrg", "WRiDxHv7tQE", "GZzCBMEJWRY"],
+    "differ": "Sleepy Cat preenche os sufixos antes de Astrid's Creativity. Bigdaddy usa o alloy logo depois da essence. O resultado é o mesmo: o alloy precisa tirar um sufixo."
+   },
+   "date": "2026-12-19",
+   "patch": "1.0"
+  },
+  {
+   "id": "caster-staff-fracture",
+   "title": "Staff de magia com o nível fraturado",
+   "goal": "Fraturar o nível de magias e depois trocar prefixos à vontade.",
+   "slots": [{"slot": "Staff"}],
+   "base": {"names": ["Chiming Staff"], "rarity": "rare", "itemLevel": 80, "needs": "+5 em magias de frio, com quatro mods."},
+   "budget": "high",
+   "mods": ["+# to Level of all Cold Spell Skills", "#% increased Spell Damage"],
+   "materials": [
+    {"name": "Fracturing Orb", "quantity": "1-4"},
+    {"name": "Perfect Exalted Orb", "quantity": "2+"},
+    {"name": "Omen of Dextral Annulment", "quantity": "1+"},
+    {"name": "Ancient Jawbone", "quantity": "1"},
+    {"name": "Omen of Abyssal Echoes", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Fracturing Orb"],
+     "text": "Com exatamente quatro mods, tente fraturar o nível de magias.",
+     "expect": "1 chance em 4 de cair no mod certo.",
+     "fail": "Venda como base fraturada, se o mod ainda serve para alguém.",
+     "risk": "A fratura no mod errado encerra o craft.",
+     "sources": [{"id": "GZzCBMEJWRY", "at": "20:25"}]
+    },
+    {
+     "use": ["Perfect Exalted Orb"],
+     "text": "Encha os sufixos, para que o osso caia no prefixo sem omen.",
+     "expect": "Sufixos cheios.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "GZzCBMEJWRY", "at": "23:44"}]
+    },
+    {
+     "use": ["Omen of Dextral Annulment", "Orb of Annulment", "Perfect Exalted Orb"],
+     "text": "Tire e coloque sufixos até sair um bom.",
+     "expect": "Troca só do lado dos sufixos.",
+     "risk": "Tira um sufixo aleatório, inclusive o bom.",
+     "sources": [{"id": "GZzCBMEJWRY", "at": "29:44"}]
+    },
+    {
+     "use": ["Ancient Jawbone", "Omen of Abyssal Echoes"],
+     "text": "Feche o prefixo. O Ancient Jawbone corta os graus baixos.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Escolha a opção menos ruim. Refazer só o mod do osso pede Omen of Light com Orb of Annulment, e pode não valer o preço.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "GZzCBMEJWRY", "at": "33:21"}]
+    }
+   ],
+   "stop": "Pare quando os três prefixos forem de dano.",
+   "risks": ["O custo médio das falhas da fratura não aparece no vídeo."],
+   "profit": {
+    "claims": [
+     {
+      "source": "GZzCBMEJWRY",
+      "at": "21:30",
+      "sale": "staff fraturado no +5 anunciado como base por 44 divine",
+      "sample": "2 tentativas mostradas, 1 acerto"
+     }
+    ],
+    "fails": ["Duas tentativas não dizem a chance média."]
+   },
+   "confidence": {"level": "low", "agree": ["GZzCBMEJWRY"]},
+   "date": "2026-12-16",
+   "patch": "1.0"
+  },
+  {
+   "id": "caster-wand",
+   "title": "Wand de magia com fratura",
+   "goal": "Wand com nível de todas as magias, dano extra e um sufixo de curse fraturado.",
+   "slots": [{"slot": "Wand"}],
+   "base": {"names": ["Dueling Wand"], "rarity": "rare", "itemLevel": null, "needs": "Quatro mods, um deles com efeito de curse."},
+   "budget": "medium",
+   "mods": ["+# to Level of all Spell Skills"],
+   "materials": [
+    {"name": "Fracturing Orb", "quantity": "1-4"},
+    {"name": "Orb of Annulment", "quantity": "3"},
+    {"name": "Astrid's Creativity", "quantity": "1"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "1-2"},
+    {"name": "Omen of Dextral Crystallisation", "quantity": "2"},
+    {"name": "Celestial Alloy", "quantity": "1"},
+    {"name": "Prismatic Alloy", "quantity": "1"},
+    {"name": "Preserved Jawbone", "quantity": "1"},
+    {"name": "Exalted Orb", "quantity": "1"}
+   ],
+   "steps": [
+    {
+     "use": ["Fracturing Orb"],
+     "text": "Tente fraturar o efeito de curse.",
+     "expect": "1 chance em 4.",
+     "fail": "O autor falhou várias vezes antes de acertar.",
+     "risk": "A fratura no mod errado encerra o craft.",
+     "sources": [{"id": "Gyu-fHR8u8w", "at": "1:47"}]
+    },
+    {
+     "use": ["Orb of Annulment"],
+     "text": "Tire os outros mods até sobrar só o fraturado.",
+     "expect": "Uma base limpa com o efeito de curse preso.",
+     "risk": "Tira os mods de propósito.",
+     "sources": [{"id": "Gyu-fHR8u8w", "at": "2:28"}]
+    },
+    {
+     "use": ["Astrid's Creativity"],
+     "text": "Libere o segundo mod de craft.",
+     "expect": "O item aceita dois mods de craft.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Gyu-fHR8u8w", "at": "3:32"}]
+    },
+    {
+     "use": ["Omen of Dextral Exaltation", "Omen of Dextral Crystallisation", "Celestial Alloy"],
+     "text": "Coloque um sufixo de sacrifício e troque pelo alloy.",
+     "expect": "+1 em todas as magias e mana.",
+     "risk": "Tira um sufixo não fraturado.",
+     "sources": [{"id": "Gyu-fHR8u8w", "at": "4:14"}]
+    },
+    {
+     "use": ["Prismatic Alloy"],
+     "text": "Repita com o segundo alloy.",
+     "expect": "O segundo mod de craft.",
+     "risk": "Tira outro sufixo não fraturado.",
+     "sources": [{"id": "Gyu-fHR8u8w", "at": "4:55"}]
+    },
+    {
+     "use": ["Preserved Jawbone"],
+     "text": "Osso com o omen do lorde que você quer.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Escolha a opção menos ruim. Refazer só o mod do osso pede Omen of Light com Orb of Annulment, e pode não valer o preço.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Gyu-fHR8u8w", "at": "6:21"}]
+    },
+    {
+     "use": ["Exalted Orb"],
+     "text": "Preencha o que sobrou.",
+     "expect": "Um mod aleatório.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "Gyu-fHR8u8w", "at": "7:03"}]
+    }
+   ],
+   "stop": "Pare com os dois alloys e o mod fraturado.",
+   "risks": ["Só um autor mostra este caminho.", "A legenda é traduzida do português, e os nomes foram conferidos pelo efeito."],
+   "profit": {
+    "claims": [
+     {
+      "source": "Gyu-fHR8u8w",
+      "at": "8:05",
+      "cost": "menos de 20 divine",
+      "sale": "anunciada por 65 divine; parecidas entre 70 e 90",
+      "note": "Nenhuma tinha sido vendida no vídeo."
+     }
+    ],
+    "fails": ["Sem venda feita, o preço é só pedido.", "As falhas da fratura podem dobrar o custo."]
+   },
+   "confidence": {"level": "low", "agree": ["Gyu-fHR8u8w"]},
+   "date": "2026-12-23",
+   "patch": "1.0"
+  },
+  {
+   "id": "minion-sceptre",
+   "title": "Sceptre de minions",
+   "goal": "Sceptre com nível de minions, dano dos aliados e spirit.",
+   "slots": [{"slot": "Sceptre"}],
+   "base": {"names": ["Rattling Sceptre"], "rarity": "magic", "itemLevel": 78, "needs": "Mágico, com +4 em nível de minions (item level 78). +5 pede 81."},
+   "budget": "medium",
+   "mods": ["+# to Level of all Minion Skills", "Allies in your Presence deal #% increased Damage", "#% increased Spirit"],
+   "materials": [
+    {"name": "Greater Essence of Command", "quantity": "1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "2-3"},
+    {"name": "Preserved Jawbone", "quantity": "1", "note": "Ancient Jawbone na versão cara"},
+    {"name": "Omen of Abyssal Echoes", "quantity": "0-1"},
+    {"name": "Sanguine Iron", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Command"],
+     "text": "Use na base mágica.",
+     "expect": "Dano dos aliados na sua presença, garantido.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "04Ryp7aq8Yk", "at": "34:48"}, {"id": "TOIvwOOmsD8", "at": "0:21"}]
+    },
+    {
+     "use": ["Omen of Greater Exaltation", "Omen of Dextral Exaltation", "Greater Exalted Orb"],
+     "text": "Preencha os sufixos.",
+     "expect": "Dois sufixos aleatórios.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "KhGQEpqxSK4", "at": "0:45"}, {"id": "04Ryp7aq8Yk", "at": "35:09"}]
+    },
+    {
+     "use": ["Preserved Jawbone", "Ancient Jawbone", "Omen of Abyssal Echoes"],
+     "text": "Com os sufixos cheios, o osso cai no prefixo. O melhor resultado é spirit.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Marque o mod ruim ou venda: spirit não é garantido.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "KhGQEpqxSK4", "at": "1:48"}, {"id": "04Ryp7aq8Yk", "at": "36:10"}]
+    },
+    {
+     "use": ["Sanguine Iron"],
+     "text": "Marque o pior mod.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "KhGQEpqxSK4", "at": "3:11"}, {"id": "04Ryp7aq8Yk", "at": "22:36"}]
+    }
+   ],
+   "stop": "Pare com nível de minions, dano dos aliados e spirit.",
+   "risks": ["Sem spirit, o sceptre vale bem menos."],
+   "profit": {
+    "claims": [
+     {"source": "KhGQEpqxSK4", "at": "5:38", "cost": "17 divine", "sale": "20 divine ou mais", "sample": "1 sceptre"},
+     {"source": "TOIvwOOmsD8", "at": "3:14", "cost": "cerca de 18 divine cada", "sale": "anunciados entre 35 e 80 divine", "sample": "2 sceptres"},
+     {"source": "04Ryp7aq8Yk", "at": "38:51", "cost": "25 divine na versão cara", "sale": "cerca de 50 divine, estimado"}
+    ],
+    "fails": ["Preços estimados por anúncio.", "Público menor que o de arma física: venda lenta."]
+   },
+   "confidence": {
+    "level": "medium",
+    "agree": ["KhGQEpqxSK4", "04Ryp7aq8Yk"],
+    "differ": "MostlyHuman conclui que a versão média, com Preserved Jawbone, compensa mais que a cara, com Ancient Jawbone e Omen of Abyssal Echoes (38:16)."
+   },
+   "date": "2026-12-19",
+   "patch": "1.0"
+  },
+  {
+   "id": "one-hand-mace",
+   "title": "Mace de uma mão contra armadura quebrada",
+   "goal": "Mace de escudo com dano extra e aumento contra inimigos de armadura totalmente quebrada.",
+   "slots": [{"slot": "One-Handed Mace"}],
+   "base": {
+    "names": [],
+    "rarity": "rare",
+    "itemLevel": null,
+    "needs": "Raro com +3 ou +4 em skills de corpo a corpo. O vídeo não deixa claro o nome da base."
+   },
+   "budget": "unknown",
+   "mods": ["#% increased Damage against Enemies with Fully Broken Armour", "+# to Level of all Melee Skills"],
+   "materials": [
+    {"name": "Perfect Essence of Abrasion", "quantity": "1+"},
+    {"name": "Omen of the Liege", "quantity": "1+"},
+    {"name": "Omen of Sinistral Necromancy", "quantity": "1+"},
+    {"name": "Preserved Jawbone", "quantity": "1+"},
+    {"name": "Omen of Abyssal Echoes", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Perfect Essence of Abrasion"],
+     "text": "Use no martelo raro que já tem o nível de skills.",
+     "expect": "Dano extra de 15% a 20% como físico.",
+     "risk": "Tira um mod aleatório.",
+     "sources": [{"id": "xCU1b-CCU7Q", "at": "10:33"}]
+    },
+    {
+     "use": ["Omen of the Liege", "Omen of Sinistral Necromancy", "Preserved Jawbone", "Omen of Abyssal Echoes"],
+     "text": "Peça um prefixo do Amanamu.",
+     "expect": "Dano aumentado contra inimigo com armadura totalmente quebrada.",
+     "fail": "Se um mod tirou o outro, repita a essence e o osso. O autor fala em 1 chance em 3.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "xCU1b-CCU7Q", "at": "10:54"}, {"id": "xCU1b-CCU7Q", "at": "11:35"}]
+    }
+   ],
+   "stop": "Pare com nível de skills, dano extra e o prefixo do Amanamu.",
+   "risks": ["A legenda é traduzida do russo e errou os nomes: a essence e os omens foram lidos na imagem."],
+   "confidence": {"level": "low", "agree": ["xCU1b-CCU7Q"]},
+   "date": "2026-12-16",
+   "patch": "1.0"
+  },
+  {
+   "id": "tower-shield",
+   "title": "Tower shield de armadura",
+   "goal": "Escudo com armadura alta e resistências.",
+   "slots": [{"slot": "Shield"}],
+   "base": {"names": ["Tawhoan Tower Shield"], "rarity": "magic", "itemLevel": 82, "needs": "Mágico, com armadura plana T1."},
+   "budget": "unknown",
+   "mods": ["#% increased Armour"],
+   "materials": [
+    {"name": "Perfect Orb of Augmentation", "quantity": "0-1"},
+    {"name": "Greater Essence of Enhancement", "quantity": "1"},
+    {"name": "Omen of Sinistral Necromancy", "quantity": "1"},
+    {"name": "Preserved Rib", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "2-3"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Enhancement"],
+     "text": "Complete a base mágica e use a essence.",
+     "expect": "Defesa % garantida.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "xCU1b-CCU7Q", "at": "5:28"}]
+    },
+    {
+     "use": ["Omen of Sinistral Necromancy", "Preserved Rib"],
+     "text": "Feche os prefixos com o osso.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Escolha a opção menos ruim. Refazer só o mod do osso pede Omen of Light com Orb of Annulment, e pode não valer o preço.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "xCU1b-CCU7Q", "at": "5:28"}]
+    },
+    {
+     "use": ["Greater Exalted Orb"],
+     "text": "Preencha os sufixos.",
+     "expect": "Sufixos aleatórios.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "xCU1b-CCU7Q", "at": "6:09"}]
+    }
+   ],
+   "stop": "Compare com o mercado antes de começar: o autor diz que comprar pronto sai pelo mesmo preço.",
+   "risks": ["Pode sair mais caro que comprar."],
+   "confidence": {"level": "low", "agree": ["xCU1b-CCU7Q"]},
+   "date": "2026-12-16",
+   "patch": "1.0"
+  },
+  {
+   "id": "defence-helmet",
+   "title": "Helmet com defesa, resistências ou raridade",
+   "goal": "Helmet da endgame em série, com defesa alta e dois ou três sufixos úteis.",
+   "slots": [
+    {"slot": "Helmet (energy shield)", "change": "Tiaras como Ancestral Tiara. Raridade ou resistência no mod da essence."},
+    {"slot": "Helmet (armadura)", "change": "Imperial Greathelm, com essence de resistência. A ordem é a mesma."}
+   ],
+   "base": {
+    "names": ["Ancestral Tiara", "Skycrown Tiara", "Imperial Greathelm"],
+    "rarity": "magic",
+    "itemLevel": 78,
+    "needs": "Mágico, com defesa boa no prefixo. Item level 81 a 82 para os melhores graus."
+   },
+   "budget": "low",
+   "mods": ["#% increased Energy Shield", "#% increased Armour", "#% increased Rarity of Items found"],
+   "materials": [
+    {"name": "Greater Essence of Opulence", "quantity": "1", "note": "ou a essence da resistência que falta, ou Greater Essence of Enhancement"},
+    {"name": "Greater Exalted Orb", "quantity": "1-3"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "0-1"},
+    {"name": "Ancient Rib", "quantity": "1", "note": "ou Preserved Rib"},
+    {"name": "Omen of Abyssal Echoes", "quantity": "0-1"},
+    {"name": "Incurable Hide", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Opulence", "Greater Essence of Enhancement", "Greater Essence of Thawing"],
+     "text": "Escolha a essence pelo que falta: raridade, defesa ou resistência.",
+     "expect": "Item raro com o mod escolhido.",
+     "risk": "Não tira mods.",
+     "sources": [
+      {"id": "UI5if6fxnIg", "at": "0:41"},
+      {"id": "Y9gX-ycu8A8", "at": "1:04"},
+      {"id": "tv7ewDVUHl8", "at": "2:26"},
+      {"id": "frTsVVc98G8", "at": "1:01"}
+     ]
+    },
+    {
+     "use": ["Omen of Dextral Exaltation", "Greater Exalted Orb"],
+     "text": "Preencha até dois prefixos e três sufixos.",
+     "expect": "Mods aleatórios.",
+     "fail": "Dois sufixos ruins: venda ou descarte aqui, antes do osso.",
+     "risk": "Não tira mods.",
+     "sources": [
+      {"id": "UI5if6fxnIg", "at": "1:01"},
+      {"id": "frTsVVc98G8", "at": "1:46"},
+      {"id": "Y9gX-ycu8A8", "at": "2:48"},
+      {"id": "tv7ewDVUHl8", "at": "4:03"}
+     ]
+    },
+    {
+     "use": ["Incurable Hide"],
+     "text": "Um só mod ruim: marque e revele.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "UI5if6fxnIg", "at": "1:23"}, {"id": "UI5if6fxnIg", "at": "4:12"}, {"id": "tv7ewDVUHl8", "at": "5:07"}]
+    },
+    {
+     "use": ["Ancient Rib", "Preserved Rib", "Omen of Abyssal Echoes"],
+     "text": "Feche com o osso.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Elucidous diz que não devia ter usado o osso em todos: use só nos que já estão bons (2:26).",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "UI5if6fxnIg", "at": "1:44"}, {"id": "Y9gX-ycu8A8", "at": "1:45"}, {"id": "tv7ewDVUHl8", "at": "2:48"}]
+    }
+   ],
+   "stop": "Pare no primeiro item com defesa alta e dois sufixos bons.",
+   "risks": ["Usar o osso em helmet ruim aumenta o custo sem aumentar o valor."],
+   "profit": {
+    "claims": [
+     {"source": "UI5if6fxnIg", "at": "5:44", "cost": "cerca de 2 divine por helmet (2:05)", "sale": "mais de 100 divine de lucro no total"},
+     {
+      "source": "frTsVVc98G8",
+      "at": "8:47",
+      "cost": "cerca de 22 divine",
+      "sale": "anunciados por cerca de 63 divine; cerca de 38 vendidos (10:11)",
+      "sample": "50 helmets"
+     }
+    ],
+    "fails": ["Muitos vendedores do mesmo item.", "Elucidous diz que as marcas baixaram o valor de helmets medianos."]
+   },
+   "confidence": {
+    "level": "high",
+    "agree": ["UI5if6fxnIg", "Y9gX-ycu8A8", "tv7ewDVUHl8", "frTsVVc98G8"],
+    "differ": "soul_gaming e Arkk usam o osso antes dos Exalted Orbs. Fre drik deixa para o fim. Sobre lucro, Fre drik fala em mais de 100 divine e Elucidous teve resultado bem menor em 50 peças."
+   },
+   "date": "2026-12-22",
+   "patch": "1.0"
+  },
+  {
+   "id": "movement-boots",
+   "title": "Boots com 35% de movimento",
+   "goal": "Boots com o maior grau de movimento, duas resistências e defesa ou vida.",
+   "slots": [
+    {"slot": "Boots (armadura)", "change": "Mesma ordem."},
+    {"slot": "Boots (evasion)", "change": "Mesma ordem."},
+    {"slot": "Boots (energy shield)", "change": "Mesma ordem. Para dobrar o valor das runas, veja a versão com Essence of Horror."}
+   ],
+   "base": {"names": [], "rarity": "magic", "itemLevel": 82, "needs": "Mágica, com 35% de movimento e uma resistência ou raridade."},
+   "budget": "low",
+   "mods": ["#% increased Movement Speed", "+#% to Fire Resistance"],
+   "materials": [
+    {"name": "Greater Essence of Insulation", "quantity": "1", "note": "ou a da resistência que falta, ou Greater Essence of Opulence"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "1"},
+    {"name": "Preserved Rib", "quantity": "1", "note": "ou Ancient Rib"},
+    {"name": "Perfect Exalted Orb", "quantity": "0-1"},
+    {"name": "Incurable Hide", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Insulation", "Greater Essence of Thawing", "Greater Essence of Grounding", "Greater Essence of Opulence"],
+     "text": "Garanta a segunda resistência, ou a raridade.",
+     "expect": "Resistência de 31% a 35%.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "hM-n0ef264s", "at": "9:36"}, {"id": "pmDSRsXJ4ao", "at": "5:36"}, {"id": "suI64YlQ21g", "at": "2:06"}]
+    },
+    {
+     "use": ["Omen of Dextral Exaltation", "Greater Exalted Orb"],
+     "text": "Feche o terceiro sufixo.",
+     "expect": "Um sufixo aleatório.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "hM-n0ef264s", "at": "10:38"}, {"id": "pmDSRsXJ4ao", "at": "8:45"}]
+    },
+    {
+     "use": ["Preserved Rib", "Ancient Rib"],
+     "text": "Com os sufixos cheios, o osso cai no prefixo.",
+     "expect": "Vida ou defesa entre as três opções.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "hM-n0ef264s", "at": "10:58"}, {"id": "pmDSRsXJ4ao", "at": "5:56"}, {"id": "suI64YlQ21g", "at": "3:07"}]
+    },
+    {
+     "use": ["Perfect Exalted Orb", "Greater Exalted Orb"],
+     "text": "Preencha o último prefixo.",
+     "expect": "Um prefixo aleatório.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "suI64YlQ21g", "at": "6:35"}, {"id": "pmDSRsXJ4ao", "at": "8:45"}]
+    },
+    {
+     "use": ["Incurable Hide"],
+     "text": "Marque o pior mod.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "hM-n0ef264s", "at": "12:41"}, {"id": "suI64YlQ21g", "at": "7:59"}, {"id": "pmDSRsXJ4ao", "at": "11:09"}]
+    }
+   ],
+   "stop": "Pare com movimento, duas resistências e um bom prefixo.",
+   "risks": ["A Essence of Hysteria dá 30% de movimento, mas troca um mod: Arkk perdeu uma armadura T1 com ela (13:15)."],
+   "profit": {
+    "claims": [
+     {"source": "hM-n0ef264s", "at": "6:35", "sale": "anunciadas entre 6 e 15 divine; um par vendido por 11"},
+     {"source": "suI64YlQ21g", "at": "8:39", "cost": "4 a 5 divine (9:22)", "sale": "9 a 20 divine em pares parecidos"},
+     {"source": "pmDSRsXJ4ao", "at": "16:00", "cost": "2 a 3 divine por par (0:22)", "sale": "10 a 15 divine em pares parecidos", "sample": "2 pares"}
+    ],
+    "fails": ["A base com 35% e resistência é quase todo o custo."]
+   },
+   "confidence": {
+    "level": "high",
+    "agree": ["hM-n0ef264s", "suI64YlQ21g", "pmDSRsXJ4ao"],
+    "differ": "nightbreakpoe parte de base com 35%. Arkk aceita base sem movimento e coloca 30% com Essence of Hysteria."
+   },
+   "date": "2026-12-19",
+   "patch": "1.0"
+  },
+  {
+   "id": "horror-boots",
+   "title": "Boots de energy shield com Essence of Horror",
+   "goal": "Boots de energy shield com 35% de movimento e runas com efeito 60% maior.",
+   "slots": [{"slot": "Boots (energy shield)"}],
+   "base": {"names": ["Sandsworn Sandals", "Sekhema Sandals"], "rarity": "magic", "itemLevel": 82, "needs": "Dois espaços de runa, sem fratura."},
+   "budget": "unknown",
+   "mods": ["#% increased effect of Socketed Augment Items", "#% increased Movement Speed"],
+   "materials": [
+    {"name": "Perfect Orb of Transmutation", "quantity": "1"},
+    {"name": "Perfect Orb of Augmentation", "quantity": "1+"},
+    {"name": "Perfect Regal Orb", "quantity": "1"},
+    {"name": "Omen of Sinistral Necromancy", "quantity": "1"},
+    {"name": "Ancient Rib", "quantity": "1", "note": "ou Preserved Rib"},
+    {"name": "Omen of Abyssal Echoes", "quantity": "1"},
+    {"name": "Omen of Dextral Crystallisation", "quantity": "1"},
+    {"name": "Essence of Horror", "quantity": "1"},
+    {"name": "Perfect Exalted Orb", "quantity": "1"},
+    {"name": "Masterwork Rune", "quantity": "2"}
+   ],
+   "steps": [
+    {
+     "use": ["Perfect Orb of Transmutation", "Perfect Orb of Augmentation"],
+     "text": "Role a base mágica até um bom prefixo.",
+     "expect": "Energy shield alto ou movimento.",
+     "fail": "Só use Orb of Annulment quando o prefixo errar.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "hO-EnoVSEQE", "at": "0:41"}]
+    },
+    {
+     "use": ["Perfect Regal Orb"],
+     "text": "Passe para raro SEM essence, para guardar o único mod de craft.",
+     "expect": "Um terceiro mod aleatório.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "hO-EnoVSEQE", "at": "1:01"}]
+    },
+    {
+     "use": ["Omen of Sinistral Necromancy", "Ancient Rib", "Omen of Abyssal Echoes"],
+     "text": "Procure 35% de movimento no prefixo.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Pare aqui, ou tire só o mod do osso com Omen of Light e Orb of Annulment.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "hO-EnoVSEQE", "at": "1:42"}, {"id": "hO-EnoVSEQE", "at": "2:02"}]
+    },
+    {
+     "use": ["Omen of Dextral Crystallisation", "Essence of Horror"],
+     "text": "Troque um sufixo ruim pelo efeito das runas.",
+     "expect": "60% mais efeito nas runas.",
+     "risk": "Tira um sufixo aleatório.",
+     "sources": [{"id": "hO-EnoVSEQE", "at": "2:43"}, {"id": "hO-EnoVSEQE", "at": "3:03"}]
+    },
+    {
+     "use": ["Perfect Exalted Orb"],
+     "text": "Feche o último sufixo.",
+     "expect": "Uma resistência, com sorte.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "hO-EnoVSEQE", "at": "4:23"}]
+    },
+    {
+     "use": ["Masterwork Rune"],
+     "text": "Suba as runas de defesa. Para vender, deixe os espaços vazios.",
+     "expect": "Mais energy shield.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "hO-EnoVSEQE", "at": "5:27"}]
+    }
+   ],
+   "stop": "Pare com movimento, energy shield e duas resistências.",
+   "risks": ["Nunca use Omen of Whittling depois da Essence of Horror: ela tem o menor nível e é a primeira a sair (3:23)."],
+   "profit": {
+    "claims": [{"source": "hO-EnoVSEQE", "at": "6:08", "sale": "anúncios acima de 100 divine em pares parecidos"}],
+    "fails": ["O autor não soma o custo das tentativas."]
+   },
+   "confidence": {"level": "low", "agree": ["hO-EnoVSEQE"]},
+   "date": "2026-12-22",
+   "patch": "1.0"
+  },
+  {
+   "id": "melee-gloves",
+   "title": "Gloves de armadura com dano plano",
+   "goal": "Gloves com dano plano para ataques, resistências e +2 em skills de corpo a corpo ou velocidade.",
+   "slots": [{"slot": "Gloves"}],
+   "base": {
+    "names": ["Massive Mitts", "Vaal Mitts"],
+    "rarity": "magic",
+    "itemLevel": 78,
+    "needs": "Dano plano T1 e uma resistência. Item level 82 para os melhores graus."
+   },
+   "budget": "medium",
+   "mods": ["+# to Level of all Melee Skills", "Adds # to # Physical Damage to Attacks"],
+   "materials": [
+    {"name": "Perfect Orb of Transmutation", "quantity": "0-1"},
+    {"name": "Perfect Orb of Augmentation", "quantity": "0-1"},
+    {"name": "Greater Essence of Opulence", "quantity": "1", "note": "ou uma de resistência"},
+    {"name": "Omen of Sinistral Necromancy", "quantity": "1", "note": "Dextral, se quer o sufixo"},
+    {"name": "Ancient Rib", "quantity": "1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Perfect Exalted Orb", "quantity": "1"},
+    {"name": "Incurable Hide", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Perfect Orb of Transmutation", "Perfect Orb of Augmentation"],
+     "text": "Se for rolar a base, só use Augmentation quando o primeiro mod já presta.",
+     "expect": "Uma parte pequena das bases sai boa.",
+     "fail": "Descarte a base.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "wRR2VZfZVQ0", "at": "4:16"}, {"id": "wRR2VZfZVQ0", "at": "13:18"}]
+    },
+    {
+     "use": ["Greater Essence of Opulence", "Greater Essence of Ruin", "Greater Essence of Insulation"],
+     "text": "Garanta raridade ou resistência.",
+     "expect": "Item raro com o sufixo garantido.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "eqeLASOATUE", "at": "4:50"}, {"id": "wRR2VZfZVQ0", "at": "17:54"}]
+    },
+    {
+     "use": ["Omen of Sinistral Necromancy", "Omen of Dextral Necromancy", "Ancient Rib", "Omen of Abyssal Echoes"],
+     "text": "Escolha com o omen o lado que falta.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "eqeLASOATUE", "at": "5:13"}, {"id": "wRR2VZfZVQ0", "at": "21:05"}]
+    },
+    {
+     "use": ["Omen of Greater Exaltation", "Perfect Exalted Orb"],
+     "text": "Preencha os dois últimos espaços.",
+     "expect": "Dois mods aleatórios.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "eqeLASOATUE", "at": "8:01"}, {"id": "wRR2VZfZVQ0", "at": "25:23"}]
+    },
+    {
+     "use": ["Incurable Hide"],
+     "text": "Marque o pior mod.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "eqeLASOATUE", "at": "9:03"}, {"id": "wRR2VZfZVQ0", "at": "27:36"}]
+    }
+   ],
+   "stop": "Pare com dois danos planos e duas resistências, ou com +2 em corpo a corpo.",
+   "risks": ["Base com +2 em corpo a corpo já custa caro pronta."],
+   "profit": {
+    "claims": [
+     {"source": "eqeLASOATUE", "at": "12:16", "cost": "cerca de 5 divine cada", "sale": "anunciadas por 35 divine (17:27)"},
+     {
+      "source": "wRR2VZfZVQ0",
+      "at": "38:01",
+      "cost": "cerca de 25 divine",
+      "sale": "lucro estimado de 50 a 70 divine",
+      "sample": "45 bases",
+      "note": "Preços estimados, não vendas."
+     }
+    ],
+    "fails": ["Preço de anúncio nos dois casos."]
+   },
+   "confidence": {"level": "medium", "agree": ["eqeLASOATUE", "wRR2VZfZVQ0"], "differ": "ChibaTTV compra a base mágica pronta. Arkk rola 45 bases brancas."},
+   "date": "2026-12-17",
+   "patch": "1.0"
+  },
+  {
+   "id": "projectile-gloves",
+   "title": "Gloves com +2 em skills de projétil",
+   "goal": "Fraturar +2 de projétil e rolar o resto com Chaos Orb.",
+   "slots": [{"slot": "Gloves"}],
+   "base": {
+    "names": [],
+    "rarity": "magic",
+    "itemLevel": 75,
+    "needs": "Precisa do sorteio de mods Marksman, que vem da runa Kolr's Hunt. Item level 65 no mínimo e 75 ou mais para mods bons."
+   },
+   "budget": "high",
+   "mods": ["+# to Level of all Projectile Skills"],
+   "materials": [
+    {"name": "Kolr's Hunt", "quantity": "1"},
+    {"name": "Perfect Orb of Transmutation", "quantity": "1"},
+    {"name": "Perfect Orb of Augmentation", "quantity": "1"},
+    {"name": "Perfect Regal Orb", "quantity": "1"},
+    {"name": "Perfect Exalted Orb", "quantity": "1+"},
+    {"name": "Fracturing Orb", "quantity": "1-4"},
+    {"name": "Chaos Orb", "quantity": "centenas"},
+    {"name": "Ancient Rib", "quantity": "1"},
+    {"name": "Omen of Dextral Crystallisation", "quantity": "1"},
+    {"name": "Swift Alloy", "quantity": "1"}
+   ],
+   "steps": [
+    {
+     "use": ["Kolr's Hunt"],
+     "text": "Coloque a runa antes de rolar.",
+     "expect": "Libera os mods Marksman, entre eles +2 em projétil.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "aeFtq-HEZyE", "at": "3:23"}]
+    },
+    {
+     "use": ["Perfect Orb of Transmutation", "Perfect Orb of Augmentation", "Perfect Regal Orb", "Perfect Exalted Orb", "Chaos Orb"],
+     "text": "Role até sair +2 em projétil com quatro mods.",
+     "expect": "Pode levar muitas tentativas.",
+     "risk": "Cada Chaos Orb troca um mod aleatório.",
+     "sources": [{"id": "aeFtq-HEZyE", "at": "3:44"}]
+    },
+    {
+     "use": ["Fracturing Orb"],
+     "text": "Tente fraturar o +2.",
+     "expect": "1 chance em 4.",
+     "fail": "Recomece com outra base.",
+     "risk": "A fratura no mod errado encerra o craft.",
+     "sources": [{"id": "aeFtq-HEZyE", "at": "4:04"}]
+    },
+    {
+     "use": ["Chaos Orb"],
+     "text": "Continue rolando até sair dano plano ou crítico.",
+     "expect": "Muitas tentativas.",
+     "risk": "Troca um mod aleatório não fraturado.",
+     "sources": [{"id": "aeFtq-HEZyE", "at": "4:04"}]
+    },
+    {
+     "use": ["Ancient Rib", "Omen of Abyssal Echoes"],
+     "text": "Feche com o osso.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Escolha a opção menos ruim. Refazer só o mod do osso pede Omen of Light com Orb of Annulment, e pode não valer o preço.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "aeFtq-HEZyE", "at": "5:05"}]
+    },
+    {
+     "use": ["Omen of Dextral Crystallisation", "Swift Alloy"],
+     "text": "Troque um sufixo ruim pelo alloy.",
+     "expect": "Velocidade de conjuração de 9% a 12%.",
+     "risk": "Tira um sufixo não fraturado.",
+     "sources": [{"id": "aeFtq-HEZyE", "at": "5:05"}]
+    }
+   ],
+   "stop": "Compre pronto se puder: o próprio autor avisa que o craft pode comer milhares de Chaos Orbs.",
+   "risks": ["Custo sem teto.", "Runa Kolr's Hunt ocupa o espaço dela."],
+   "confidence": {"level": "low", "agree": ["aeFtq-HEZyE"]},
+   "date": "2026-12-21",
+   "patch": "1.0"
+  },
+  {
+   "id": "defence-body",
+   "title": "Body armour com defesa e resistências",
+   "goal": "Body armour da endgame com três prefixos de defesa ou vida e resistências.",
+   "slots": [
+    {
+     "slot": "Body Armour (armadura)",
+     "change": "Warlord Cuirass, item level 81. O prefixo mais procurado é armadura também valendo para dano elemental."
+    },
+    {"slot": "Body Armour (evasion)", "change": "Mesma ordem, com base de evasion de item level 82."},
+    {"slot": "Body Armour (energy shield)", "change": "Vile Robe. Undying Hide ou Incurable Hide nos mods ruins."}
+   ],
+   "base": {"names": ["Warlord Cuirass", "Vile Robe"], "rarity": "magic", "itemLevel": 81, "needs": "Mágico, com defesa alta no prefixo."},
+   "budget": "medium",
+   "mods": ["#% increased Armour", "#% increased Energy Shield", "#% increased Evasion Rating", "+#% of Armour also applies to Elemental Damage"],
+   "materials": [
+    {"name": "Perfect Orb of Transmutation", "quantity": "0-1"},
+    {"name": "Perfect Orb of Augmentation", "quantity": "0-1"},
+    {"name": "Greater Essence of Insulation", "quantity": "0-1", "note": "ou Perfect Regal Orb"},
+    {"name": "Omen of Sinistral Necromancy", "quantity": "1"},
+    {"name": "Ancient Rib", "quantity": "1"},
+    {"name": "Omen of Abyssal Echoes", "quantity": "0-1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Perfect Exalted Orb", "quantity": "1"},
+    {"name": "Incurable Hide", "quantity": "0-2"}
+   ],
+   "steps": [
+    {
+     "use": ["Perfect Orb of Transmutation", "Perfect Orb of Augmentation"],
+     "text": "Compre a base mágica pronta ou role várias brancas.",
+     "expect": "Defesa T1 ou T2.",
+     "fail": "Descarte.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "2fcmiojRlR0", "at": "4:54"}, {"id": "giriVDMU3eY", "at": "1:01"}, {"id": "WAHMnu37mkg", "at": "0:43"}]
+    },
+    {
+     "use": ["Greater Essence of Insulation", "Perfect Regal Orb"],
+     "text": "Passe para raro com a essence de resistência, ou com Perfect Regal Orb.",
+     "expect": "Resistência garantida com a essence, mod aleatório com a Regal.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "2fcmiojRlR0", "at": "8:23"}, {"id": "giriVDMU3eY", "at": "1:44"}, {"id": "WAHMnu37mkg", "at": "2:08"}]
+    },
+    {
+     "use": ["Omen of Sinistral Necromancy", "Ancient Rib", "Omen of Abyssal Echoes"],
+     "text": "Osso no prefixo.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "2fcmiojRlR0", "at": "2:05"}, {"id": "giriVDMU3eY", "at": "2:24"}, {"id": "WAHMnu37mkg", "at": "2:50"}]
+    },
+    {
+     "use": ["Omen of Greater Exaltation", "Perfect Exalted Orb"],
+     "text": "Preencha o resto de uma vez.",
+     "expect": "Dois mods aleatórios.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "2fcmiojRlR0", "at": "13:37"}, {"id": "giriVDMU3eY", "at": "4:11"}, {"id": "WAHMnu37mkg", "at": "4:12"}]
+    },
+    {
+     "use": ["Incurable Hide", "Undying Hide"],
+     "text": "Marque os ruins. Se marcar o mod do osso, o item aceita outro osso depois.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "ChibaTTV errou todas as marcas no Vile Robe (13:36).",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "2fcmiojRlR0", "at": "16:08"}, {"id": "giriVDMU3eY", "at": "4:33"}, {"id": "WAHMnu37mkg", "at": "4:54"}]
+    }
+   ],
+   "stop": "Pare com três prefixos de defesa ou vida e duas resistências.",
+   "risks": ["Spirit no prefixo tira espaço da defesa."],
+   "profit": {
+    "claims": [
+     {
+      "source": "2fcmiojRlR0",
+      "at": "2:26",
+      "cost": "cerca de 5 divine em materiais",
+      "sale": "estimados em 5 a 6 (0:42), 25 (21:09) e 120 a 130 divine (21:54)",
+      "sample": "15 bases"
+     },
+     {
+      "source": "giriVDMU3eY",
+      "at": "10:49",
+      "cost": "cerca de 18 divine, segundo o título",
+      "sale": "anunciados por 100 e por 75 divine (14:15)",
+      "sample": "2 peças"
+     },
+     {
+      "source": "WAHMnu37mkg",
+      "at": "13:36",
+      "cost": "cerca de 5 divine por tentativa, sem contar o que ele já tinha (9:28)",
+      "sale": "cerca de 8, 18 e 25 divine: quase empate",
+      "sample": "3 peças"
+     }
+    ],
+    "fails": ["No Vile Robe o próprio autor quase empatou.", "Baixar o preço do anúncio foi preciso."]
+   },
+   "confidence": {
+    "level": "medium",
+    "agree": ["2fcmiojRlR0", "giriVDMU3eY", "WAHMnu37mkg"],
+    "differ": "Arkk garante a resistência com essence em 15 bases. ChibaTTV guarda o mod de craft com Perfect Regal Orb e gasta mais por peça."
+   },
+   "date": "2026-12-23",
+   "patch": "1.0"
+  },
+  {
+   "id": "heart-of-ice-body",
+   "title": "Body armour de energy shield com Heart of Ice",
+   "goal": "Conseguir a skill Heart of Ice num body armour com spirit.",
+   "slots": [{"slot": "Body Armour (energy shield)"}],
+   "base": {"names": [], "rarity": "magic", "itemLevel": null, "needs": "Mágico, com spirit no prefixo. O autor usou 48."},
+   "budget": "medium",
+   "mods": ["Grants Skill: Heart of Ice", "#% increased Energy Shield"],
+   "materials": [
+    {"name": "Greater Essence of Enhancement", "quantity": "1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "1"},
+    {"name": "Bloodvial of Eldra", "quantity": "1"},
+    {"name": "Ancient Rib", "quantity": "1", "note": "só na peça que acertou"},
+    {"name": "Omen of Abyssal Echoes", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Enhancement"],
+     "text": "Complete o sufixo da base e use a essence.",
+     "expect": "Energy shield % garantido.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "RcVILpCdxKU", "at": "1:21"}]
+    },
+    {
+     "use": ["Omen of Greater Exaltation", "Omen of Dextral Exaltation", "Greater Exalted Orb"],
+     "text": "Encha os sufixos.",
+     "expect": "Três sufixos.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "RcVILpCdxKU", "at": "2:03"}]
+    },
+    {
+     "use": ["Bloodvial of Eldra"],
+     "text": "Marque o pior sufixo de cada peça e revele todas.",
+     "expect": "Um mod especial de armadura. Heart of Ice é raro.",
+     "fail": "Descarte ou venda: a peça fica fraturada.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "RcVILpCdxKU", "at": "2:44"}, {"id": "RcVILpCdxKU", "at": "4:06"}]
+    },
+    {
+     "use": ["Ancient Rib", "Omen of Abyssal Echoes"],
+     "text": "Só na peça que acertou: feche o prefixo com energy shield plano.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Escolha a opção menos ruim. Refazer só o mod do osso pede Omen of Light com Orb of Annulment, e pode não valer o preço.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "RcVILpCdxKU", "at": "5:30"}]
+    }
+   ],
+   "stop": "Pare quando sair Heart of Ice ou quando acabar a leva.",
+   "risks": ["A maior parte da leva vira perda."],
+   "profit": {
+    "claims": [
+     {
+      "source": "RcVILpCdxKU",
+      "at": "7:34",
+      "cost": "cerca de 10 divine só em Bloodvials",
+      "sale": "82 a 140 divine em peças parecidas (6:52)",
+      "sample": "24 peças, 1 acerto"
+     }
+    ],
+    "fails": ["Um acerto em 24 não é uma chance medida.", "Só builds de frio procuram."]
+   },
+   "confidence": {"level": "low", "agree": ["RcVILpCdxKU"]},
+   "date": "2026-12-19",
+   "patch": "1.0"
+  },
+  {
+   "id": "spirit-amulet-cycle",
+   "title": "Amulet +3 com spirit pelo ciclo de duas fraturas",
+   "goal": "Fraturar os dois prefixos ruins e repetir o osso até sair spirit, sem Omen of Light.",
+   "slots": [{"slot": "Amulet"}],
+   "base": {
+    "names": ["Gold Amulet", "Solar Amulet"],
+    "rarity": "rare",
+    "itemLevel": 78,
+    "needs": "+3 em nível de skills e outro sufixo bom. Nenhum mod fraturado, de craft ou do osso."
+   },
+   "budget": "medium",
+   "mods": ["+# to Level of all Melee Skills", "+# to Level of all Spell Skills", "+# to Spirit", "#% increased Global Armour, Evasion and Energy Shield"],
+   "materials": [
+    {"name": "Auric Gold", "quantity": "2"},
+    {"name": "Omen of Sinistral Necromancy", "quantity": "1", "note": "por volta do ciclo"},
+    {"name": "Preserved Collarbone", "quantity": "1", "note": "por volta do ciclo"},
+    {"name": "Runic Alloy", "quantity": "1", "note": "por volta; Perfect Essence of Enhancement também serve"},
+    {"name": "Omen of Abyssal Echoes", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Auric Gold"],
+     "text": "Marque os DOIS prefixos antes de revelar.",
+     "expect": "Os dois ficam fraturados, com mods novos.",
+     "fail": "Se saiu algo ruim, tudo bem: eles só ocupam espaço.",
+     "risk": "Perde os dois prefixos.",
+     "sources": [{"id": "laE4-h21Fg4", "at": "1:45"}, {"id": "dMXYtfgida8", "at": "1:23"}, {"id": "76zbAAsFcRI", "at": "8:41"}]
+    },
+    {
+     "use": [],
+     "text": "Revele no Reforging Bench.",
+     "expect": "Sobra um único prefixo livre.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "laE4-h21Fg4", "at": "2:27"}, {"id": "dMXYtfgida8", "at": "2:05"}, {"id": "76zbAAsFcRI", "at": "10:24"}]
+    },
+    {
+     "use": ["Omen of Sinistral Necromancy", "Preserved Collarbone"],
+     "text": "Osso no prefixo livre, atrás de spirit.",
+     "expect": "Spirit entre as três opções, com sorte.",
+     "fail": "Escolha um mod que não seja de defesa global e siga para o próximo passo.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "laE4-h21Fg4", "at": "7:36"}, {"id": "dMXYtfgida8", "at": "2:26"}, {"id": "76zbAAsFcRI", "at": "11:08"}]
+    },
+    {
+     "use": ["Runic Alloy", "Perfect Essence of Enhancement"],
+     "text": "Se não veio spirit, use o alloy ou a essence: como só um prefixo pode sair, o mod do osso é trocado. Volte ao osso.",
+     "expect": "O item aceita outro osso, sem Omen of Light.",
+     "risk": "Tira só o mod do osso.",
+     "sources": [{"id": "laE4-h21Fg4", "at": "6:54"}, {"id": "dMXYtfgida8", "at": "4:07"}, {"id": "76zbAAsFcRI", "at": "12:12"}]
+    }
+   ],
+   "stop": "Pare quando sair spirit alto. Defina antes quantas voltas aceita pagar.",
+   "risks": ["Não use em amulet que já tem mod de craft: o ciclo não funciona.", "A Essence of the Breach não serve no ciclo: o mod dela já entra fraturado."],
+   "profit": {
+    "claims": [
+     {
+      "source": "laE4-h21Fg4",
+      "at": "10:42",
+      "cost": "cerca de 10 divine em média",
+      "sale": "anunciado por 40 divine (9:20)",
+      "sample": "estima spirit em 1 a cada 20 a 25 ossos (10:22)"
+     },
+     {
+      "source": "76zbAAsFcRI",
+      "at": "2:05",
+      "sale": "cerca de 500 divine no total; prontos entre 20 e 50 divine (20:12)",
+      "sample": "50 a 60 amulets",
+      "note": "Diz que é preciso banca de 100 a 150 divine (0:22)."
+     }
+    ],
+    "fails": [
+     "Sequência longa sem spirit: precisa de banca.",
+     "Três vídeos em dois dias: a base e o Auric Gold sobem.",
+     "Vende melhor em nível de skills da moda."
+    ]
+   },
+   "confidence": {
+    "level": "high",
+    "agree": ["laE4-h21Fg4", "dMXYtfgida8", "76zbAAsFcRI"],
+    "differ": "Diztoh avisa para não escolher defesa global no osso (6:10), porque bloqueia a Perfect Essence of Enhancement. XTheFarmerX prefere o Runic Alloy, mais barato."
+   },
+   "date": "2026-12-22",
+   "patch": "1.0"
+  },
+  {
+   "id": "plus-four-amulet",
+   "title": "Amulet +4 com spirit e qualidade da Breach",
+   "goal": "Fraturar o +3, conseguir spirit e subir para +4 com qualidade de catalyst.",
+   "slots": [
+    {"slot": "Amulet (magia)", "change": "Sibilant Catalyst, que sobe mods de magia."},
+    {"slot": "Amulet (corpo a corpo)", "change": "Reaver Catalyst, que sobe mods de ataque."},
+    {"slot": "Amulet (minions)", "change": "Necrotic Catalyst, que sobe mods de minion."}
+   ],
+   "base": {
+    "names": ["Solar Amulet", "Gold Amulet"],
+    "rarity": "rare",
+    "itemLevel": 79,
+    "needs": "+3 no nível de skills. Item level 75 basta para o +3 de minions."
+   },
+   "budget": "high",
+   "mods": [
+    "+# to Level of all Spell Skills",
+    "+# to Level of all Melee Skills",
+    "+# to Level of all Minion Skills",
+    "+# to Spirit",
+    "+#% to Maximum Quality"
+   ],
+   "materials": [
+    {"name": "Fracturing Orb", "quantity": "1-4"},
+    {"name": "Orb of Annulment", "quantity": "1-3"},
+    {"name": "Chaos Orb", "quantity": "centenas"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "1-2"},
+    {"name": "Omen of Dextral Crystallisation", "quantity": "1"},
+    {"name": "Essence of the Breach", "quantity": "1"},
+    {"name": "Preserved Collarbone", "quantity": "1", "note": "ou Ancient Collarbone"},
+    {"name": "Reaver Catalyst", "quantity": "20-40", "note": "o catalyst da tag do nível de skills"}
+   ],
+   "steps": [
+    {
+     "use": ["Fracturing Orb"],
+     "text": "Deixe o amulet com quatro mods e tente fraturar o +3.",
+     "expect": "1 chance em 4, ou 1 em 3 se um dos mods é do osso, que não fratura.",
+     "fail": "Venda a base errada: ainda vale pouco para alguém.",
+     "risk": "A fratura no mod errado encerra o craft.",
+     "sources": [
+      {"id": "evCZMQpcaAI", "at": "1:01"},
+      {"id": "evCZMQpcaAI", "at": "1:43"},
+      {"id": "xjriCSlfDe0", "at": "1:22"},
+      {"id": "v3XNbKY28U4", "at": "7:00"}
+     ]
+    },
+    {
+     "use": ["Orb of Annulment", "Chaos Orb"],
+     "text": "Deixe só o mod fraturado e mais um, e troque com Chaos Orb até sair spirit.",
+     "expect": "Um autor fala em cerca de 200 Chaos Orbs em média.",
+     "fail": "Continue até o seu limite.",
+     "risk": "Troca o mod que não está fraturado.",
+     "sources": [{"id": "evCZMQpcaAI", "at": "2:24"}, {"id": "xjriCSlfDe0", "at": "2:02"}, {"id": "v3XNbKY28U4", "at": "7:20"}]
+    },
+    {
+     "use": ["Omen of Dextral Exaltation", "Greater Exalted Orb"],
+     "text": "Coloque um sufixo de sacrifício.",
+     "expect": "Um sufixo qualquer.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "evCZMQpcaAI", "at": "3:27"}, {"id": "v3XNbKY28U4", "at": "13:38"}]
+    },
+    {
+     "use": ["Omen of Dextral Crystallisation", "Essence of the Breach"],
+     "text": "Troque o sufixo de sacrifício pela qualidade máxima, que entra no prefixo.",
+     "expect": "+20% de qualidade máxima.",
+     "risk": "Sem o omen, tira um mod aleatório, inclusive o spirit.",
+     "sources": [{"id": "evCZMQpcaAI", "at": "3:47"}, {"id": "v3XNbKY28U4", "at": "13:58"}, {"id": "w61ius9xOiY", "at": "3:06"}]
+    },
+    {
+     "use": ["Preserved Collarbone", "Ancient Collarbone"],
+     "text": "Feche o último espaço.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Escolha a opção menos ruim. Refazer só o mod do osso pede Omen of Light com Orb of Annulment, e pode não valer o preço.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "evCZMQpcaAI", "at": "4:30"}, {"id": "v3XNbKY28U4", "at": "18:07"}, {"id": "xjriCSlfDe0", "at": "5:27"}]
+    },
+    {
+     "use": ["Reaver Catalyst", "Sibilant Catalyst", "Necrotic Catalyst"],
+     "text": "Suba a qualidade até o nível virar +4.",
+     "expect": "Diztoh e DivLite viram o +4 aparecer com 34% de qualidade.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "evCZMQpcaAI", "at": "5:10"}, {"id": "iCCO2VUEHgQ", "at": "2:44"}, {"id": "xjriCSlfDe0", "at": "5:07"}]
+    }
+   ],
+   "stop": "Pare no +4 com spirit.",
+   "risks": ["Omen of Light está caro: não conte com ele para refazer o osso.", "O nível da base e o mod fraturado mudam a chance."],
+   "profit": {
+    "claims": [
+     {"source": "evCZMQpcaAI", "at": "0:00", "cost": "até 30 divine", "sale": "mais de 50 divine"},
+     {"source": "xjriCSlfDe0", "at": "0:20", "cost": "20 a 30 divine, com sorte assumida"},
+     {"source": "v3XNbKY28U4", "at": "22:34", "cost": "80 a 100 divine", "sale": "anunciado por cerca de 250; parecido por 295", "sample": "1 amulet"}
+    ],
+    "fails": ["O spirit pode levar centenas de Chaos Orbs.", "O valor depende do build da moda."]
+   },
+   "confidence": {
+    "level": "high",
+    "agree": ["evCZMQpcaAI", "xjriCSlfDe0", "v3XNbKY28U4", "w61ius9xOiY"],
+    "differ": "Diztoh não fratura o +3: tira os prefixos com Auric Gold, usa a Essence of the Breach e refaz o osso com Omen of Sinistral Erasure. Os outros usam Fracturing Orb e Chaos Orb."
+   },
+   "date": "2026-12-23",
+   "patch": "1.0"
+  },
+  {
+   "id": "damage-rarity-ring",
+   "title": "Ring com dano plano e raridade",
+   "goal": "Ring de ataque com um ou dois danos planos e raridade ou resistências.",
+   "slots": [{"slot": "Ring"}],
+   "base": {
+    "names": ["Gold Ring", "Prismatic Ring"],
+    "rarity": "magic",
+    "itemLevel": 75,
+    "needs": "Dano plano T3 ou melhor, com raridade ou resistência no sufixo."
+   },
+   "budget": "medium",
+   "mods": ["#% increased Rarity of Items found", "Adds # to # Fire damage to Attacks", "Adds # to # Physical Damage to Attacks"],
+   "materials": [
+    {"name": "Greater Essence of Opulence", "quantity": "1", "note": "ou uma de resistência"},
+    {"name": "Xoph's Catalyst", "quantity": "20", "note": "o do elemento que você quer"},
+    {"name": "Omen of Catalysing Exaltation", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "1-2", "note": "ou Perfect Exalted Orb"},
+    {"name": "Ancient Collarbone", "quantity": "1", "note": "ou Preserved Collarbone"},
+    {"name": "Auric Gold", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Opulence"],
+     "text": "Garanta a raridade no sufixo.",
+     "expect": "Raridade de 15% a 18%.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "b5S_XVbwIco", "at": "2:27"}, {"id": "upVKwjAvH6E", "at": "6:34"}, {"id": "jxR1-YrligI", "at": "0:41"}]
+    },
+    {
+     "use": ["Xoph's Catalyst", "Reaver Catalyst", "Tul's Catalyst"],
+     "text": "Suba a qualidade com o catalyst do mod que você quer.",
+     "expect": "A qualidade será gasta para aumentar a chance desse tipo de mod.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "b5S_XVbwIco", "at": "2:47"}, {"id": "upVKwjAvH6E", "at": "8:20"}]
+    },
+    {
+     "use": ["Omen of Catalysing Exaltation", "Greater Exalted Orb", "Perfect Exalted Orb"],
+     "text": "Use o Exalted Orb com o omen.",
+     "expect": "Chance maior do mod do catalyst.",
+     "fail": "Repita no próximo espaço, com nova qualidade.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "b5S_XVbwIco", "at": "3:48"}, {"id": "upVKwjAvH6E", "at": "10:02"}, {"id": "jxR1-YrligI", "at": "0:41"}]
+    },
+    {
+     "use": ["Ancient Collarbone", "Preserved Collarbone", "Omen of Abyssal Echoes"],
+     "text": "Feche com o osso.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "b5S_XVbwIco", "at": "5:51"}, {"id": "upVKwjAvH6E", "at": "11:25"}, {"id": "jxR1-YrligI", "at": "1:23"}]
+    },
+    {
+     "use": ["Auric Gold"],
+     "text": "Marque o único mod ruim.",
+     "expect": "O mod marcado vira outro no Reforging Bench e fica fraturado.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "b5S_XVbwIco", "at": "7:13"}, {"id": "upVKwjAvH6E", "at": "14:30"}, {"id": "jxR1-YrligI", "at": "2:05"}]
+    },
+    {
+     "use": ["Omen of the Blessed", "Divine Orb"],
+     "text": "Em Gold Ring caro, melhore só o implícito.",
+     "expect": "Novo valor de raridade do implícito.",
+     "fail": "Pode sair menor.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "b5S_XVbwIco", "at": "11:19"}]
+    }
+   ],
+   "stop": "Pare com dois danos planos e dois sufixos úteis.",
+   "risks": ["Catalyst caro pode custar mais que o ganho."],
+   "profit": {
+    "claims": [
+     {"source": "jxR1-YrligI", "at": "0:01", "sale": "quase 1.000 divine em uma semana"},
+     {"source": "upVKwjAvH6E", "at": "17:13", "cost": "17 a 18 divine na versão cara", "sale": "anunciado por 15, com prejuízo", "sample": "1 ring"},
+     {"source": "upVKwjAvH6E", "at": "18:14", "cost": "menos de 2 divine na versão barata", "sale": "estimado em 3 a 5 divine"},
+     {"source": "b5S_XVbwIco", "at": "10:18", "sale": "65 a 150 divine em rings parecidos"}
+    ],
+    "fails": ["O número maior é de um autor só e sem planilha.", "A versão cara deu prejuízo."]
+   },
+   "confidence": {
+    "level": "high",
+    "agree": ["b5S_XVbwIco", "upVKwjAvH6E", "jxR1-YrligI"],
+    "differ": "nightbreakpoe teve prejuízo na versão cara e lucro na barata. O guia da Maxroll diz que, com Omen of Greater Exaltation, só o primeiro mod usa a qualidade; anime princess diz que valem os dois (3:44)."
+   },
+   "date": "2026-12-20",
+   "patch": "1.0"
+  },
+  {
+   "id": "attack-speed-ring",
+   "title": "Ring com velocidade de ataque",
+   "goal": "Ring de dano plano com velocidade de ataque pelo Swift Alloy.",
+   "slots": [{"slot": "Ring"}],
+   "base": {"names": [], "rarity": "magic", "itemLevel": null, "needs": "Dano de frio plano T1."},
+   "budget": "unknown",
+   "mods": ["#% increased Attack Speed", "Adds # to # Cold damage to Attacks"],
+   "materials": [
+    {"name": "Greater Regal Orb", "quantity": "1"},
+    {"name": "Omen of Dextral Exaltation", "quantity": "2"},
+    {"name": "Greater Exalted Orb", "quantity": "2"},
+    {"name": "Omen of Dextral Crystallisation", "quantity": "1"},
+    {"name": "Swift Alloy", "quantity": "1"},
+    {"name": "Preserved Collarbone", "quantity": "1"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Regal Orb"],
+     "text": "Passe para raro sem gastar o mod de craft.",
+     "expect": "Um mod aleatório.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "10Kn2FV29DI", "at": "0:21"}]
+    },
+    {
+     "use": ["Omen of Dextral Exaltation", "Greater Exalted Orb"],
+     "text": "Preencha os sufixos, um por vez.",
+     "expect": "Sufixos aleatórios.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "10Kn2FV29DI", "at": "1:03"}]
+    },
+    {
+     "use": ["Omen of Dextral Crystallisation", "Swift Alloy"],
+     "text": "Troque um sufixo pela velocidade de ataque.",
+     "expect": "Velocidade de ataque de 7% a 9%.",
+     "risk": "Tira um sufixo aleatório.",
+     "sources": [{"id": "10Kn2FV29DI", "at": "1:48"}]
+    },
+    {
+     "use": ["Preserved Collarbone"],
+     "text": "Feche o prefixo.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Escolha a opção menos ruim. Refazer só o mod do osso pede Omen of Light com Orb of Annulment, e pode não valer o preço.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "10Kn2FV29DI", "at": "3:32"}]
+    }
+   ],
+   "stop": "Pare com dois danos planos e a velocidade.",
+   "risks": ["O alloy pode tirar a melhor resistência."],
+   "confidence": {"level": "low", "agree": ["10Kn2FV29DI"]},
+   "date": "2026-12-19",
+   "patch": "1.0"
+  },
+  {
+   "id": "resist-ring",
+   "title": "Ring com quatro resistências e dano plano",
+   "goal": "Fechar as resistências no ring e ainda ganhar dano.",
+   "slots": [{"slot": "Ring"}],
+   "base": {"names": ["Prismatic Ring"], "rarity": "magic", "itemLevel": null, "needs": "Dano plano alto no prefixo e resistência alta no sufixo."},
+   "budget": "unknown",
+   "mods": [
+    "+#% to Lightning and Chaos Resistances",
+    "+#% to Fire and Chaos Resistances",
+    "+#% to Cold and Chaos Resistances",
+    "Adds # to # Physical Damage to Attacks"
+   ],
+   "materials": [
+    {"name": "Greater Essence of Thawing", "quantity": "1", "note": "a da resistência que falta"},
+    {"name": "Omen of the Sovereign", "quantity": "1", "note": "o lorde da resistência que falta"},
+    {"name": "Omen of Dextral Necromancy", "quantity": "1"},
+    {"name": "Preserved Collarbone", "quantity": "1"},
+    {"name": "Uul-Netol's Catalyst", "quantity": "7-20"},
+    {"name": "Omen of Catalysing Exaltation", "quantity": "1-2"},
+    {"name": "Perfect Exalted Orb", "quantity": "1-2"}
+   ],
+   "steps": [
+    {
+     "use": ["Greater Essence of Thawing", "Greater Essence of Insulation", "Greater Essence of Grounding"],
+     "text": "Use a essence de uma resistência que falta.",
+     "expect": "Resistência de 31% a 35%.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "qMvqF29v_Do", "at": "0:20"}]
+    },
+    {
+     "use": ["Omen of the Liege", "Omen of the Sovereign", "Omen of the Blackblooded", "Omen of Dextral Necromancy", "Preserved Collarbone"],
+     "text": "Escolha o lorde pela resistência que falta: Liege dá fogo e caos, Sovereign raio e caos, Blackblooded frio e caos.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Pare. Não gaste Exalted Orb num ring que não fechou as resistências.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "qMvqF29v_Do", "at": "0:40"}, {"id": "qMvqF29v_Do", "at": "1:00"}]
+    },
+    {
+     "use": ["Uul-Netol's Catalyst", "Omen of Catalysing Exaltation", "Perfect Exalted Orb"],
+     "text": "Com os sufixos cheios, o Exalted Orb só pode cair no prefixo.",
+     "expect": "Chance maior de dano físico plano.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "qMvqF29v_Do", "at": "1:41"}, {"id": "qMvqF29v_Do", "at": "2:02"}]
+    },
+    {
+     "use": ["Tul's Catalyst", "Omen of Catalysing Exaltation", "Perfect Exalted Orb"],
+     "text": "Opcional: tente o terceiro dano plano.",
+     "expect": "Nada do que já existe corre risco.",
+     "fail": "No vídeo, falhou. Deixe como está.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "qMvqF29v_Do", "at": "2:44"}]
+    }
+   ],
+   "stop": "Pare com quatro resistências e dois danos planos.",
+   "risks": ["Refazer o último prefixo com Omen of Whittling custa mais que o resto do craft, segundo o autor."],
+   "confidence": {"level": "low", "agree": ["qMvqF29v_Do"]},
+   "date": "2026-12-17",
+   "patch": "1.0"
+  },
+  {
+   "id": "minion-ring",
+   "title": "Ring de minions da Genesis Tree",
+   "goal": "Terminar rings de minion que saem da Genesis Tree.",
+   "slots": [{"slot": "Ring"}],
+   "base": {
+    "names": [],
+    "rarity": "rare",
+    "itemLevel": null,
+    "needs": "Ring da Genesis Tree com velocidade de ataque, crítico, dano crítico ou dano de minion."
+   },
+   "budget": "unknown",
+   "mods": ["Minions deal #% increased Damage", "Minions deal #% increased Damage if you've Hit Recently"],
+   "materials": [
+    {"name": "Omen of Sinistral Crystallisation", "quantity": "0-1"},
+    {"name": "Essence of the Breach", "quantity": "0-1"},
+    {"name": "Omen of the Liege", "quantity": "0-1"},
+    {"name": "Preserved Collarbone", "quantity": "1"},
+    {"name": "Greater Exalted Orb", "quantity": "1-2"},
+    {"name": "Necrotic Catalyst", "quantity": "20-40"},
+    {"name": "Bloodvial of Rithva", "quantity": "0-1", "note": "ou Auric Gold"}
+   ],
+   "steps": [
+    {
+     "use": [],
+     "text": "Abra os presentes e guarde só rings com dois ou mais mods de minion bons.",
+     "expect": "A maioria não presta.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "wRlVmm532y0", "at": "12:07"}, {"id": "NqFgu5a_yG8", "at": "5:30"}]
+    },
+    {
+     "use": ["Omen of Sinistral Crystallisation", "Essence of the Breach"],
+     "text": "Nos melhores: troque um prefixo ruim por qualidade máxima.",
+     "expect": "Qualidade até 40%.",
+     "risk": "Tira um prefixo aleatório.",
+     "sources": [{"id": "wRlVmm532y0", "at": "16:50"}]
+    },
+    {
+     "use": ["Omen of the Liege", "Preserved Collarbone"],
+     "text": "Peça o prefixo do Amanamu: dano de minion se você acertou há pouco.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Se nenhuma opção serve, escolha a menos ruim e marque esse mod no passo da marca: ao trocá-lo, o item pode receber outro osso.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "wRlVmm532y0", "at": "17:33"}, {"id": "NqFgu5a_yG8", "at": "6:32"}]
+    },
+    {
+     "use": ["Greater Exalted Orb"],
+     "text": "Preencha o que falta.",
+     "expect": "Um mod aleatório.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "wRlVmm532y0", "at": "17:53"}, {"id": "NqFgu5a_yG8", "at": "7:13"}]
+    },
+    {
+     "use": ["Bloodvial of Rithva", "Auric Gold"],
+     "text": "Marque o sufixo ruim.",
+     "expect": "Um mod novo. O especial de minion é raro.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "wRlVmm532y0", "at": "19:19"}, {"id": "NqFgu5a_yG8", "at": "7:34"}]
+    },
+    {
+     "use": ["Necrotic Catalyst"],
+     "text": "Suba a qualidade para os mods de minion.",
+     "expect": "Mods de minion maiores.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "wRlVmm532y0", "at": "18:58"}]
+    }
+   ],
+   "stop": "Pare quando os sufixos forem de minion. Venda os medianos sem terminar.",
+   "risks": ["A Essence of the Breach precisa vir antes de revelar a marca, porque o mod revelado fica fraturado."],
+   "profit": {
+    "claims": [
+     {"source": "wRlVmm532y0", "at": "6:14", "sale": "300 a 400 divine em um dia"},
+     {"source": "NqFgu5a_yG8", "at": "8:35", "sale": "cerca de 5 a 15 divine por ring", "note": "Estimativa."}
+    ],
+    "fails": ["Depende da Genesis Tree e de hiveblood: não é só moeda.", "Muitos vendedores depois dos vídeos."]
+   },
+   "confidence": {
+    "level": "medium",
+    "agree": ["wRlVmm532y0", "NqFgu5a_yG8"],
+    "differ": "SaVeQ usa Essence of the Breach e omens. Mezuman só completa com osso e Exalted Orb."
+   },
+   "date": "2026-12-19",
+   "patch": "1.0"
+  },
+  {
+   "id": "resist-belt",
+   "title": "Belt com quatro resistências",
+   "goal": "Fechar resistências gastando pouco.",
+   "slots": [{"slot": "Belt"}],
+   "base": {"names": [], "rarity": "magic", "itemLevel": null, "needs": "Uma resistência de 40% ou mais no sufixo."},
+   "budget": "low",
+   "mods": ["+#% to Fire and Chaos Resistances", "+#% to Cold Resistance"],
+   "materials": [
+    {"name": "Orb of Augmentation", "quantity": "0-1"},
+    {"name": "Greater Essence of Thawing", "quantity": "1", "note": "a da resistência que falta"},
+    {"name": "Omen of Sinistral Exaltation", "quantity": "1"},
+    {"name": "Omen of Greater Exaltation", "quantity": "1"},
+    {"name": "Exalted Orb", "quantity": "1"},
+    {"name": "Omen of the Liege", "quantity": "1", "note": "o lorde da resistência que falta"},
+    {"name": "Preserved Collarbone", "quantity": "1"},
+    {"name": "Sovereign Alloy", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Orb of Augmentation", "Greater Essence of Thawing", "Greater Essence of Insulation", "Greater Essence of Grounding"],
+     "text": "Complete a base mágica e use a essence de outra resistência.",
+     "expect": "Duas resistências.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "isXCGY7GpQI", "at": "3:49"}, {"id": "isXCGY7GpQI", "at": "4:11"}, {"id": "oUTyyxLZMIQ", "at": "12:59"}]
+    },
+    {
+     "use": ["Omen of Sinistral Exaltation", "Omen of Greater Exaltation", "Exalted Orb"],
+     "text": "Encha os prefixos, para o osso cair no sufixo.",
+     "expect": "Vida ou outros prefixos.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "isXCGY7GpQI", "at": "5:35"}]
+    },
+    {
+     "use": ["Omen of the Liege", "Omen of the Sovereign", "Omen of the Blackblooded", "Preserved Collarbone"],
+     "text": "O omen do lorde decide a resistência que vem com caos.",
+     "expect": "Terceira resistência e caos.",
+     "fail": "Omen of Abyssal Echoes dá mais três opções.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "isXCGY7GpQI", "at": "7:01"}, {"id": "isXCGY7GpQI", "at": "8:27"}, {"id": "oUTyyxLZMIQ", "at": "10:30"}]
+    },
+    {
+     "use": ["Sovereign Alloy"],
+     "text": "Melhoria: num raro com duas resistências altas, aumente o valor dos mods de resistência.",
+     "expect": "Resistências de 20% a 30% maiores.",
+     "risk": "Tira um mod aleatório.",
+     "sources": [{"id": "isXCGY7GpQI", "at": "14:17"}]
+    }
+   ],
+   "stop": "Pare com quatro resistências.",
+   "risks": ["A trilha em inglês do vídeo japonês troca nomes: o alloy foi reconhecido pelo efeito."],
+   "profit": {
+    "claims": [
+     {
+      "source": "oUTyyxLZMIQ",
+      "at": "11:12",
+      "cost": "cerca de 50 Exalted Orbs",
+      "sale": "anunciado por 2 divine (11:56)",
+      "note": "Primeiro dia da liga."
+     }
+    ],
+    "fails": ["O preço é do primeiro dia: pode ter caído muito."]
+   },
+   "confidence": {
+    "level": "medium",
+    "agree": ["isXCGY7GpQI", "oUTyyxLZMIQ"],
+    "differ": "O canal japonês fala em cerca de 50% de acerto no osso, com dados do acesso antecipado."
+   },
+   "date": "2026-12-20",
+   "patch": "1.0"
+  },
+  {
+   "id": "minion-splash-belt",
+   "title": "Belt de minions com golpe em área",
+   "goal": "Tentar um mod especial num belt que já tem golpe em área dos minions.",
+   "slots": [{"slot": "Belt"}],
+   "base": {"names": [], "rarity": "rare", "itemLevel": null, "needs": "Belt da Genesis Tree com golpe em área dos minions e outro sufixo para gastar."},
+   "budget": "low",
+   "mods": ["Minions' Strikes have Melee Splash"],
+   "materials": [
+    {"name": "Bloodvial of Sevira", "quantity": "1"},
+    {"name": "Altered Collarbone", "quantity": "0-1"},
+    {"name": "Omen of Dextral Necromancy", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Bloodvial of Sevira"],
+     "text": "Marque o sufixo que NÃO é o golpe em área e revele.",
+     "expect": "Um mod especial de belt. Os de Legacy são os caros.",
+     "fail": "O resultado fica preso no item, e ele não aceita outra marca. Se estragou a peça, venda como está ou recomece.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "1f372lsqgX0", "at": "5:30"}, {"id": "1f372lsqgX0", "at": "11:50"}]
+    },
+    {
+     "use": ["Altered Collarbone", "Omen of Dextral Necromancy"],
+     "text": "Com sufixo livre, tente eficiência de reserva dos minions.",
+     "expect": "Um mod oculto, com três opções para escolher no Well of Souls.",
+     "fail": "Escolha a opção menos ruim. Refazer só o mod do osso pede Omen of Light com Orb of Annulment, e pode não valer o preço.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "1f372lsqgX0", "at": "8:39"}, {"id": "1f372lsqgX0", "at": "14:16"}]
+    }
+   ],
+   "stop": "Pare depois da Bloodvial e venda.",
+   "risks": ["Marcar o mod errado tira o valor do belt."],
+   "profit": {
+    "claims": [
+     {
+      "source": "1f372lsqgX0",
+      "at": "2:24",
+      "cost": "1 a 2 divine por belt, mais a Bloodvial",
+      "sale": "cerca de 500 divine por dia; belts de 3 a 180 divine (4:49)",
+      "sample": "cerca de 100 belts; diz que Legacy sai em 1 a cada 50 (3:44)"
+     }
+    ],
+    "fails": ["O lucro vem de poucos acertos raros.", "Um só autor."]
+   },
+   "confidence": {"level": "low", "agree": ["1f372lsqgX0"]},
+   "date": "2026-12-21",
+   "patch": "1.0"
+  },
+  {
+   "id": "jewel-melancholy",
+   "title": "Jewel com quatro mods e emoção líquida",
+   "goal": "Trocar o sufixo ruim de um jewel por um mod de emoção.",
+   "slots": [
+    {"slot": "Sapphire", "change": "Emoção dá exposição elemental ao acertar."},
+    {"slot": "Emerald", "change": "Emoção dá cegueira ao acertar."},
+    {"slot": "Ruby", "change": "Emoção debilita ao acertar."}
+   ],
+   "base": {
+    "names": ["Sapphire", "Emerald", "Ruby"],
+    "rarity": "rare",
+    "itemLevel": null,
+    "needs": "Dois prefixos bons, um sufixo bom e um ruim. Sem craft, sem fratura."
+   },
+   "budget": "medium",
+   "mods": [
+    "Inflict Elemental Exposure on Hit while you have a Ruby and an Emerald socketed in your tree",
+    "Blind Enemies on Hit while you have a Ruby and a Sapphire socketed in your tree",
+    "Debilitate Enemies on Hit while you have an Emerald and a Sapphire socketed in your tree"
+   ],
+   "materials": [
+    {"name": "Potent Liquid Melancholy", "quantity": "1"},
+    {"name": "Refined Carapace Catalyst", "quantity": "0-20"},
+    {"name": "Divine Orb", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Orb of Transmutation", "Orb of Augmentation", "Regal Orb", "Exalted Orb"],
+     "text": "Role um jewel até quatro mods ou compre um pronto.",
+     "expect": "Quatro mods.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "maxroll"}, {"id": "-fKY1DVyGlM", "at": "1:50"}]
+    },
+    {
+     "use": ["Potent Liquid Melancholy"],
+     "text": "Use no jewel com quatro mods.",
+     "expect": "O mod da emoção entra no sufixo.",
+     "fail": "Compre outra base.",
+     "risk": "Tira um dos dois sufixos: metade das vezes sai o bom.",
+     "sources": [{"id": "-fKY1DVyGlM", "at": "2:10"}, {"id": "-fKY1DVyGlM", "at": "3:14"}]
+    },
+    {
+     "use": ["Refined Carapace Catalyst", "Divine Orb"],
+     "text": "Só use catalyst se dois ou mais mods forem da mesma tag.",
+     "expect": "Mods da tag um pouco maiores.",
+     "fail": "No Emerald, o autor diz que não valeu a pena.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "-fKY1DVyGlM", "at": "5:39"}, {"id": "-fKY1DVyGlM", "at": "10:05"}]
+    }
+   ],
+   "stop": "Pare quando o sufixo bom ficar.",
+   "risks": ["O mod da emoção pede as outras duas cores de jewel na árvore."],
+   "profit": {
+    "claims": [
+     {
+      "source": "-fKY1DVyGlM",
+      "at": "4:14",
+      "cost": "base Sapphire por 10 divine (2:32)",
+      "sale": "23 a 40 divine em jewels parecidos",
+      "sample": "1 jewel"
+     }
+    ],
+    "fails": ["Metade das tentativas perde a base."]
+   },
+   "confidence": {"level": "low", "agree": ["-fKY1DVyGlM"]},
+   "date": "2026-12-22",
+   "patch": "1.0"
+  },
+  {
+   "id": "darkness-amulet",
+   "title": "Amulet de Darkness com Bloodvial",
+   "goal": "Conseguir Darkness ao acertar com skills de caos em Gold Amulet comum.",
+   "slots": [{"slot": "Amulet"}],
+   "base": {"names": ["Gold Amulet"], "rarity": "magic", "itemLevel": null, "needs": "Mágico, com um sufixo para marcar."},
+   "budget": "unknown",
+   "mods": ["Gain # Darkness on Hit with Chaos Skills"],
+   "materials": [{"name": "Bloodvial of Sevira", "quantity": "1"}],
+   "steps": [
+    {
+     "use": ["Bloodvial of Sevira"],
+     "text": "Marque o sufixo de uma leva de amulets e revele todos. A Bloodvial of Rithva não dá este mod.",
+     "expect": "A maioria erra.",
+     "fail": "Junte três errados no Reforging Bench e use o novo.",
+     "risk": "Perde o mod marcado, e o novo pode ser pior.",
+     "sources": [{"id": "HfnC7Rz8-jw", "at": "6:34"}, {"id": "HfnC7Rz8-jw", "at": "2:03"}]
+    },
+    {
+     "use": [],
+     "text": "Recicle os errados, três por um.",
+     "expect": "Um amulet novo para cada três.",
+     "risk": "Consome os três.",
+     "sources": [{"id": "HfnC7Rz8-jw", "at": "7:38"}]
+    }
+   ],
+   "stop": "Pare quando a margem sumir: o próprio autor avisa que ela vai encolher.",
+   "risks": ["Mod de um build só."],
+   "profit": {
+    "claims": [{"source": "HfnC7Rz8-jw", "at": "8:42", "sale": "cerca de 30 divine cada", "sample": "60 a 88 amulets, 3 acertos em 60 (7:38)"}],
+    "fails": ["Três acertos em 60 é amostra pequena.", "O autor diz que a margem vai cair (10:05)."]
+   },
+   "confidence": {"level": "low", "agree": ["HfnC7Rz8-jw"]},
+   "date": "2026-12-24",
+   "patch": "1.0"
+  },
+  {
+   "id": "tablet-rolling",
+   "title": "Rolar tablets para vender",
+   "goal": "Rolar tablets em quantidade e vender as combinações procuradas.",
+   "slots": [{"slot": "Tablet"}],
+   "base": {"names": [], "rarity": "normal", "itemLevel": null, "needs": "Tablets de Delirium, Ritual ou Abyss, normais ou mágicos com mods fracos."},
+   "budget": "low",
+   "mods": [],
+   "materials": [
+    {"name": "Orb of Transmutation", "quantity": "1"},
+    {"name": "Orb of Augmentation", "quantity": "1"},
+    {"name": "Regal Orb", "quantity": "0-1"},
+    {"name": "Exalted Orb", "quantity": "0-1"},
+    {"name": "Orb of Alchemy", "quantity": "0-1"}
+   ],
+   "steps": [
+    {
+     "use": ["Orb of Transmutation", "Orb of Augmentation"],
+     "text": "Deixe todos mágicos com dois mods e filtre os bons.",
+     "expect": "Poucos já valem sozinhos.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "tclJRwqDLHM", "at": "2:04"}, {"id": "amXzakDZ4R4", "at": "2:27"}]
+    },
+    {
+     "use": ["Regal Orb", "Exalted Orb"],
+     "text": "Nos bons, acrescente mods.",
+     "expect": "Até quatro mods, se você tem o ponto do Atlas.",
+     "risk": "Não tira mods.",
+     "sources": [{"id": "amXzakDZ4R4", "at": "3:49"}]
+    },
+    {
+     "use": ["Orb of Alchemy"],
+     "text": "Nos ruins, refaça tudo.",
+     "expect": "Quatro mods novos.",
+     "risk": "Troca todos os mods.",
+     "sources": [{"id": "tclJRwqDLHM", "at": "2:04"}, {"id": "amXzakDZ4R4", "at": "4:09"}]
+    },
+    {
+     "use": [],
+     "text": "Confira o preço de cada combinação. Os sem valor viram outro tablet, três por um.",
+     "expect": "Um tablet novo para cada três.",
+     "risk": "Consome os três.",
+     "sources": [{"id": "tclJRwqDLHM", "at": "3:46"}, {"id": "amXzakDZ4R4", "at": "6:33"}]
+    }
+   ],
+   "stop": "Pare quando a base custar quase o mesmo que o tablet ruim rende de volta.",
+   "risks": ["Tablet raro com quatro mods depende de um ponto do Atlas depois do Arbiter of the Trinity."],
+   "profit": {
+    "claims": [
+     {
+      "source": "tclJRwqDLHM",
+      "at": "0:00",
+      "cost": "bases de 5 a 14 chaos; tablet de Delirium ruim volta por 13 chaos (1:43)",
+      "sale": "mais de 500 divine no total"
+     },
+     {"source": "amXzakDZ4R4", "at": "5:50", "sale": "tablets de 1 a 10 divine"}
+    ],
+    "fails": ["As combinações procuradas mudam com o mercado.", "Leva tempo para conferir preço e vender."]
+   },
+   "confidence": {
+    "level": "medium",
+    "agree": ["tclJRwqDLHM", "amXzakDZ4R4"],
+    "differ": "Vascor usa Orb of Alchemy em quase tudo. Olivianna separa os bons para Regal e Exalted Orb."
+   },
+   "date": "2026-12-21",
+   "patch": "1.0"
+  }
+ ]
+}

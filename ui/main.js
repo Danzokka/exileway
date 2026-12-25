@@ -1,8 +1,8 @@
 /* shell: navigation, search, window and start */
 const NAV = [
-  ['Path of Leveling', [['leveling', 'Trilha'], ['character', 'Personagem'], ['gear', 'Equipamento'], ['gems', 'Gemas'], ['tree', 'Árvore'], ['atlas', 'Atlas'], ['fight', 'Dano real'], ['lab', 'E se']]],
-  ['Upgrades', [['upgrades', 'Fila de upgrades'], ['compare', 'Comparar']]],
-  ['Economia', [['market', 'Mercado'], ['stash', 'Stash']]]
+  ['Path of Leveling', [['leveling', 'Trilha'], ['library', 'Builds guardados'], ['patch', 'Notas de patch'], ['character', 'Personagem'], ['history', 'Histórico'], ['session', 'Sessão'], ['maps', 'Mapas'], ['death', 'Entender a morte'], ['gear', 'Equipamento'], ['gems', 'Gemas'], ['tree', 'Árvore'], ['atlas', 'Atlas'], ['areas', 'Áreas e notas'], ['fight', 'Dano real'], ['lab', 'E se']]],
+  ['Upgrades', [['upgrades', 'Fila de upgrades'], ['compare', 'Comparar'], ['wishlist', 'Lista de desejos']]],
+  ['Economia', [['market', 'Mercado'], ['stash', 'Stash'], ['ledger', 'Livro-caixa'], ['crafting', 'Crafts'], ['recipes', 'Crafts da liga']]]
 ];
 const navButton = (id, label, data = `data-go="${id}"`) => `<button type="button" ${data} aria-label="${label}">${navIcon(id)}<span>${label}</span></button>`;
 $('#nav').innerHTML = `<button type="button" id="who" class="who" aria-haspopup="listbox" aria-label="Trocar de personagem"></button><button type="button" class="finder" id="finder" aria-label="Buscar">${glyph('search').replace('class="g"', 'class="nv"')}<span>Buscar</span>${keyCaps('Ctrl+K')}</button>${NAV.map(([title, pages]) => `<small><i>${title}</i></small>${pages.map(([id, l]) => navButton(id, l)).join('')}`).join('')}<span class="sp"></span>${navButton('settings', 'Configurações')}<button type="button" id="fold" aria-label="Recolher a barra">${glyph('sidebar').replace('class="g"', 'class="nv"')}<span>Recolher</span><em>Ctrl B</em></button>`;
@@ -19,7 +19,7 @@ async function route() {
   try { await page.need?.(); } catch (e) { complain(e); }
   clearTimeout(slow); if (turn !== ROUTE.turn) return;
   const same = ROUTE.id === id, at = box.scrollTop, held = same ? heldField() : null; ROUTE.id = id;
-  dropCharts(); hideTip(); closeMenu(); closePopover(); if (!(same && $('#side:not(.shut) #paste'))) closeSide();
+  dropCharts(); hideTip(); closeMenu(); closePopover(); if (!(same && $('#side:not(.shut) :is(#paste,#tag-editor)'))) closeSide();
   $('#top').innerHTML = `<h1>${page.title}</h1>${page.top()}`; box.innerHTML = page.html();
   box.scrollTop = same ? at : 0; document.title = `${page.title} · ExileWay`;
   await page.run(part); held?.(); contextChanged();
@@ -33,8 +33,9 @@ function heldField() {
 }
 addEventListener('hashchange', route);
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-go],[data-chat],[data-recalc],[data-paste]'); if (!b) return;
+  const b = e.target.closest('[data-go],[data-chat],[data-recalc],[data-paste],[data-guide]'); if (!b) return;
   if ('paste' in b.dataset) return openPaste();
+  if ('guide' in b.dataset) return pickGuide();
   if (b.dataset.go) { if (CHAT_COVERS.matches && b.closest('#chat')) closeChat(); go(b.dataset.go); } else if ('chat' in b.dataset) toggleChat(); else refreshCharacter();
 });
 
@@ -50,7 +51,8 @@ const COMMANDS = () => [
   ['Ações', [{ icon: glyph('paste'), label: 'Medir um item', run: () => go('compare', 'paste') }, { icon: glyph('search'), label: 'Achar o que comprar', run: () => go('upgrades', 'search') }, { icon: glyph('import'), label: 'Importar um personagem', run: () => go('settings', 'import') }, { icon: glyph('refresh'), label: 'Atualizar o personagem', run: refreshCharacter }, { icon: navIcon('assistant'), label: 'Perguntar ao assistente', keys: 'Ctrl+J', run: openChat }]],
   ['Telas', [...NAV.flatMap(([, pages]) => pages), ['settings', 'Configurações']].map(([id, label]) => ({ icon: navIcon(id), label, run: () => { go(id); $('#page').focus(); } }))],
   ['Equipamento', Object.entries(D.gear).map(([slot, i]) => ({ icon: itemPic(i.name, i.base), label: i.name, tone: i.rarity, note: slotName(slot), run: () => openFrom('gear', () => openGear(slot)) }))],
-  ['Skills', D.groups.map((g, i) => ({ icon: gemPic(g.gems[0].name), label: g.gems[0].name, note: g.dps > 1 ? `${fmt(g.dps)} de DPS` : `nível ${g.gems[0].level}`, run: () => openFrom('gems', () => openSkill(i)) }))]
+  ['Skills', D.groups.map((g, i) => ({ icon: gemPic(g.gems[0].name), label: g.gems[0].name, note: g.dps > 1 ? `${fmt(g.dps)} de DPS` : `nível ${g.gems[0].level}`, run: () => openFrom('gems', () => openSkill(i)) }))],
+  ['Favoritos do Mercado', state.favorites.map(name => { const q = MARKET.byName?.get(name); return { icon: quotePic(q), label: name, note: q ? priceNote(q) : '', run: () => go('market', encodeURIComponent(name)) }; })]
 ];
 const openFrom = async (page, open) => { go(page); await new Promise(r => setTimeout(r, 60)); open(); $('#side button')?.focus(); };
 let found = [], cursor = 0, focusBack = null;
@@ -58,7 +60,7 @@ const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowe
 const moveFound = i => { cursor = i; $$('#res [role=option]').forEach((li, n) => { li.classList.toggle('on', n === i); li.setAttribute('aria-selected', n === i); if (n === i) li.scrollIntoView({ block: 'nearest' }); }); $('#q').setAttribute('aria-activedescendant', `res-${i}`); };
 function search() {
   const q = plainText($('#q').value.trim()); found = [];
-  const groups = COMMANDS().slice(0, q ? 4 : 2).map(([title, list]) => [title, list.filter(c => plainText(`${c.label} ${c.note || ''}`).includes(q))]).filter(([, l]) => l.length);
+  const groups = COMMANDS().filter((_, i) => q || i < 2 || i === 4).map(([title, list]) => [title, list.filter(c => plainText(`${c.label} ${c.note || ''}`).includes(q))]).filter(([, l]) => l.length);
   $('#res').innerHTML = groups.map(([title, list]) => `<li class="mgrp" role="presentation">${title}</li>${list.map(c => { const n = found.push(c) - 1; return `<li role="option" id="res-${n}" data-n="${n}">${c.icon}<span class="${c.tone || ''}">${esc(c.label)}</span><span class="sp"></span>${c.keys ? keyCaps(c.keys) : `<span class="m">${esc(c.note || '')}</span>`}</li>`; }).join('')}`).join('') || `<li class="m" style="padding:14px">Nada com esse nome. Procure por tela, item, skill ou ação.</li>`;
   moveFound(0); $('#res').scrollTop = 0;
 }
@@ -94,14 +96,14 @@ if (TAURI && window.__TAURI__.window) {
 }
 
 /* data */
-const LIVE_ENGINE = { on: false, awaiting: false, modified: null, collecting: false };
+const LIVE_ENGINE = { on: false, awaiting: false, modified: null, main: null, collecting: false };
 const idleMessage = () => ({ icon: `<i class="dot${LIVE_ENGINE.on ? '' : ' off'}"></i>`, text: `${D.char.asc || D.char.class}, nível ${D.char.level}`, value: `${fmt(D.base.CombinedDPS)} de DPS` });
-const labKey = () => `${D.build}|${D.modified}`;
+const labKey = () => `${D.build}|${D.modified}|${D.main}`;
 function adopt(data) {
   D = data; T = null; LAB.result = null; $('#app').classList.remove('blank');
   if (state.labOf !== labKey() || !state.lab?.swaps) { state.labOf = labKey(); state.lab = freshLab(); }
   if (!stageAt(state.stage)) state.stage = ''; if (!stageAt(state.treeStage)) state.treeStage = '';
-  LIVE_ENGINE.modified = D.modified; paintWho(); save(); route(); setIdle(idleMessage());
+  LIVE_ENGINE.modified = D.modified; LIVE_ENGINE.main = D.main; paintWho(); save(); route().then(watchPrices); setIdle(idleMessage());
 }
 function progressText({ step, done, total }) { return step === 'engine' ? ['Carregando o motor', 0] : done < total ? ['Recalculando', done / total] : ['Finalizando', 1]; }
 async function recollect() {
@@ -158,7 +160,7 @@ async function checkEngine() {
   let health = null; try { health = await api.health(); } catch {}
   const was = LIVE_ENGINE.on; LIVE_ENGINE.on = !!health; if (!D) return;
   if (was !== LIVE_ENGINE.on) setIdle(idleMessage());
-  if (health?.modified && health.modified !== LIVE_ENGINE.modified) { LIVE_ENGINE.modified = health.modified; LIVE_ENGINE.awaiting = false; if ($('#pob-step')) closeSide(); return recollect(); }
+  if (health?.modified && (health.modified !== LIVE_ENGINE.modified || health.main && health.main !== LIVE_ENGINE.main)) { LIVE_ENGINE.modified = health.modified; LIVE_ENGINE.main = health.main; LIVE_ENGINE.awaiting = false; if ($('#pob-step')) closeSide(); return recollect(); }
   checkGame();
   const fresh = health?.newest;
   if (fresh && fresh.name !== D.build && fresh.modified > Math.max(D.modified, state.seenBuild || 0)) { state.seenBuild = fresh.modified; save(); say({ icon: navIcon('character'), text: `${fresh.name} foi salvo no Path of Building`, value: 'Usar', run: () => useBuild(fresh.name) }); }
@@ -166,10 +168,15 @@ async function checkEngine() {
 listen('item-captured', async ({ payload }) => { if (!D) return; const { item } = await addItems(payload.text); announce(item); if (item?.slot) { state.compareSlot = item.slot; save(); } if (['compare', 'upgrades'].includes(ROUTE.id)) route(); });
 listen('stack-captured', async ({ payload }) => { if (!D) return; await needMarket(); countPile(payload); });
 listen('tab-read', ({ payload }) => { if (D) openTab(payload); });
+listen('item-question', async ({ payload }) => { if (!D) return; await openChat(); attachItems(payload); });
 listen('capture-failed', ({ payload }) => { if (D) say({ icon: glyph('warn'), text: errorText(payload) }); });
 const WATCH_MS = 5000;
 const watchBuild = () => { if (D && TAURI && !LIVE_ENGINE.collecting && (!document.hidden || LIVE_ENGINE.awaiting)) checkEngine(); };
 addEventListener('focus', watchBuild); setInterval(watchBuild, WATCH_MS);
+/* com o app aberto o dia todo, o preço de cada dia é guardado mesmo sem abrir o Mercado */
+const watchPrices = () => { if (D && TAURI && tracked().length) needMarket(); };
+// needMarket só busca de novo depois de uma hora; checar de hora em hora cairia sempre um pouco antes
+setInterval(watchPrices, 600e3);
 
 /* first use */
 async function welcome(again) {
@@ -192,6 +199,7 @@ async function welcome(again) {
 }
 
 async function start() {
+  await loadStash();
   if (state.slim) fold(true);
   const data = await api.data().catch(() => null);
   if (TAURI) { checkUpdate(); setInterval(checkUpdate, 6 * 3600e3); }
