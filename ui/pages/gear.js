@@ -1,5 +1,4 @@
-const GIVES = [['Fogo', 'Fire Resistance', 'fire', '%', 'm_fire'], ['Frio', 'Cold Resistance', 'cold', '%', 'm_cold'], ['Raio', 'Lightning Resistance', 'light', '%', 'm_light'], ['Caos', 'Chaos Resistance', 'chaos', '%', 'm_chaos'], ['Vida', 'maximum Life', 'life', '', 'k_life'], ['Escudo', 'maximum Energy Shield', 'es', '', 'k_es'], ['Força', 'Strength', 'str', '', 'a_str'], ['Destreza', 'Dexterity', 'dex', '', 'a_dex'], ['Inteligência', 'Intelligence', 'int', '', 'a_int']];
-const GEAR_GROUPS = [['Armas', /^Weapon/], ['Armadura', /^(Helmet|Body|Gloves|Boots)/], ['Joias e cinto', /^(Amulet|Ring|Belt)/]];
+const ALL_GIVES = [['Fogo', 'Fire Resistance', 'fire', '%', 'm_fire'], ['Frio', 'Cold Resistance', 'cold', '%', 'm_cold'], ['Raio', 'Lightning Resistance', 'light', '%', 'm_light'], ['Caos', 'Chaos Resistance', 'chaos', '%', 'm_chaos'], ['Vida', 'maximum Life', 'life', '', 'k_life'], ['Escudo', 'maximum Energy Shield', 'es', '', 'k_es'], ['Força', 'Strength', 'str', '', 'a_str'], ['Destreza', 'Dexterity', 'dex', '', 'a_dex'], ['Inteligência', 'Intelligence', 'int', '', 'a_int']];
 const isWorn = slot => !/Flask|Charm/.test(slot);
 const wornSlots = () => Object.keys(D.gear).filter(isWorn);
 /* the rare whose mods are furthest from the best tier, free places counting as the worst */
@@ -9,13 +8,13 @@ function weakestRare() {
 }
 
 function gearMatrix() {
-  const slots = wornSlots(), gives = Object.fromEntries(slots.map(s => [s, GIVES.map(([, stat]) => given(D.gear[s], stat))])), top = GIVES.map((_, j) => Math.max(1, ...slots.map(s => gives[s][j])));
+  const slots = wornSlots().filter(s => !s.startsWith('Weapon') || s.endsWith('Swap') === (state.wset === 2)), GIVES = ALL_GIVES.filter(([, stat]) => slots.some(s => given(D.gear[s], stat))), gives = Object.fromEntries(slots.map(s => [s, GIVES.map(([, stat]) => given(D.gear[s], stat))])), top = GIVES.map((_, j) => Math.max(1, ...slots.map(s => gives[s][j])));
   const cell = (v, j) => { const [, , c, unit] = GIVES[j]; return `<span class="cel">${v ? `<i style="background:${v < 0 ? 'var(--no)' : color(c)};opacity:${v < 0 ? .35 : .14 + .4 * v / top[j]}"></i>${v}${unit}` : ''}</span>`; };
   const holds = (s, k) => { const v = held(D.gear[s], k); return `<span class="r ${v ? 'b' : 'd'}">${D.gear[s].drop ? fmt(v) : ''}</span>`; };
   const row = s => `<button type="button" class="li mxr${s.endsWith('Swap') ? ' away' : ''}" data-i="${esc(s)}" aria-pressed="false"><span class="nmx">${itemPic(D.gear[s].name, D.gear[s].base)}<span class="t2"><span class="${esc(D.gear[s].rarity)}">${esc(D.gear[s].name)}</span><small class="m">${esc(slotName(s))}</small></span></span><span>${affixMarks(D.gear[s])}</span>${gives[s].map(cell).join('')}${holds(s, 'CombinedDPS')}${holds(s, 'TotalEHP')}</button>`;
-  const worn = slots.filter(s => !s.endsWith('Swap')), sum = GIVES.map((_, j) => worn.reduce((n, s) => n + gives[s][j], 0));
-  return `<div class="mxs"><div class="mxr mxh li"><span></span><span data-tip="Tiers dos mods|Dourado é T1, azul é tier alto, cinza é baixo|Vazado é uma vaga livre">Mods</span>${GIVES.map(([l, , c, , icon]) => `<span data-tip="${l}" aria-label="${l}">${tinted(icon, c)}</span>`).join('')}<span class="r" data-tip="DPS que some sem a peça">DPS</span><span class="r" data-tip="Vida efetiva que some sem a peça">Vida ef.</span></div>
-    <div id="matrix">${GEAR_GROUPS.map(([title, of]) => { const mine = slots.filter(s => of.test(s)); return mine.length ? `<div class="grp">${title}</div>${mine.map(row).join('')}` : ''; }).join('')}</div>
+  const sum = GIVES.map((_, j) => slots.reduce((n, s) => n + gives[s][j], 0));
+  return `<div class="mxs" style="--n:${GIVES.length}"><div class="mxr mxh li"><span></span><span data-tip="Tiers dos mods|Dourado é T1, azul é tier alto, cinza é baixo|Vazado é uma vaga livre">Mods</span>${GIVES.map(([l, , c, , icon]) => `<span data-tip="${l}" aria-label="${l}">${tinted(icon, c)}</span>`).join('')}<span class="r" data-tip="DPS que some sem a peça">DPS</span><span class="r" data-tip="Vida efetiva que some sem a peça">Vida ef.</span></div>
+    <div id="matrix">${slots.map(row).join('')}</div>
     <div class="mxr li mxt"><span class="nmx">Soma das peças em uso</span><span></span>${sum.map((v, j) => `<span class="cel">${v ? `${v}${GIVES[j][3]}` : ''}</span>`).join('')}<span></span><span></span></div></div>`;
 }
 const SOURCE_TONES = [1, .72, .5, .34, .24];
@@ -30,15 +29,19 @@ function attributeSources() {
 
 PAGES.gear = {
   title: 'Equipamento',
-  top: () => `<span class="m">${plural(Object.keys(D.gear).length, 'peça')}</span><span class="sp"></span>${button('Medir um item', { icon: 'paste', data: 'data-go="compare/paste"' })}`,
+  top: () => `<span class="m">${plural(Object.keys(D.gear).length, 'peça')}</span><span class="sp"></span>${button('Medir um item', { icon: 'paste', data: 'data-paste' })}`,
   html() {
     const worn = wornSlots().map(s => detailOf(D.gear[s])), tiers = worn.flatMap(d => d.mods).filter(m => m.tier && m.of > 1), last = Math.max(5, ...tiers.map(m => m.tier));
     const runes = worn.reduce((n, d) => n + d.runes.length, 0), sockets = worn.reduce((n, d) => n + (d.sockets || 0), 0), base = D.base, best = tiers.filter(m => m.tier === 1).length;
     const facts = [['m_arm', 'plain', 'Armadura', fmt(base.Armour)], ['m_eva', 'dex', 'Evasão', `${fmt(base.Evasion)}`, `evita ${fmt(base.EvadeChance)}% dos ataques`], ['k_es', 'es', 'Escudo', fmt(base.EnergyShield)], ['m_speed', 'plain', 'Movimento', `${sgn((base.EffectiveMovementSpeedMod - 1) * 100)}%`], ['m_dot', 'rare', 'Runas', `${runes} de ${Math.max(runes, sockets)}`, sockets > runes ? plural(sockets - runes, 'soquete vazio', 'soquetes vazios') : 'soquetes cheios']];
-    return panel('O que cada peça dá', gearMatrix(), { flush: true })
+    return panel('O que cada peça dá', '<div id="gear-table"></div>', { flush: true, action: D.gear['Weapon 1 Swap'] ? `<span class="m">Armas</span>${seg('gear-set', [['1', 'I'], ['2', 'II']], String(state.wset))}` : '' })
       + `<div class="row c3 fill">${panel('Tiers dos seus mods', `<p class="m">${best ? `${best} de ${tiers.length} mods são T1` : `Nenhum dos ${tiers.length} mods é T1`}</p>${columns(Array.from({ length: last }, (_, i) => { const mine = tiers.filter(m => m.tier === i + 1); return { label: `T${i + 1}`, value: mine.length, text: mine.length || '', tone: i === 0 ? 'gold' : i < 3 ? 'on' : '', tip: tip(`Tier ${i + 1}`, ...mine.slice(0, 6).map(m => m.line)) }; }))}`)}
         ${panel('Atributos e o que é exigido', attributeSources())}
         ${panel('Em uso', facts.map(([icon, c, l, v, note]) => `<div class="mrow" style="grid-template-columns:18px minmax(0,1fr) auto;min-height:40px">${tinted(icon, c)}<span>${l}${note ? `<small class="m" style="display:block;font-size:12px;line-height:15px">${note}</small>` : ''}</span><b>${v}</b></div>`).join(''))}</div>`;
   },
-  run() { onPick('matrix', openGear, weakestRare() || wornSlots()[0]); }
+  run() {
+    const paint = first => { $('#gear-table').innerHTML = gearMatrix(); onPick('matrix', openGear, first); };
+    paint(weakestRare() || wornSlots()[0]);
+    if ($('#gear-set')) onSeg('gear-set', k => { state.wset = +k; save(); paint(); });
+  }
 };

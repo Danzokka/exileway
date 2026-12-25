@@ -2,7 +2,7 @@ use crate::capture;
 use crate::error::{CommandError, Result};
 use crate::state::Lab;
 use exileway_assistant::Effort;
-use exileway_core::{planner, Settings};
+use exileway_core::{planner, share, Settings};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::Path;
@@ -10,6 +10,8 @@ use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 use tauri::async_runtime::spawn_blocking;
 use tauri::{AppHandle, State, Url};
+
+const POB_PROGRAM: &str = "Path of Building Community (PoE2)/Path of Building-PoE2.exe";
 
 type Shared<'a> = State<'a, Arc<Lab>>;
 
@@ -49,6 +51,37 @@ pub(crate) async fn tool(lab: Shared<'_>, name: String, args: Value) -> Result<V
 pub(crate) async fn item_icon(lab: Shared<'_>, title: String, base: String, rarity: String) -> Result<Value> {
     let lab = lab.inner().clone();
     blocking(move || Ok(lab.icons(&json!({ "title": title, "base": base, "rarity": rarity }), true)["item"].take())).await
+}
+
+/// Saves the build behind a Path of Building code or link and starts to use it.
+#[tauri::command]
+pub(crate) async fn import_build(lab: Shared<'_>, text: String) -> Result<String> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        let name = share::import(lab.root(), &text)?;
+        Settings { build: Some(name.clone()), ..Settings::load(lab.root()) }.save(lab.root())?;
+        Ok(name)
+    })
+    .await
+}
+
+#[tauri::command]
+pub(crate) async fn build_code(lab: Shared<'_>) -> Result<String> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(share::export_code(lab.root())?)).await
+}
+
+/// Puts the build in use in Path of Building and opens it, when it is installed in the usual folder.
+#[tauri::command]
+pub(crate) async fn send_to_pob(lab: Shared<'_>) -> Result<Value> {
+    let lab = lab.inner().clone();
+    blocking(move || {
+        let name = share::send_to_pob(lab.root())?;
+        let program = dirs::config_dir().map(|dir| dir.join(POB_PROGRAM)).filter(|path| path.is_file());
+        let opened = program.is_some_and(|path| tauri_plugin_opener::open_path(path, None::<&str>).is_ok());
+        Ok(json!({ "name": name, "opened": opened }))
+    })
+    .await
 }
 
 #[tauri::command]
@@ -97,10 +130,11 @@ pub(crate) async fn ask(
     agent: String,
     text: String,
     effort: Effort,
+    model: Option<String>,
     session: Option<String>,
 ) -> Result<()> {
     let lab = lab.inner().clone();
-    blocking(move || lab.ask(&app, &agent, &text, effort, session.as_deref())).await
+    blocking(move || lab.ask(&app, &agent, &text, effort, model.as_deref(), session.as_deref())).await
 }
 
 #[tauri::command]

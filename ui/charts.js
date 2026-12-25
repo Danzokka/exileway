@@ -1,6 +1,8 @@
 /* line chart with an area below and a reading under the mouse */
 const LIVE = [];
 const PAD = { top: 8, right: 10, bottom: 24, left: 46 }, PAD_DOTS = { top: 24, right: 40, bottom: 24, left: 72 };
+/* the diamond of the logo marks every measured point */
+const mark = (x, y, r, fill) => `<path d="M${x} ${y - r}l${r * .75} ${r}l${-r * .75} ${r}l${-r * .75} ${-r}z" fill="${fill}" stroke="var(--bg1)" stroke-width="2" paint-order="stroke"/>`;
 const lineOf = points => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
 
 function niceScale(values, steps) {
@@ -21,22 +23,22 @@ function lineChart(id, { labels, values, on, dots, color = 'var(--ac)', tip, for
     const x = i => count < 2 ? (pad.left + w - pad.right) / 2 : pad.left + i * (w - pad.left - pad.right) / (count - 1), y = v => pad.top + (to - v) / (to - from) * (h - pad.top - pad.bottom), floor = h - pad.bottom;
     points = chart.values.map((v, i) => [x(i), y(v)]);
     const closed = list => `${lineOf(list)}L${list.at(-1)[0]} ${floor}L${list[0][0]} ${floor}Z`, done = points.slice(0, reached + 1);
-    let out = `<defs><linearGradient id="fill-${id}" x1="0" y1="${pad.top}" x2="0" y2="${floor}" gradientUnits="userSpaceOnUse"><stop stop-color="${color}" stop-opacity=".5"/><stop offset="1" stop-color="${color}" stop-opacity=".06"/></linearGradient></defs>`;
+    let out = '';
     for (let v = from; v <= to + step / 1e6; v += step) out += `<path d="M${dots ? 48 : pad.left} ${y(v)}H${w - (dots ? 6 : pad.right)}" stroke="var(--ln)"/><text x="${(dots ? 48 : pad.left) - 8}" y="${y(v) + 4}" text-anchor="end">${format(v)}</text>`;
     const every = Math.ceil(count / Math.max(2, Math.floor((w - pad.left) / (dots ? room : 64))));
     labels.forEach((l, i) => { if (i % every === 0) out += `<text x="${x(i)}" y="${h - 4}" text-anchor="${dots || count < 2 ? 'middle' : i === 0 ? 'start' : i === count - 1 ? 'end' : 'middle'}">${esc(l)}</text>`; });
     if (reached < count - 1) out += `<path d="${closed(points)}" fill="${color}" opacity=".16"/><path d="${lineOf(points)}" fill="none" stroke="#53709e" stroke-width="2" stroke-linejoin="round"/>`;
-    if (done.length > 1) out += `<path d="${closed(done)}" fill="url(#fill-${id})"/><path d="${lineOf(done)}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
-    if (dots) points.forEach(([px, py], i) => { out += `<circle cx="${px}" cy="${py}" r="${i === reached ? 6 : 4}" fill="${i <= reached ? color : 'var(--bg1)'}" stroke="${i <= reached ? color : '#5b6b85'}" stroke-width="2"/>${i % every === 0 ? `<text class="v${i === reached ? ' on' : ''}" x="${px}" y="${py - 13}" text-anchor="middle">${format(chart.values[i])}</text>` : ''}`; });
-    else if (chart.on != null) out += `<circle cx="${points[reached][0]}" cy="${points[reached][1]}" r="4" fill="${color}"/>`;
-    svg.innerHTML = `${out}<g class="hov" opacity="0"><path d="M0 ${pad.top}V${floor}" stroke="#5b616b"/><circle r="4" fill="var(--ink)" stroke="var(--bg1)" stroke-width="2"/></g>`;
+    if (done.length > 1) out += `<path d="${closed(done)}" fill="${color}" opacity=".24"/><path d="${lineOf(done)}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
+    if (dots) points.forEach(([px, py], i) => { out += `${mark(px, py, i === reached ? 8 : 6, i <= reached ? color : 'var(--ln2)')}${i % every === 0 ? `<text class="v${i === reached ? ' on' : ''}" x="${px}" y="${py - 13}" text-anchor="middle">${format(chart.values[i])}</text>` : ''}`; });
+    else if (chart.on != null) points.forEach(([px, py], i) => { out += mark(px, py, i === reached ? 8 : 5, i <= reached ? color : 'var(--ink3)'); });
+    svg.innerHTML = `${out}<g class="hov" opacity="0"><path d="M0 ${pad.top}V${floor}" stroke="#5b616b"/><g class="at">${mark(0, 0, 7, 'var(--ink)')}</g></g>`;
   };
   const near = e => { const at = e.clientX - box.getBoundingClientRect().left; return points.reduce((best, p, i) => Math.abs(p[0] - at) < Math.abs(points[best][0] - at) ? i : best, 0); };
   box.onpointermove = e => {
     if (!points.length) return;
     const i = near(e), hover = $('.hov', svg);
     hover.setAttribute('opacity', 1); $('path', hover).setAttribute('transform', `translate(${points[i][0]})`);
-    $('circle', hover).setAttribute('cx', points[i][0]); $('circle', hover).setAttribute('cy', points[i][1]);
+    $('.at', hover).setAttribute('transform', `translate(${points[i]})`);
     showTip(e, tipLines(...tip(i)));
   };
   box.onpointerleave = () => { hideTip(); $('.hov', svg)?.setAttribute('opacity', 0); };

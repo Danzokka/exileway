@@ -43,6 +43,21 @@ pub enum Error {
         /// Cause.
         source: serde_json::Error,
     },
+    /// The text is not a Path of Exile 2 build.
+    #[error("not a Path of Exile 2 build: paste a Path of Building code or link")]
+    NotABuild,
+    /// The link is not from a site that shares Path of Building codes.
+    #[error("this link does not carry a Path of Building code")]
+    UnknownBuildLink,
+    /// The site with the build did not answer.
+    #[error("the build could not be downloaded: {0}")]
+    DownloadFailed(String),
+    /// Path of Building never saved a build on this machine.
+    #[error("the builds folder of Path of Building was not found")]
+    NoPobFolder,
+    /// The exchange did not answer and there are no saved prices.
+    #[error("no prices for {0} now")]
+    NoPrices(String),
     /// An engine worker crashed.
     #[error("a Path of Building engine crashed")]
     EngineCrashed,
@@ -89,6 +104,11 @@ impl Error {
             Error::BuildNotFound(_) => "build_not_found",
             Error::File { .. } => "file_failed",
             Error::InvalidFile { .. } => "file_invalid",
+            Error::NotABuild => "not_a_build",
+            Error::UnknownBuildLink => "unknown_build_link",
+            Error::DownloadFailed(_) => "download_failed",
+            Error::NoPobFolder => "no_pob_folder",
+            Error::NoPrices(_) => "no_prices",
             Error::EngineCrashed => "engine_stopped",
             Error::MissingResult(_) => "missing_result",
             Error::UnknownTool(_) => "unknown_tool",

@@ -10,6 +10,9 @@ state.atlasDone = state.atlasDone || [];
 state.items = state.items || (state.buy?.items || []).map(text => ({ text, price: '' }));
 state.search = { slot: 'Boots', goal: 'balanced', max: '', coin: 'chaos', ...state.search };
 delete state.buy;
+state.stash = state.stash || {};
+state.stashLog = state.stashLog || [];
+state.models = { claude: 'sonnet', ...state.models };
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
 
 const ELEMENTS = [['Fire', 'Fogo', 'fire'], ['Cold', 'Frio', 'cold'], ['Lightning', 'Raio', 'light'], ['Chaos', 'Caos', 'chaos']];
@@ -40,7 +43,10 @@ const api = {
   recollect: () => call('recollect'),
   choices: () => call('choices'),
   choose: settings => call('choose', { settings }),
-  ask: (agent, text, effort, session) => call('ask', { agent, text, effort, session }),
+  ask: (agent, text, effort, model, session) => call('ask', { agent, text, effort, model, session }),
+  importBuild: text => call('import_build', { text }),
+  buildCode: () => call('build_code'),
+  sendToPob: () => call('send_to_pob'),
   stop: () => call('stop_answer'),
   updateCheck: () => call('update_check'),
   updateInstall: () => call('update_install')
@@ -75,6 +81,22 @@ function scenarioJob(changes, name = 'scenario') {
   if (pasted) job.skill = gems.map(g => gemLine(g)).join('\n');
   return job;
 }
+
+/* prices of the exchange, read again after an hour */
+const MARKET = { data: null, error: '', at: 0 };
+const EVERY_ITEM = 5000;
+async function needMarket() {
+  if (MARKET.data && Date.now() - MARKET.at < 3600e3) return;
+  try { MARKET.data = await api.tool('market_prices', { limit: EVERY_ITEM }); MARKET.byName = new Map(MARKET.data.items.map(q => [q.name, q])); MARKET.at = Date.now(); MARKET.error = ''; }
+  catch (e) { MARKET.error = errorText(e); }
+}
+const POE_ART = 'https://assets.poe.ninja/poe2/items/stackablecurrency/';
+const COIN_ART = { chaos: 'currencyrerollrare', exalted: 'currencyaddmodtorare', divine: 'currencymodvalues', regal: 'currencyupgrademagictorare', annul: 'annullorb' };
+const coinPic = id => `<img class="cn" src="${POE_ART}${COIN_ART[id]}.webp" alt="">`;
+const quotePic = q => q?.icon ? `<img src="${esc(q.icon)}" alt="" loading="lazy">` : `<span class="big">${glyph('m_rar')}</span>`;
+/* in divine from one up, otherwise in exalted */
+function priceParts(divine, exalted) { const big = divine >= 1, value = big ? divine : divine * exalted; return [fmt(value, value < 10 ? 1 : 0), big ? 'divine' : 'exalted']; }
+function priceHtml(divine, exalted = MARKET.data?.exalted || 0) { const [value, unit] = priceParts(divine, exalted); return `<span class="prc">${value}${coinPic(unit)}</span>`; }
 
 /* items the person copied, measured in the slot where they help most */
 const RATED = { items: [], error: '' };
@@ -141,7 +163,7 @@ const swapPic = (from, to) => `<span class="duo">${gemPic(from)}${gemPic(to)}</s
 const actionIcon = a => { const icon = ACTION_ICONS[a.kind](a); return icon.startsWith('<svg') ? `<span class="big quest">${icon}</span>` : icon; };
 const lackTags = missing => ATTR.filter(([k]) => missing?.[k] > 0).map(([k, l, , icon]) => tag(icon, `falta ${fmt(missing[k])} de ${l.toLowerCase()}`, 'wa')).join('');
 /* requirements the character does not meet in a measured scenario */
-const reqTags = now => ATTR.filter(([k]) => now?.[k] < now?.[`Req${k}`]).map(([k, l, , icon]) => tag(icon, `exige ${fmt(now[`Req${k}`])} de ${l.toLowerCase()}, você tem ${fmt(now[k])}`, 'wa')).join('');
+const reqTags = now => ATTR.filter(([k]) => now?.[k] < now?.[`Req${k}`]).map(([k, l, , icon]) => tag(icon, `falta ${fmt(now[`Req${k}`] - now[k])} de ${l.toLowerCase()}`, 'wa')).join('');
 /* a setting to check in Path of Building, not something to do in the game */
 const isCheck = a => a.kind === 'quest_rewards';
 /* what is out of place on the character, worst first */

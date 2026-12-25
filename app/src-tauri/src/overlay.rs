@@ -23,6 +23,7 @@ pub(crate) enum Measurement {
     Failed { error: CommandError },
     Rated { item: Value, icons: Value },
     Crafted { item: Value, icons: Value },
+    Counted { pile: Value },
 }
 
 /// Creates the hidden window. It never takes focus, so the game keeps the keyboard.

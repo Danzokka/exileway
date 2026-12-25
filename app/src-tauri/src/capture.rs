@@ -83,6 +83,15 @@ fn craft(app: &AppHandle) {
 fn measure(app: &AppHandle) {
     let Some(text) = take_item(app, Detail::Plain) else { return };
     let lab = app.state::<Arc<Lab>>();
+    if let Some(counted) = lab.count(&text) {
+        return match counted {
+            Ok(pile) => {
+                let _ = app.emit_to(MAIN_WINDOW, "stack-captured", &pile);
+                overlay::show(app, Measurement::Counted { pile });
+            }
+            Err(error) => overlay::show(app, Measurement::Failed { error }),
+        };
+    }
     let _ = app.emit_to(MAIN_WINDOW, "item-captured", json!({ "text": text }));
     let item = match lab.rate(&text) {
         Ok(item) => item,

@@ -6,7 +6,7 @@ const plural = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`
 const signed = (n, d = 0, unit = '') => `<span class="${n > 0 ? 'ok' : n < 0 ? 'no' : 'd'}">${sgn(n, d)}${unit}</span>`;
 
 const tinted = (icon, color) => glyph(icon).replace('<svg', `<svg style="--k:var(--${color})"`);
-const panel = (title, body, { action = '', flush, fill, id, icon, color = 'ink2' } = {}) => `<section class="pan${fill ? ' fill' : ''}"${id ? ` id="${id}"` : ''}><header>${icon ? icon.startsWith('<') ? icon : tinted(icon, color) : ''}<h2>${title}</h2><span class="sp"></span>${action}</header>${flush ? body : `<div class="in">${body}</div>`}</section>`;
+const panel = (title, body, { action = '', flush, fill, id, icon } = {}) => `<section class="pan${fill ? ' fill' : ''}"${id ? ` id="${id}"` : ''}><header>${icon?.startsWith('<') ? icon : ''}<h2>${title}</h2><span class="sp"></span>${action}</header>${flush ? body : `<div class="in">${body}</div>`}</section>`;
 const keyCaps = key => `<span class="keys">${keyLabel(key).split(' + ').map(k => `<kbd>${esc(k)}</kbd>`).join('')}</span>`;
 /* small fact with its icon: a requirement, a gain, a state */
 const tag = (icon, text, tone = '') => `<span class="tag ${tone}">${icon ? glyph(icon) : ''}${text}</span>`;
@@ -146,6 +146,24 @@ const area = (id, { value = '', placeholder = '', label }) => `<textarea class="
 function onArea(id, change = () => {}) {
   const box = $('#' + id), grow = () => { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; };
   grow(); box.oninput = () => { grow(); change(box.value); };
+}
+
+/* number with what it counts next to it: a price and its currency, an amount */
+const amount = (id, { value = '', placeholder = '', label, end = '', data = '' }) => `<div class="amt"><input class="inp" id="${id}" inputmode="decimal" autocomplete="off" placeholder="${placeholder}" aria-label="${label}" value="${esc(value)}" ${data}>${end}</div>`;
+const stepper = (key, value, label) => `<div class="stepr" data-step="${esc(key)}" role="group" aria-label="${esc(label)}"><button type="button" data-by="-1" aria-label="Menos um">${glyph('minus')}</button><input class="inp" inputmode="numeric" autocomplete="off" aria-label="${esc(label)}" value="${fmt(value)}"><button type="button" data-by="1" aria-label="Mais um">${glyph('plus')}</button></div>`;
+/* calls `change(key, value)` when a stepper inside the box gets another whole number */
+function onSteps(box, change) {
+  const put = (owner, n) => { const field = $('input', owner), value = Math.max(0, Math.min(999999, Math.round(n))); field.value = fmt(value); field.dataset.was = value; change(owner.dataset.step, value); };
+  const now = owner => readNumber($('input', owner).value) || 0;
+  box.addEventListener('click', e => { const b = e.target.closest('[data-by]'), owner = b?.closest('[data-step]'); if (owner) put(owner, now(owner) + +b.dataset.by); });
+  box.addEventListener('change', e => { const owner = e.target.closest('[data-step]'); if (owner) put(owner, now(owner)); });
+  box.addEventListener('keydown', e => { const owner = e.target.closest('input') && e.target.closest('[data-step]'), by = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (owner && by) { e.preventDefault(); put(owner, now(owner) + by); } });
+}
+/* line of the last days, green when it ends above where it started */
+function sparkline(values) {
+  if (values.length < 2) return '<svg class="spk"></svg>';
+  const low = Math.min(...values), span = Math.max(...values) - low || 1, line = values.map((v, i) => [i * 92 / (values.length - 1) + 2, 22 - (v - low) / span * 20]), up = values.at(-1) >= values[0];
+  return `<svg class="spk ${up ? 'ok' : 'no'}" viewBox="0 0 96 24" aria-hidden="true"><path d="${lineOf(line)}L94 24L2 24Z" fill="currentColor" opacity=".16"/><path d="${lineOf(line)}" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></svg>`;
 }
 
 /* list where one row is open in the details panel */

@@ -53,7 +53,7 @@ impl Root {
         self.0.join("ui")
     }
 
-    fn local_builds(&self) -> PathBuf {
+    pub(crate) fn local_builds(&self) -> PathBuf {
         self.0.join("builds")
     }
 
@@ -128,7 +128,7 @@ pub(crate) fn windows_homes() -> Vec<PathBuf> {
     fs::read_dir("/mnt/c/Users").into_iter().flatten().flatten().map(|user| user.path()).collect()
 }
 
-fn saved_builds() -> impl Iterator<Item = PathBuf> {
+pub(crate) fn saved_builds() -> impl Iterator<Item = PathBuf> {
     windows_homes().into_iter().map(|home| home.join(SAVED_BUILDS))
 }
 

@@ -88,8 +88,15 @@ pub(crate) fn ask(root: &Root, question: &str, chosen: Option<Agent>) -> Result<
         bail!("install and sign in to Claude Code or Codex to use the assistant");
     };
     let server = env::current_exe()?;
-    let question =
-        Question { agent: found.agent, text: question, effort: Effort::default(), session: None, server: &server, root: root.as_path() };
+    let question = Question {
+        agent: found.agent,
+        text: question,
+        effort: Effort::default(),
+        model: None,
+        session: None,
+        server: &server,
+        root: root.as_path(),
+    };
     let mut failure = None;
     assistant::ask(&question, &Running::default(), |event| match event {
         Event::Tool { name, .. } => eprintln!("· {name}"),

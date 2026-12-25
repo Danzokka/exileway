@@ -1,4 +1,4 @@
-use crate::{Agent, InvalidSessionId, UnknownAgent};
+use crate::{Agent, InvalidModel, InvalidSessionId, UnknownAgent};
 use serde_json::{json, Value};
 use std::io;
 
@@ -32,6 +32,9 @@ pub enum Error {
     /// The conversation identifier is not valid.
     #[error(transparent)]
     InvalidSession(#[from] InvalidSessionId),
+    /// The model name is not valid.
+    #[error(transparent)]
+    InvalidModel(#[from] InvalidModel),
     /// The working folder or the process failed.
     #[error(transparent)]
     Io(#[from] io::Error),
@@ -47,6 +50,7 @@ impl Error {
             Error::Stopped(_) => "agent_stopped",
             Error::UnknownAgent(_) => "unknown_agent",
             Error::InvalidSession(_) => "invalid_session",
+            Error::InvalidModel(_) => "invalid_model",
             Error::Io(_) => "agent_io",
         }
     }

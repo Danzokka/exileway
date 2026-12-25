@@ -1,6 +1,12 @@
 /* composer: text, attached context, menus of @ and /, queue and the send button */
 const DRAFT = { chips: [], screen: true, recall: -1, menu: null };
 const EFFORTS = [['low', 'Rápido', 'Responde logo, para dúvida simples'], ['standard', 'Equilibrado', 'O padrão do agente'], ['high', 'Profundo', 'Pensa mais, para planejar a build']];
+const MODEL_NOTES = { haiku: 'O mais leve, para dúvida rápida', sonnet: 'Bom para quase tudo', opus: 'Gasta mais do seu plano', fable: 'O que mais gasta do seu plano' };
+/* empty means the one of the account */
+const modelOf = id => state.models[id] ?? '';
+const modelOptions = a => [...(a?.models || []).map(m => [m.id, m.name, { note: MODEL_NOTES[m.id] || '' }]), ['', 'O padrão da conta', { note: `O que estiver escolhido no ${esc(a?.name || 'agente')}` }]];
+const modelName = a => a?.models?.find(m => m.id === modelOf(a.agent))?.name;
+function setModel(agent, id) { state.models = { ...state.models, [agent]: id }; save(); paintAgent(); }
 const COMMANDS_CHAT = [
   ['dano', 'O que mais trava o dano', 'O que mais trava o meu dano hoje? Teste as opções e me sugira a melhor mudança.', 'k_dps'],
   ['defesa', 'Como morrer menos', 'Do que eu morro mais fácil hoje? Olhe resistências, vida efetiva e recuperação e sugira o que mudar.', 'k_ehp'],
@@ -59,7 +65,7 @@ function paintNote() {
 }
 function paintAgent() {
   const box = $('#cpr-agent'), effort = EFFORTS.find(e => e[0] === state.effort) || EFFORTS[1];
-  if (box) box.innerHTML = `${agentMark(agent().agent)}<span>${esc(agent().name)}</span><span class="m" style="display:flex;align-items:center;gap:5px">${levelMark(EFFORTS.indexOf(effort) + 1)}${effort[1]}</span>${glyph('down')}`;
+  if (box) box.innerHTML = `${agentMark(agent().agent)}<span>${esc(modelName(agent()) || agent().name)}</span><span class="m" style="display:flex;align-items:center;gap:5px">${levelMark(EFFORTS.indexOf(effort) + 1)}${effort[1]}</span>${glyph('down')}`;
 }
 function pickAgent(id) {
   if (id === agent().agent) return;
@@ -69,9 +75,10 @@ function pickAgent(id) {
 }
 function openAgentMenu(owner) {
   const html = () => { const on = agent().agent, effort = EFFORTS.find(e => e[0] === state.effort) || EFFORTS[1]; return `<small class="ph">Agente</small>${CHAT.agents.map(a => `<button type="button" class="apick" role="menuitemradio" aria-checked="${a.agent === on}" data-use="${esc(a.agent)}">${agentMark(a.agent)}<span><b>${esc(a.name)}</b><small>versão ${esc(shortVersion(a.version))}</small></span>${glyph('check')}</button>`).join('')}
+    ${agent().models?.length ? `<small class="ph">Modelo</small><div class="mdls">${modelOptions(agent()).map(([id, name, { note }]) => `<button type="button" role="menuitemradio" aria-checked="${id === modelOf(on)}" data-model="${esc(id)}"><span><b>${esc(name)}</b><small>${note}</small></span>${glyph('check')}</button>`).join('')}</div>` : ''}
     <small class="ph">Esforço</small><div class="effs">${EFFORTS.map(([k, name], i) => `<button type="button" role="menuitemradio" aria-checked="${k === effort[0]}" data-effort="${k}">${levelMark(i + 1)}${name}</button>`).join('')}</div><p class="m">${effort[2]}.${TALK.current.msgs.length && CHAT.agents.length > 1 ? ' Trocar de agente começa outra conversa.' : ''}</p>`; };
   const box = popover(owner, html(), { width: 320 });
-  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.effort) { state.effort = b.dataset.effort; save(); paintAgent(); box.innerHTML = html(); $(`[data-effort="${state.effort}"]`, box).focus({ focusVisible: false }); } else { pickAgent(b.dataset.use); closePopover(true); } };
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('model' in b.dataset) { setModel(agent().agent, b.dataset.model); box.innerHTML = html(); $('.mdls [aria-checked=true]', box).focus({ focusVisible: false }); } else if (b.dataset.effort) { state.effort = b.dataset.effort; save(); paintAgent(); box.innerHTML = html(); $(`[data-effort="${state.effort}"]`, box).focus({ focusVisible: false }); } else { pickAgent(b.dataset.use); closePopover(true); } };
 }
 
 /* menu of @ and /, driven from the field */

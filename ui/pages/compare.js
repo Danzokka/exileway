@@ -9,10 +9,10 @@ function openItem(item) {
   $('#side [data-try]').onclick = () => { startLab({ slot: item.slot, item: state.items[item.index].text }); };
   $('#side [data-drop]').onclick = () => dropItem(item.index);
 }
-function openPaste() {
+function openPaste(quiet) {
   openSide('Medir um item', `<section class="sec" style="border:0"><div class="field">${area('paste', { placeholder: 'Cole o texto do item copiado no jogo ou no trade', label: 'Texto do item' })}<span class="no" id="paste-note" role="alert"></span></div><div class="acts">${button('Medir', { kind: 'pri', data: 'id="paste-go" disabled' })}<span class="m">${keyCaps('Ctrl+Enter')}</span></div>${CHOICES?.captureKey ? `<p class="m" style="margin-top:16px">No jogo é mais rápido: mouse no item e ${keyCaps(CHOICES.captureKey)}</p>` : ''}</section>`);
   const field = $('#paste'), b = $('#paste-go'), note = text => { field.setAttribute('aria-invalid', !!text); $('#paste-note').textContent = text; };
-  onArea('paste', text => { note(''); b.disabled = !text.trim(); }); field.focus();
+  onArea('paste', text => { note(''); b.disabled = !text.trim(); }); if (quiet !== true) field.focus();
   field.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); b.click(); } };
   b.onclick = async () => {
     b.disabled = true; b.innerHTML = `${busyMark}<span>Medindo</span>`;
@@ -22,7 +22,7 @@ function openPaste() {
     if (item.slot) state.compareSlot = item.slot;
     save(); if (bad) complain(`${plural(good, 'item medido', 'itens medidos')}. ${plural(bad, 'texto não era item', 'textos não eram itens')}.`); else announce(item);
     if (field.isConnected) closeSide();
-    if (ROUTE.id === 'compare') go('compare');
+    if (['compare', 'upgrades'].includes(ROUTE.id)) route(); else say({ icon: itemPic(item.title, item.base), text: `${item.title} medido`, value: 'Comparar', run: () => go('compare') });
   };
 }
 /* a ring is measured in place of each one the character wears */
@@ -52,7 +52,7 @@ PAGES.compare = {
       ${items.map(i => `<div class="cmh hd0 ${lit(i)}">${itemPic(i.title, i.base)}<b class="t2 b ${RARITIES[i.rarity] || ''}">${esc(i.title)}</b>${button('', { icon: 'x', kind: 'gh', name: `Tirar ${esc(i.title)}`, data: `data-drop="${i.index}"` })}<span class="t2 m">${esc(i.base)}</span><div class="score">${score(i)}</div><div class="tags">${i === best ? tag('check', 'melhor opção', 'ok') : ''}${lackTags(i.missing)}</div></div>`).join('')}
       ${COMPARED.filter(r => !same(r)).map(([k, l, icon, c]) => label(l, icon, c) + cols.map(o => cell(o, k)).join('')).join('')}
       ${label('Qualidade e runas', 'm_dot', 'rare')}${cols.map((c, i) => `<span class="${lit(c)}">${extras(i ? c : worn)}</span>`).join('')}
-      ${label('Preço em ex', 'm_rar', 'gold')}<span class="cv m ${lit(null)}">é a sua</span>${items.map(i => `<span class="cv ${lit(i)}"><input class="inp" inputmode="decimal" placeholder="anote" aria-invalid="${Number.isNaN(readNumber(i.price))}" aria-label="Preço de ${esc(i.title)}" data-price="${i.index}" value="${esc(i.price)}"> <span data-worth="${i.index}">${worthText(i)}</span></span>`).join('')}
+      ${label('Preço', 'm_rar', 'gold')}<span class="cv m ${lit(null)}">é a sua</span>${items.map(i => `<span class="cv ${lit(i)}">${priceField(i)}<span data-worth="${i.index}">${worthText(i)}</span></span>`).join('')}
       ${label('Mods', 'm_attr', 'ink2')}${cols.map((c, i) => `<div class="cmods ${lit(c)}">${mods(i ? c : worn)}</div>`).join('')}</div></section>
       <p class="m">${equal.length ? `Não mudam: ${LIST.format(equal.map(r => r[1].toLowerCase()))}. ` : ''}Qualidade diferente muda o número: uma peça sem qualidade ainda pode melhorar.</p>${note ? `<p class="wa">${esc(note)}</p>` : ''}`;
   },
@@ -63,8 +63,12 @@ PAGES.compare = {
     if (slots.length) onSelect('compare-slot', slotOptions(slots), k => { state.compareSlot = k; save(); go('compare'); });
     $$('[data-drop]').forEach(b => { b.onclick = () => dropItem(+b.dataset.drop); });
     $$('[data-price]').forEach(box => { box.oninput = () => { const index = +box.dataset.price, item = RATED.items.find(i => i.index === index); item.price = state.items[index].price = box.value; markNumber(box); save(); $(`[data-worth="${index}"]`).innerHTML = worthText(inSlot(item, comparedSlot()) || item); }; });
-    if (part === 'paste') openPaste();
+    $$('[data-pricing]').forEach(b => { b.onclick = () => { const index = +b.dataset.pricing; state.pricing = state.items[index].text; go('compare'); setTimeout(() => $(`#price-${index}`)?.focus(), 60); }; });
+    $$('[data-price]').forEach(box => { box.onkeydown = e => { if (e.key === 'Enter') box.blur(); }; box.onblur = () => { state.pricing = ''; save(); if (!box.value.trim()) setTimeout(() => { if (ROUTE.id === 'compare' && !$('#page').contains(document.activeElement)) go('compare'); }, 120); }; });
+    if (part === 'paste') openPaste(); else if (slots.length && $('#page').clientWidth > 1500) openPaste(true);
   }
 };
 const slotOptions = slots => slots.map(s => [s, slotName(s), { icon: itemPic(D.gear[s]?.name, D.gear[s]?.base), note: esc(D.gear[s]?.name || 'vazio'), end: String(measured().filter(i => inSlot(i, s)).length) }]);
+/* a button until there is a price, so an empty field never fills the table */
+const priceField = i => i.price || state.pricing === state.items[i.index]?.text ? amount(`price-${i.index}`, { value: i.price, placeholder: '0', label: `Preço de ${esc(i.title)}`, end: coinPic('exalted'), data: `data-price="${i.index}" aria-invalid="${Number.isNaN(readNumber(i.price))}"` }) : button('Pôr preço', { icon: 'plus', kind: 'gh', data: `data-pricing="${i.index}"` });
 const worthText = item => priceOf(item) ? `<span class="m">${sgn(item.delta.CombinedDPS / priceOf(item), 1) || '0'} DPS por ex</span>` : '';

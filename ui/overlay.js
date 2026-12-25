@@ -63,7 +63,12 @@ async function buy(slot) {
 
 const failed = ({ error }) => `<div class="say"><p>${esc(errorText(error))}</p>${CLOSE}</div>`;
 const busy = () => head('', 'Medindo no seu personagem', '').replace('<div class="pic"></div>', '<i class="spin"></i>');
-const VIEWS = { busy, failed, rated, crafted };
+function counted({ pile: { stack, quote, exalted } }) {
+  const week = quote.trend.at(-1) || 0;
+  return `${head(quote.icon ? `<img src="${esc(quote.icon)}" alt="">` : '', quote.name, `${priceText(quote.divine, { exalted })} cada`)}<p class="ver up">${priceText(quote.divine * stack.count, { exalted })}</p>
+    <div class="say"><p>${stack.piled ? `${fmt(stack.count)} na pilha, anotado no seu stash.` : 'Somei 1 no seu stash.'} ${Math.abs(week) < 1 ? 'Preço estável em 7 dias.' : `<span class="${tone(week)}">${sgn(week)}%</span> em 7 dias.`}</p></div>`;
+}
+const VIEWS = { busy, failed, rated, crafted, counted };
 
 function roll(el) {
   if (!el || calm.matches) return;

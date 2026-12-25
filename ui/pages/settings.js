@@ -3,6 +3,27 @@ const ago = ms => { const days = Math.round((Date.now() - ms) / 864e5); return d
 const buildOptions = () => CHOICES.builds.map(b => [b.name, b.name, { icon: `<span class="big">${navIcon('character')}</span>`, end: `salvo ${ago(b.modified)}`, note: D && b.name === D.build ? `${esc(D.char.asc || D.char.class)}, nível ${D.char.level}` : '' }]);
 const planOptions = () => [['', 'O mais recente da sua ascendência', { icon: `<span class="big">${glyph('spark')}</span>`, note: 'O app escolhe sozinho' }], ...CHOICES.plans.map(p => [p.id, p.title, { icon: `<span class="big">${glyph('book')}</span>`, note: `de ${esc(p.author || 'autor desconhecido')}` }])];
 
+/* a build from a site or from another person, and the way back to Path of Building */
+const importForm = () => `<div class="imp"><div class="field">${area('imp-text', { placeholder: 'Cole o link ou o código do Path of Building', label: 'Link ou código do build' })}<span class="no" id="imp-note" role="alert"></span></div><div class="acts">${button('Importar e medir', { icon: 'import', data: 'id="imp-go" disabled' })}<span class="d" style="font-size:12px">Maxroll, pobb.in, poe.ninja, pob.codes e poe2db</span></div></div>`;
+function wireImport() {
+  const field = $('#imp-text'), b = $('#imp-go'); if (!field) return;
+  onArea('imp-text', text => { $('#imp-note').textContent = ''; b.disabled = !text.trim() || LIVE_ENGINE.collecting; });
+  b.onclick = async () => {
+    b.disabled = true; b.innerHTML = `${busyMark}<span>Importando</span>`; let name = '';
+    try { name = await api.importBuild(field.value); await needChoices(); } catch (e) { $('#imp-note').textContent = errorText(e); field.focus(); }
+    b.innerHTML = `${glyph('import')}<span>Importar e medir</span>`; b.disabled = !!name; if (!name) return;
+    delete PICKED.build; say({ icon: glyph('check'), text: `${name} importado` });
+    if (ROUTE.id === 'settings' && D) go('settings'); else if ($('#wait')) $('#wait').innerHTML = `Medindo peças, suportes e níveis. Leva um ou dois minutos.${meter(0)}`;
+    recollect();
+  };
+}
+async function toPob(b) {
+  b.disabled = true;
+  try { const { name, opened } = await api.sendToPob(); say({ icon: glyph('check'), text: opened ? 'Abrindo o Path of Building. Escolha o build' : 'Está na lista do Path of Building como', value: esc(name) }); } catch (e) { complain(e); }
+  b.disabled = false;
+}
+async function copyCode() { try { await navigator.clipboard.writeText(await api.buildCode()); say({ icon: glyph('copy'), text: 'Código copiado. Cole em Import/Export, no Path of Building' }); } catch (e) { complain(e); } }
+
 /* what was picked and not saved yet, kept while the screen is painted again */
 const PICKED = {};
 const KEYS = { captureKey: ['Medir um item', 'Quanto ele muda no seu personagem', 'captureWorking', 'm_arm'], craftKey: ['Ideia de craft', 'O próximo passo no item e o preço da moeda', 'craftWorking', 'lab'] };
@@ -13,22 +34,24 @@ const keyRow = id => {
 const section_ = (icon, title, note, body) => `<section class="set"><div><h2>${GLYPHS[icon] ? glyph(icon) : navIcon(icon).replace('class="nv"', 'class="g"')}${title}</h2>${note ? `<p>${note}</p>` : ''}</div><div class="stack">${body}</div></section>`;
 const shortVersion = text => String(text).match(/\d+(\.\d+)+/)?.[0] || text;
 const agentRow = (a, on, extra = '') => `<button type="button" class="acct" role="radio" aria-checked="${on}" data-agent="${esc(a.agent)}">${agentMark(a.agent)}<span><b>${esc(a.name)}</b><small>versão ${esc(shortVersion(a.version))}</small></span>${on ? tag('check', 'em uso', 'ok') : extra}</button>`;
-const PRIVACY = () => [['lock', 'O personagem fica nesta máquina. Só vai junto das perguntas que você faz ao assistente.'], ['globe', `O app baixa preços do ${extLink('https://poe.ninja/poe2', 'poe.ninja')}, ícones do ${extLink('https://poe2db.tw', 'poe2db')} e as próprias atualizações.`], ['computer', 'As contas são do Path of Building Community. O jogo só é lido quando você aperta um atalho.']];
+const PRIVACY = () => [['lock', 'O personagem fica nesta máquina. Só vai junto das perguntas que você faz ao assistente.'], ['globe', `O app baixa preços do ${extLink('https://poe.ninja/poe2', 'poe.ninja')}, ícones do ${extLink('https://poe2db.tw', 'poe2db')}, o build do link que você colar e as próprias atualizações.`], ['computer', 'As contas são do Path of Building Community. O jogo só é lido quando você aperta um atalho.']];
 
 PAGES.settings = {
   title: 'Configurações', need: needChoices, top: () => '<span class="sp"></span>',
   html() {
     if (!CHOICES) return empty('Abra pelo aplicativo', 'As configurações só existem no app instalado.');
     const c = CHOICES, used = c.agents.find(a => a.agent === state.agent)?.agent || c.agents[0]?.agent;
-    return `<div>${section_('character', 'Personagem', 'O build que o app mede, salvo no seu Path of Building.', `${select('set-build', buildOptions(), PICKED.build ?? c.active, { label: 'Build', full: true })}`)}
+    return `<div>${section_('character', 'Personagem', 'O build que o app mede, salvo no seu Path of Building.', `${select('set-build', buildOptions(), PICKED.build ?? c.active, { label: 'Build', full: true })}<div class="acts">${button('Abrir no Path of Building', { icon: 'ext', data: 'id="to-pob"' })}${button('Copiar o código', { icon: 'copy', kind: 'gh', data: 'id="copy-code"' })}</div>`)}
+      ${section_('import', 'Importar', 'Traga um personagem por link ou código. O login da conta do jogo fica no Path of Building: a GGG não está liberando aplicativos novos.', importForm())}
       ${section_('book', 'Guia', 'A build que você segue. Ela aparece na Trilha e na Árvore.', `${select('set-plan', planOptions(), PICKED.plan ?? (c.settings.plan || ''), { label: 'Guia', full: true })}${button('Como trazer outro guia', { icon: 'down', kind: 'gh', data: 'id="guide-how" aria-expanded="false" style="justify-self:start;align-self:start"' })}<div id="guide-steps" hidden>${guideSteps()}</div><div class="acts" id="save-row"><button type="button" class="btn pri" id="set-save"></button><span class="m" id="save-note"></span></div>`)}
       ${section_('keys', 'Atalhos no jogo', 'Deixe o mouse no item e aperte. O app lê o item uma vez a cada aperto.', `<div id="keys">${Object.keys(KEYS).map(keyRow).join('')}</div>`)}
-      ${section_('spark', 'Assistente', 'Usa a conta que você já tem. O app não pede nem guarda chave.', c.agents.length ? `<div id="agents" role="radiogroup" aria-label="Agente">${c.agents.map(a => agentRow(a, a.agent === used)).join('')}</div>` : `<p>Nenhum agente nesta máquina. Instale o ${extLink('https://code.claude.com/docs', 'Claude Code')} ou o ${extLink('https://developers.openai.com/codex', 'Codex')} e entre na sua conta pelo terminal.</p>`)}
+      ${section_('spark', 'Assistente', 'Usa a conta que você já tem. O app não pede nem guarda chave.', c.agents.length ? `<div id="agents" role="radiogroup" aria-label="Agente">${c.agents.map(a => agentRow(a, a.agent === used)).join('')}</div>${modelField(c.agents.find(a => a.agent === used))}` : `<p>Nenhum agente nesta máquina. Instale o ${extLink('https://code.claude.com/docs', 'Claude Code')} ou o ${extLink('https://developers.openai.com/codex', 'Codex')} e entre na sua conta pelo terminal.</p>`)}
       ${section_('refresh', 'Atualização', '', '<div class="stack" style="gap:12px" id="update-box"></div>')}
       ${section_('lock', 'Privacidade', '', `<ul class="facts3">${PRIVACY().map(([icon, text]) => `<li>${glyph(icon)}<span>${text}</span></li>`).join('')}</ul><p class="m" style="font-size:12px">This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>`)}</div>`;
   },
-  run() {
+  run(part) {
     if (!CHOICES) return;
+    wireImport(); $('#to-pob').onclick = e => toPob(e.currentTarget); $('#copy-code').onclick = copyCode; if (part === 'import') $('#imp-text').focus();
     onSelect('set-build', buildOptions(), k => { PICKED.build = k; paintSave(); }); onSelect('set-plan', planOptions(), k => { PICKED.plan = k; paintSave(); });
     $('#set-save').onclick = async () => {
       try { await api.choose({ ...CHOICES.settings, build: chosen('set-build') || null, plan: chosen('set-plan') || null }); } catch (e) { return complain(e); }
@@ -38,9 +61,11 @@ PAGES.settings = {
     $('#keys').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.off) return recordKey(b); const id = b.dataset.off; if (CHOICES[id]) { state.lastKeys = { ...state.lastKeys, [id]: CHOICES[id] }; save(); saveKey(id, ''); } else if (state.lastKeys?.[id]) saveKey(id, state.lastKeys[id]); else recordKey($(`[data-key="${id}"]`)); };
     $('#agents')?.addEventListener('click', e => { const b = e.target.closest('[data-agent]'); if (!b) return; state.agent = b.dataset.agent; save(); if ($('#ask')) pickAgent(b.dataset.agent); go('settings'); });
     $('#agents')?.addEventListener('keydown', e => { const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], all = $$('#agents button'); if (!by) return; e.preventDefault(); const next = all[(all.indexOf(e.target.closest('button')) + by + all.length) % all.length].dataset.agent; $(`#agents [data-agent="${next}"]`).click(); setTimeout(() => $(`#agents [data-agent="${next}"]`)?.focus(), 60); });
+    if ($('#set-model')) { const used = state.agent && CHOICES.agents.find(a => a.agent === state.agent) || CHOICES.agents[0]; onSelect('set-model', modelOptions(used), k => { setModel(used.agent, k); }); }
     paintSave(); paintUpdate();
   }
 };
+const modelField = a => a?.models?.length ? `<div class="field"><span class="m">Modelo do ${esc(a.name)}</span>${select('set-model', modelOptions(a), modelOf(a.agent), { label: 'Modelo', full: true })}</div>` : '';
 function paintSave() {
   const b = $('#set-save'); if (!b) return;
   const busy = LIVE_ENGINE.collecting, changed = chosen('set-build') !== CHOICES.active || chosen('set-plan') !== (CHOICES.settings.plan || '');

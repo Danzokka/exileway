@@ -4,6 +4,7 @@ pub mod art;
 pub mod collect;
 pub mod planner;
 pub mod prices;
+pub mod share;
 pub mod tools;
 
 mod advice;
@@ -15,4 +16,4 @@ mod settings;
 pub use error::{Error, Result};
 pub use root::{Build, Root};
 pub use settings::{Settings, DEFAULT_CAPTURE_KEY, DEFAULT_CRAFT_KEY};
-pub use tools::Tools;
+pub use tools::{market_prices, Tools};

@@ -1,6 +1,6 @@
 use crate::command::{arguments, prompt};
 use crate::event::parse;
-use crate::{Agent, Error, Event, Result, SessionId};
+use crate::{Agent, Error, Event, Model, Result, SessionId};
 use exileway_pob::quiet_command;
 use serde::Deserialize;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -18,6 +18,8 @@ pub struct Question<'a> {
     pub text: &'a str,
     /// How long the agent thinks.
     pub effort: Effort,
+    /// Model that answers; without it, the default of the account.
+    pub model: Option<Model>,
     /// Conversation to continue.
     pub session: Option<SessionId>,
     /// The `exway` executable, which serves the tools over MCP.

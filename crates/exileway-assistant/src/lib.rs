@@ -6,11 +6,13 @@ mod command;
 mod error;
 mod event;
 pub mod mcp;
+mod model;
 mod question;
 mod session;
 
 pub use agent::{installed, Agent, InstalledAgent, UnknownAgent};
 pub use error::{Error, Result};
 pub use event::{Event, Failure, FailureKind};
+pub use model::{InvalidModel, Model, ModelChoice};
 pub use question::{ask, Effort, Question, Running};
 pub use session::{InvalidSessionId, SessionId};

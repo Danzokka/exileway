@@ -1,6 +1,7 @@
 use crate::error::{CommandError, Result};
 use exileway_assistant::{self as assistant, Effort, Question, Running};
-use exileway_core::{art, collect, Root, Tools};
+use exileway_core::prices::Stack;
+use exileway_core::{art, collect, market_prices, Root, Tools};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::env::{self, consts::EXE_SUFFIX};
@@ -40,6 +41,9 @@ impl Lab {
     }
 
     pub(crate) fn tool(&self, name: &str, args: &Value) -> Result<Value> {
+        if name == "market_prices" {
+            return Ok(market_prices(&self.root, args)?);
+        }
         Ok(self.tools().call(name, args)?)
     }
 
@@ -49,6 +53,17 @@ impl Lab {
         let mut item = rated["items"][0].take();
         item["dps"] = rated["dps"].take();
         Ok(item)
+    }
+
+    /// What a copied pile is worth; nothing when the text is equipment.
+    pub(crate) fn count(&self, text: &str) -> Option<Result<Value>> {
+        let stack = Stack::read(text)?;
+        let no_price = |name: &str| CommandError::new("no_price", "the exchange has no price for it").with(json!({ "name": name }));
+        Some(self.tool("market_prices", &json!({ "text": stack.name, "limit": usize::MAX })).and_then(|market| {
+            let quote = market["items"].as_array().into_iter().flatten().find(|q| q["name"] == stack.name.as_str());
+            let quote = quote.ok_or_else(|| no_price(&stack.name))?;
+            Ok(json!({ "stack": stack, "quote": quote, "exalted": market["exalted"] }))
+        }))
     }
 
     /// Icons of a rated item and of the one it replaces; only `download` waits for the network.
@@ -92,12 +107,21 @@ impl Lab {
         Ok(())
     }
 
-    pub(crate) fn ask(&self, app: &AppHandle, agent: &str, text: &str, effort: Effort, session: Option<&str>) -> Result<()> {
+    pub(crate) fn ask(
+        &self,
+        app: &AppHandle,
+        agent: &str,
+        text: &str,
+        effort: Effort,
+        model: Option<&str>,
+        session: Option<&str>,
+    ) -> Result<()> {
         let agent = agent.parse().map_err(assistant::Error::from)?;
+        let model = model.map(str::parse).transpose().map_err(assistant::Error::from)?;
         let session = session.map(str::parse).transpose().map_err(assistant::Error::from)?;
         let server = env::current_exe().map(|exe| exe.with_file_name(format!("exway{EXE_SUFFIX}"))).ok().filter(|exe| exe.exists());
         let server = server.ok_or_else(|| CommandError::new("exway_missing", "exway is not next to the app"))?;
-        let question = Question { agent, text, effort, session, server: &server, root: self.root.as_path() };
+        let question = Question { agent, text, effort, model, session, server: &server, root: self.root.as_path() };
         assistant::ask(&question, &self.answering, |event| {
             let _ = app.emit("assistant-event", event);
         })?;

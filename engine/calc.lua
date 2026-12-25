@@ -711,6 +711,81 @@ local function craft(xml, ask)
   return res
 end
 
+-- Settings of the fight itself, which the caller controls
+local FIGHT = { enemyIsBoss = true, enemyDistance = true, conditionEnemyLowLife = true }
+
+-- Yes or no conditions and counters that Path of Building offers for this build; `used` marks the ones a mod depends on
+local function fight_options()
+  local tab, list, seen = build.configTab, {}, {}
+  for _, option in ipairs(LoadModule("Modules/ConfigOptions")) do
+    local control = option.var and tab.varControls[option.var]
+    local usable = option.type == "check" or option.type == "count" and not option.var:find("^enemy")
+    if control and usable and not seen[option.var] and not FIGHT[option.var] and not option.var:find("^quest") then
+      seen[option.var] = true
+      local ok, shown = pcall(function() return type(control.shown) ~= "function" and control.shown or type(control.shown) == "function" and control.shown() end)
+      local used = false
+      for key in pairs(option) do used = used or type(key) == "string" and key:find("^if") ~= nil end
+      if ok and shown then
+        list[#list + 1] = { id = option.var, label = plain(option.label or option.var):gsub(":$", ""), kind = option.type, used = used,
+          on = tab.input[option.var] or nil }
+      end
+    end
+  end
+  return list
+end
+
+-- Damage against an enemy that starts with full life and ends on Low Life, with the conditions the player keeps up
+local function fight(xml, ask)
+  open_clean(xml)
+  local tab, touched = build.configTab, {}
+  local function set(id, value)
+    if touched[id] == nil then touched[id] = { tab.input[id] } end
+    tab.input[id] = value
+  end
+  local function measure()
+    tab:BuildModList()
+    rebuild()
+    return with_minion(build.calcsTab.mainOutput)
+  end
+  local function dps() return measure().CombinedDPS or 0 end
+  local options = fight_options()
+  local ok, res = pcall(function()
+    local found = { name = "fight", standard = dps(), threshold = data.misc.LowPoolThreshold, options = options }
+    if ask.enemy then set("enemyIsBoss", ask.enemy) end
+    if ask.distance then set("enemyDistance", ask.distance) end
+    set("conditionEnemyLowLife", nil)
+    if ask.measure then
+      local plain_dps = dps()
+      local wanted = type(ask.measure) == "table" and {}
+      for _, id in ipairs(wanted and ask.measure or {}) do wanted[id] = true end
+      for _, option in ipairs(options) do if not wanted or wanted[option.id] then
+        local was = tab.input[option.id]
+        set(option.id, nil)
+        local off = was and dps() or plain_dps
+        set(option.id, option.kind == "check" or 1)
+        option.gain = off > 0 and (dps() / off - 1) * 100 or 0
+        set(option.id, was)
+      end end
+    end
+    if ask.active then
+      for _, option in ipairs(options) do set(option.id, ask.active[option.id]) end
+    end
+    local out = measure()
+    found.opening = out.CombinedDPS or 0
+    found.hit, found.speed, found.projectiles = out.AverageDamage, out.Speed, out.ProjectileCount
+    found.mana = { pool = out.ManaUnreserved or 0, cost = out.ManaPerSecondCost or (out.ManaCost or 0) * (out.Speed or 0),
+      gain = (out.ManaRegenRecovery or 0) + (out.ManaLeechGainRate or 0) }
+    set("conditionEnemyLowLife", true)
+    found.finish = dps()
+    return found
+  end)
+  for id, was in pairs(touched) do tab.input[id] = was[1] end
+  tab:BuildModList()
+  stale = true
+  if not ok then error(res, 0) end
+  return res
+end
+
 local function emit(name, fn, ...)
   local ok, res = pcall(fn, ...)
   if not ok then clean = nil end
@@ -728,6 +803,7 @@ local function batch(request)
   if request.trade_stats then emit("trade_stats", trade_stats) end
   if request.weigh then emit("weigh", weigh, xml, request.weigh) end
   if request.rate then emit("rate", rate, xml, request.rate) end
+  if request.fight then emit("fight", fight, xml, request.fight) end
   if request.craft then emit("craft", craft, xml, request.craft) end
   for _, job in ipairs(request.jobs or {}) do
     emit(job.name, run, xml, job)

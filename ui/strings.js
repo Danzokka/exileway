@@ -77,6 +77,14 @@ function actionText(a) {
   const text = ACTIONS[a.kind](a);
   return { ...text, cost: COSTS[a.cost.kind](a.cost), effects: a.effects.map((e, i) => e.stat ? effectText(e) : text.effects?.[i] || effectText(e)) };
 }
+const KIND_NAMES = { Currency: 'Moedas', UncutGems: 'Gemas brutas', LineageSupportGems: 'Suportes de linhagem', Essences: 'Essências', Runes: 'Runas', SoulCores: 'Soul Cores', Idols: 'Ídolos', Ritual: 'Omens', Fragments: 'Fragmentos', Breach: 'Breach', Abyss: 'Abyss', Delirium: 'Delirium', Expedition: 'Expedition', Verisium: 'Verisium' };
+const CONDITION_NAMES = {
+  conditionFullLife: 'Você fica de vida cheia', conditionLowLife: 'Você fica com pouca vida', onLeyline: 'Você está numa Leyline', monsterPower: 'Poder dos monstros', usePowerCharges: 'Você mantém Power Charges', useFrenzyCharges: 'Você mantém Frenzy Charges', useEnduranceCharges: 'Você mantém Endurance Charges',
+  conditionSprinting: 'Você está correndo', buffOnslaught: 'Você tem Onslaught', buffArcaneSurge: 'Você tem Arcane Surge', buffUnholyMight: 'Você tem Unholy Might', buffChaoticMight: 'Você tem Chaotic Might', buffAdrenaline: 'Você tem Adrenaline', guardAmount: 'Guard', conditionOnConsecratedGround: 'Você pisa em Consecrated Ground',
+  conditionHitMeleeRecently: 'Você acertou corpo a corpo há pouco', conditionStunnedRecently: 'Você foi atordoado há pouco', conditionShapeshifted: 'Você está transformado', conditionInfusionConsumedRecently: 'Você gastou uma infusão há pouco', conditionBeenHitRecently: 'Você levou um golpe há pouco', conditionTriggeredSkillRecently: 'Você ativou uma skill há pouco',
+  conditionEnemyDazed: 'O alvo está em Daze', conditionEnemyMaimed: 'O alvo está aleijado', conditionEnemyBlinded: 'O alvo está cego', conditionEnemyPinned: 'O alvo está preso', conditionEnemyBurning: 'O alvo está queimando', conditionEnemyIgnited: 'O alvo está em Ignite', conditionEnemyChilled: 'O alvo está resfriado', conditionEnemyFrozen: 'O alvo está congelado', conditionEnemyShocked: 'O alvo está em choque',
+  conditionEnemyIntimidated: 'O alvo está intimidado', conditionEnemyCrushed: 'O alvo está em Crush', conditionEnemyUnnerved: 'O alvo está em Unnerve', conditionEnemyCoveredInAsh: 'O alvo está coberto de cinzas', conditionEnemyCoveredInFrost: 'O alvo está coberto de gelo'
+};
 const linkName = link => link.slot ? slotName(link.slot).toLowerCase() : link.label;
 
 const ERRORS = {
@@ -123,6 +131,13 @@ const ERRORS = {
   no_item: () => 'O jogo não copiou nenhum item. Deixe o mouse sobre um item e aperte de novo.',
   not_an_item: () => 'O que está copiado não é um item.',
   clipboard_busy: () => 'Outro programa está usando a área de transferência. Aperte de novo.',
+  not_a_build: () => 'Isso não é um build de Path of Exile 2. Cole o link ou o código do Path of Building.',
+  unknown_build_link: () => 'Esse link não traz o código do Path of Building. No poe.ninja, abra o personagem e copie o código em “Path of Building”.',
+  download_failed: () => 'O site do build não respondeu. Tente de novo ou cole o código.',
+  no_pob_folder: () => 'Não achei a pasta de builds do Path of Building nesta máquina. Copie o código e importe por lá.',
+  no_prices: () => 'O poe.ninja não respondeu e ainda não há preços salvos. Tente de novo.',
+  no_price: p => `A bolsa não tem preço para ${p.name}.`,
+  invalid_model: () => 'O agente não aceita esse modelo.',
   link_refused: () => 'Só abro links https.',
   link_failed: () => 'Não consegui abrir o navegador.',
   update_failed: () => 'Não consegui falar com o servidor de atualizações.',

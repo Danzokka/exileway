@@ -1,3 +1,4 @@
+use crate::model::{models, ModelChoice};
 use exileway_pob::quiet_command;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -79,6 +80,8 @@ pub struct InstalledAgent {
     pub name: &'static str,
     /// What `--version` prints.
     pub version: String,
+    /// Models to pick from; empty when only the default of the account is known.
+    pub models: Vec<ModelChoice>,
 }
 
 /// Agents on this machine that answer to `--version`.
@@ -86,7 +89,7 @@ pub fn installed() -> Vec<InstalledAgent> {
     let find = |agent: Agent| {
         let output = quiet_command(agent.program()?).arg("--version").stdin(Stdio::null()).output().ok()?;
         let version = String::from_utf8_lossy(&output.stdout).lines().next().unwrap_or_default().trim().to_string();
-        output.status.success().then_some(InstalledAgent { agent, name: agent.name(), version })
+        output.status.success().then_some(InstalledAgent { agent, name: agent.name(), version, models: models(agent) })
     };
     thread::scope(|s| {
         let asked: Vec<_> = Agent::ALL.into_iter().map(|a| s.spawn(move || find(a))).collect();

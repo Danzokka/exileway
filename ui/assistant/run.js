@@ -46,7 +46,7 @@ async function sendAsk(ask) {
   talk.msgs.push({ role: 'user', text: ask.text, chips: ask.chips.map(({ kind, label }) => ({ kind, label })), prompt: ask.prompt }, msg);
   CHAT.run = { talk, msg, started }; CHAT.limit = null; keepTalk(talk, TALK.current === talk); if (TALK.current === talk) drawTalk(true); paintQueue(); paintBusy();
   let failure = null;
-  try { await api.ask(talk.agent, ask.prompt, state.effort, talk.session); } catch (e) { failure = errorText(e); }
+  try { await api.ask(talk.agent, ask.prompt, state.effort, modelOf(talk.agent) || null, talk.session); } catch (e) { failure = errorText(e); }
   const { stopped, next } = CHAT.run;
   settle(msg); msg.ms = Date.now() - started;
   if (stopped) { msg.stopped = true; delete msg.error; } else if (failure) msg.error ||= failure;

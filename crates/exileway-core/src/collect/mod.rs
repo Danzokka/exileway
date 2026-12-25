@@ -221,7 +221,14 @@ fn equipped(character: &Character) -> Vec<GearPiece> {
     let extra = character.gear.keys().map(String::as_str).filter(|s| !SLOTS.contains(s));
     let piece = |slot: &str| {
         let text = character.gear.get(slot)?;
-        Some(GearPiece { slot: slot.into(), item: Item::parse(text), text: text.trim().into(), drop: None, detail: Value::Null, trade: String::new() })
+        Some(GearPiece {
+            slot: slot.into(),
+            item: Item::parse(text),
+            text: text.trim().into(),
+            drop: None,
+            detail: Value::Null,
+            trade: String::new(),
+        })
     };
     SLOTS.into_iter().chain(extra).filter_map(piece).collect()
 }

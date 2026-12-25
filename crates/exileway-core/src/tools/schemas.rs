@@ -57,6 +57,19 @@ pub fn schemas() -> Vec<Value> {
             simulate(&slot),
         ),
         tool(
+            "fight_damage",
+            "Damage of the main skill in a real fight. Path of Building shows one snapshot, against a pinnacle boss at 2 metres and with the conditions of the fight turned off. This one measures the start (opening) and the end with the enemy on Low Life (finish), the average over the whole life bar and how long the mana lasts, with the conditions the player keeps up. Call it with measure to list the conditions (options) and the gain of each one in percent; `used` marks the ones that the build depends on. Ask the player which ones they keep up instead of assuming.",
+            object(
+                json!({
+                    "enemy": { "type": "string", "enum": super::Enemy::ALL, "description": "Default: pinnacle" },
+                    "distance": { "type": "integer", "minimum": 0, "maximum": 150, "description": "Distance to the enemy, 10 units per metre" },
+                    "active": { "type": "object", "description": "Conditions that stay up, by id: true or an amount", "additionalProperties": { "type": ["boolean", "number"] } },
+                    "measure": { "type": "boolean" },
+                }),
+                &[],
+            ),
+        ),
+        tool(
             "suggest_change",
             "Shows the player a card with a change you recommend, already measured, that they accept or dismiss. Takes the arguments of simulate plus a title. Nothing changes until the player accepts it.",
             suggestion(simulate(&slot)),
@@ -102,6 +115,17 @@ pub fn schemas() -> Vec<Value> {
                 "type": "object", "required": ["text"],
                 "properties": { "text": { "type": "string", "description": "Text of the item copied from the game" } },
             }),
+        ),
+        tool(
+            "market_prices",
+            "Prices of the currency exchange of the league, from poe.ninja: currency, uncut gems by level, runes, essences, omens, fragments and the like. Each item has its price in divine orbs, the volume of the day and the change of the last seven days in percent; `exalted` and `chaos` say how many of each one divine orb buys. It does not cover equipment.",
+            object(
+                json!({
+                    "text": { "type": "string", "description": "Part of the English name" },
+                    "kind": { "type": "string", "enum": crate::prices::KINDS }, "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+                }),
+                &[],
+            ),
         ),
         tool(
             "lookup",

@@ -14,6 +14,8 @@ const STEPS = {
   character: () => ['Lendo o personagem', 'Leu o personagem', () => 'leu o personagem'],
   simulate: i => [`Testando ${changeText(i)}`, `Testou ${changeText(i)}`, n => `testou ${plural(n, 'mudança')}`],
   suggest_change: i => [`Medindo a sugestão`, `Mediu ${quoted(i.title)}`, () => 'mediu a sugestão'],
+  fight_damage: () => ['Simulando a luta', 'Simulou a luta', n => `simulou ${plural(n, 'luta')}`],
+  market_prices: i => [`Vendo o preço de ${i.text || 'tudo'}`, `Viu o preço de ${i.text || 'tudo'}`, n => `viu ${plural(n, 'preço')}`],
   find_upgrades: i => [`Medindo os mods de ${slotName(i.slot)}`, `Mediu os mods de ${slotName(i.slot)}`, n => `mediu os mods de ${plural(n, 'espaço')}`],
   trade_link: () => ['Montando a busca no trade', 'Montou a busca no trade', () => 'montou a busca no trade'],
   craft_route: () => ['Montando o craft', 'Montou o craft', n => `montou ${plural(n, 'craft')}`],
@@ -33,7 +35,7 @@ function workSummary(steps) {
   return capital(LIST.format(parts.length > 3 ? [...parts.slice(0, 2), `mais ${plural(parts.length - 2, 'passo')}`] : parts));
 }
 const STEP_MARKS = { on: '<i class="spin"></i>', no: glyph('x'), cut: glyph('minus') };
-const STEP_ICONS = { character: 'm_attr', simulate: 'swap', suggest_change: 'spark', find_upgrades: 'search', trade_link: 'globe', craft_route: 'm_attr', rate_items: 'm_arm', lookup: 'book', next_steps: 'k_up', followed_build: 'k_node', WebSearch: 'globe', WebFetch: 'globe' };
+const STEP_ICONS = { fight_damage: 'k_dps', market_prices: 'm_rar', character: 'm_attr', simulate: 'swap', suggest_change: 'spark', find_upgrades: 'search', trade_link: 'globe', craft_route: 'm_attr', rate_items: 'm_arm', lookup: 'book', next_steps: 'k_up', followed_build: 'k_node', WebSearch: 'globe', WebFetch: 'globe' };
 const stepMark = s => `<span class="st">${STEP_MARKS[s.state] || (s.pic ? gemPic(s.pic) : glyph(STEP_ICONS[s.name] || 'check'))}</span>`;
 const gainText = (value, unit = '%') => Math.abs(value) < .05 ? '<span class="d">igual</span>' : `<span class="${value > 0 ? 'ok' : 'no'}">${sgn(value, 1)}${unit}</span>`;
 function workHtml({ steps }, live, open) {

@@ -13,6 +13,8 @@ workspace = true
 [dependencies]
 exileway-pob.workspace = true
 exileway-trade.workspace = true
+base64 = "0.22"
+flate2 = "1"
 regex = "1"
 serde.workspace = true
 serde_json.workspace = true

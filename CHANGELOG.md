@@ -1,5 +1,18 @@
 # Mudanças
 
+## Próxima versão
+
+- Mercado: preço, gráfico de 7 dias e volume das moedas, runas, essências, omens e gemas brutas, com dados do poe.ninja.
+- Stash: ponha o mouse numa pilha no jogo e aperte Alt+X. O app soma tudo em divine, guarda um valor por dia e mostra o que está caindo de preço. Também dá para somar à mão.
+- Dano real: escolha o alvo, a distância, o tempo batendo e as condições que você mantém na luta. A conta é do motor do Path of Building, com o ganho medido de cada condição.
+- Importar um personagem por link ou código do Path of Building, e abrir o personagem do app no Path of Building ou copiar o código dele.
+- Escolha o modelo do assistente, no painel e em Configurações. O Claude Code começa no Sonnet.
+- Telas refeitas para janela maximizada, com até três colunas.
+- Preço nos itens comparados e preço máximo da busca em campos novos, com o ícone da moeda.
+- Mudar uma opção da busca de upgrades não apaga mais o resultado anterior.
+- "Medir um item" abre na própria tela.
+- Ícones novos de Personagem, Equipamento, dano, Mercado e Stash.
+
 ## 0.2.2
 
 - O app agora se chama ExileWay. A atualização leva o seu personagem, as builds e as escolhas.

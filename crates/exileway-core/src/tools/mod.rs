@@ -34,6 +34,7 @@ const COMPARED: [&str; 16] = [
 const LISTED_MODS: usize = 12;
 const LOOKUP_LIMIT: u64 = 8;
 const LOOKUP_MAX: u64 = 30;
+const MARKET_LIMIT: usize = 20;
 
 #[derive(Debug, Deserialize)]
 struct ItemInSlot {
@@ -56,6 +57,51 @@ struct SimulateArgs {
     level: Option<u32>,
     swap_support: Option<Swap>,
     low_life: bool,
+}
+
+/// Enemy of a fight, with the resistances and armour that Path of Building gives it.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Enemy {
+    Map,
+    MapBoss,
+    #[default]
+    Pinnacle,
+    Uber,
+}
+
+impl Enemy {
+    const ALL: [&str; 4] = ["map", "map_boss", "pinnacle", "uber"];
+
+    /// Name of the option in Path of Building.
+    fn option(self) -> &'static str {
+        match self {
+            Enemy::Map => "None",
+            Enemy::MapBoss => "Boss",
+            Enemy::Pinnacle => "Pinnacle",
+            Enemy::Uber => "Uber",
+        }
+    }
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct FightArgs {
+    enemy: Enemy,
+    /// Distance to the enemy, with 10 units per metre.
+    distance: Option<u32>,
+    /// Conditions that the player keeps up, by id: true or an amount. Without it, the ones set in Path of Building.
+    active: Option<Map<String, Value>>,
+    /// Also measures what the conditions are worth: true for all, which takes seconds, or a list of ids.
+    measure: Value,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct MarketArgs {
+    text: String,
+    kind: Option<String>,
+    limit: Option<usize>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -165,6 +211,39 @@ fn changes(before: &Value, after: &Value) -> Map<String, Value> {
     COMPARED.iter().filter_map(change).collect()
 }
 
+fn number(v: &Value, key: &str) -> f64 {
+    v[key].as_f64().unwrap_or(0.0)
+}
+
+/// Damage per second over a whole life bar, when the last `threshold` of it takes the damage of the end of the fight.
+fn average_dps(opening: f64, finish: f64, threshold: f64) -> f64 {
+    if opening <= 0.0 || finish <= 0.0 {
+        return 0.0;
+    }
+    1.0 / ((1.0 - threshold) / opening + threshold / finish)
+}
+
+/// Prices of the exchange in the league of the active character. It never waits for the engine.
+///
+/// # Errors
+///
+/// Fails when the arguments are wrong, there is no build, or there are no prices.
+pub fn market_prices(root: &Root, args: &Value) -> Result<Value> {
+    let args: MarketArgs = parse(args)?;
+    let league = Character::load(&root.active_build()?)?.league;
+    let league = league.as_deref().unwrap_or(DEFAULT_LEAGUE);
+    let mut prices = prices::load(root, league).ok_or_else(|| Error::NoPrices(league.into()))?;
+    let wanted = args.text.trim().to_lowercase();
+    prices.quotes.retain(|q| q.name.to_lowercase().contains(&wanted) && args.kind.as_ref().is_none_or(|kind| *kind == q.kind));
+    prices.quotes.sort_by(|a, b| b.divine.total_cmp(&a.divine));
+    let total = prices.quotes.len();
+    prices.quotes.truncate(args.limit.unwrap_or(MARKET_LIMIT));
+    Ok(json!({
+        "league": prices.league, "at": prices.at, "exalted": prices.exalted, "chaos": prices.chaos, "total": total,
+        "items": prices.quotes,
+    }))
+}
+
 /// The tools and the engine they keep running.
 #[derive(Debug)]
 pub struct Tools {
@@ -203,6 +282,9 @@ impl Tools {
         if name == "followed_build" {
             return self.followed_build(args);
         }
+        if name == "market_prices" {
+            return market_prices(&self.root, args);
+        }
         if name == "next_steps" {
             return self.next_steps();
         }
@@ -211,6 +293,7 @@ impl Tools {
             "character" => self.character(&build),
             // The card with the title belongs to whoever shows the answer; here it is one more measurement.
             "simulate" | "suggest_change" => self.simulate(&build, parse(args)?),
+            "fight_damage" => self.fight_damage(&build, &parse(args)?),
             "find_upgrades" => self.find_upgrades(&build, parse(args)?),
             "trade_link" => self.trade_link(&build, parse::<SearchArgs>(args)?.into()),
             "rate_items" => self.rate_items(&build, &parse(args)?),
@@ -289,6 +372,19 @@ impl Tools {
             "changes": changes(before, after), "attributes": pick(after, &["Str", "Dex", "Int"]),
             "required": pick(after, &["ReqStr", "ReqDex", "ReqInt"]), "supports": after["supports"],
         }))
+    }
+
+    fn fight_damage(&mut self, build: &Path, args: &FightArgs) -> Result<Value> {
+        let request = json!({
+            "enemy": args.enemy.option(), "distance": args.distance, "active": args.active, "measure": args.measure,
+        });
+        let mut fight = self.ask_one(build, json!({ "fight": request }))?;
+        let average = average_dps(number(&fight, "opening"), number(&fight, "finish"), number(&fight, "threshold"));
+        fight["average"] = json!(average);
+        if let Some(fight) = fight.as_object_mut() {
+            fight.remove("name");
+        }
+        Ok(fight)
     }
 
     fn find_upgrades(&mut self, build: &Path, args: UpgradeArgs) -> Result<Value> {
@@ -389,6 +485,14 @@ mod tests {
         assert!(parse::<LookupArgs>(&json!({ "text": "x", "kind": null })).unwrap().kind.is_none());
         let args: UpgradeArgs = parse(&json!({ "slot": "Boots", "max_price": 5, "currency": "divine" })).unwrap();
         assert_eq!(Filter::from(args.search).max_price, Some(Price { max: 5.0, currency: Currency::Divine }));
+    }
+
+    #[test]
+    fn average_weighs_the_time_of_each_part() {
+        assert_eq!(average_dps(100.0, 100.0, 0.35), 100.0);
+        // 50 of life at 100 per second and 50 at 200: 0.75 s for 100 of life
+        assert!((average_dps(100.0, 200.0, 0.5) - 133.333).abs() < 0.01);
+        assert_eq!(average_dps(0.0, 10.0, 0.35), 0.0);
     }
 
     #[test]

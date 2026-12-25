@@ -1115,8 +1115,10 @@ dependencies = [
 name = "exileway-core"
 version = "0.2.2"
 dependencies = [
+ "base64 0.22.1",
  "exileway-pob",
  "exileway-trade",
+ "flate2",
  "regex",
  "serde",
  "serde_json",
