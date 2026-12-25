@@ -1,3 +1,6 @@
+## Purpose
+Copiar e ler um item do jogo só quando a pessoa pede, sem deixar rastro na área de transferência dela.
+
 ## ADDED Requirements
 
 ### Requirement: Uma leitura por tecla

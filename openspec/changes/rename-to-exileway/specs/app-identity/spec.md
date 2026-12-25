@@ -1,3 +1,6 @@
+## Purpose
+Nome com que o app se apresenta e a passagem de quem usava o poe2-lab, sem perder dados.
+
 ## ADDED Requirements
 
 ### Requirement: Nome ExileWay

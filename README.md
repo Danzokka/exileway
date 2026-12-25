@@ -73,6 +73,10 @@ Instalador: `scripts/package.sh`, com `cargo-xwin`, `mingw-w64`, `nsis` e `rsync
 
 Suba a versão em `Cargo.toml`, descreva em `CHANGELOG.md` e envie o tag `vX.Y.Z`. O GitHub Actions gera, assina e publica; os apps instalados atualizam a partir daí.
 
+## Roteiro
+
+O que falta fazer, em ordem, está em [openspec/ROADMAP.md](openspec/ROADMAP.md).
+
 ## Licença
 
 [MIT](LICENSE). Componentes de terceiros em [THIRD_PARTY.md](THIRD_PARTY.md).

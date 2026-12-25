@@ -1,0 +1,114 @@
+# Roteiro do ExileWay
+
+O que existe está em `specs/`. O que falta está em `changes/`, uma pasta por entrega, com motivo, requisitos, decisões e tarefas. Este arquivo dá a ordem. Dentro de cada versão, a ordem da tabela é a sugerida.
+
+## 0.2.2
+
+Fechar o que já está pronto e publicar.
+
+| Change | O que entrega | Issues | Depende de |
+|---|---|---|---|
+| [`settle-known-defects`](changes/settle-known-defects/proposal.md) | Acertar o que falta antes da próxima versão | pedido novo | nada |
+| [`clipboard-on-keypress`](changes/clipboard-on-keypress/proposal.md) | Ler a área de transferência só quando a pessoa apertar | #1 | falta conferir no jogo |
+| [`rename-to-exileway`](changes/rename-to-exileway/proposal.md) | Nome ExileWay, com passagem de quem usava o antigo | #26 | falta marca e uma atualização real |
+| [`publish-on-r2`](changes/publish-on-r2/proposal.md) | Publicar no Cloudflare R2 e fechar o código | #27 | token da Cloudflare |
+
+## 0.3.0
+
+O personagem e o stash de verdade, e medidas em que dá para confiar.
+
+| Change | O que entrega | Issues | Depende de |
+|---|---|---|---|
+| [`game-log`](changes/game-log/proposal.md) | Ler o log do jogo e saber que o save ficou para trás | #10 | nada |
+| [`stash-from-screenshot`](changes/stash-from-screenshot/proposal.md) | Ler a aba do stash a partir de uma imagem | #8 | nada |
+| [`ask-permissions`](changes/ask-permissions/proposal.md) | Perguntas à GGG e aos sites de builds | #18 | nada |
+| [`advice-for-every-class`](changes/advice-for-every-class/proposal.md) | Conselhos para qualquer classe | pedido novo | nada |
+| [`fight-damage-model`](changes/fight-damage-model/proposal.md) | Dano real além do retrato do Path of Building | pedido novo | nada |
+| [`targeted-trade-search`](changes/targeted-trade-search/proposal.md) | Busca com mods obrigatórios, jewels e orçamento | #5, #39 | nada |
+| [`market-tools`](changes/market-tools/proposal.md) | Conversor, favoritos e altas e quedas no Mercado | #2 | nada |
+| [`build-library`](changes/build-library/proposal.md) | Biblioteca de builds e o que mudou em cada versão | #6, #7 | nada |
+| [`overlay-more-actions`](changes/overlay-more-actions/proposal.md) | Mais no overlay: outros personagens e pergunta ao assistente | #3, #4, #15 | nada |
+| [`fill-every-screen`](changes/fill-every-screen/proposal.md) | Telas cheias e regras de interface no CI | #28 | nada |
+
+## 0.4.0
+
+A sessão de jogo, o dinheiro e o craft.
+
+| Change | O que entrega | Issues | Depende de |
+|---|---|---|---|
+| [`character-history`](changes/character-history/proposal.md) | Histórico do personagem | #14 | nada |
+| [`assistant-knowledge`](changes/assistant-knowledge/proposal.md) | Assistente que conhece stash, preços e builds guardados | #15 | `build-library`, `character-history` |
+| [`session-summary`](changes/session-summary/proposal.md) | Resumo da sessão e abrir junto com o jogo | #11, #34 | `game-log` |
+| [`session-earnings`](changes/session-earnings/proposal.md) | Ganhos da sessão e livro-caixa | #12, #40 | `session-summary`, `stash-from-screenshot` |
+| [`sales-history`](changes/sales-history/proposal.md) | Histórico de vendas | #9 | `stash-from-screenshot`, `session-earnings` |
+| [`notifications`](changes/notifications/proposal.md) | Avisos do Windows e da ilha | #13, #29 | `game-log`, `market-tools` |
+| [`item-tags`](changes/item-tags/proposal.md) | Etiquetas e notas nos itens | #41 | nada |
+| [`sell-first`](changes/sell-first/proposal.md) | O que vender primeiro | #36 | `item-tags`, `market-tools` |
+| [`wishlist`](changes/wishlist/proposal.md) | Lista de desejos | #35 | nada |
+| [`craft-or-buy`](changes/craft-or-buy/proposal.md) | Craftar ou comprar, com a rota fixada no overlay | #38, #42 | nada |
+| [`craft-history`](changes/craft-history/proposal.md) | O item antes e depois do craft | #23 | `craft-or-buy` |
+| [`craft-guides`](changes/craft-guides/proposal.md) | Guias de craft a partir de vídeo | #32 | `craft-or-buy` |
+| [`respec-simulation`](changes/respec-simulation/proposal.md) | Simular a troca de build antes de gastar ouro | #21 | `build-library` |
+| [`atlas-recommendations`](changes/atlas-recommendations/proposal.md) | Árvores de atlas recomendadas por objetivo | #33 | nada |
+| [`patch-alert`](changes/patch-alert/proposal.md) | Alerta de patch lido pelo assistente | #37 | `build-library`, `notifications` |
+| [`death-recap`](changes/death-recap/proposal.md) | Explicar a morte pelo Death Recap | #22 | `stash-from-screenshot` |
+| [`voice-assistant`](changes/voice-assistant/proposal.md) | Assistente por voz | #31 | `overlay-more-actions` |
+
+## 0.5.0
+
+Abrir para a comunidade.
+
+| Change | O que entrega | Issues | Depende de |
+|---|---|---|---|
+| [`first-minutes`](changes/first-minutes/proposal.md) | Instalar e entender o app nos primeiros minutos | #17 | `publish-on-r2` |
+| [`english-app`](changes/english-app/proposal.md) | App em inglês | #16 | nada |
+| [`accessible-text-and-tree`](changes/accessible-text-and-tree/proposal.md) | Árvore em alto contraste e texto ajustável | #24 | nada |
+| [`area-guide`](changes/area-guide/proposal.md) | Guia da área e notas do atlas | #25 | `game-log` |
+
+## Site
+
+| Change | O que entrega | Issues | Depende de |
+|---|---|---|---|
+| [`community-site`](changes/community-site/proposal.md) | Site com builds compartilhadas e anúncios | #19 | `publish-on-r2`, `ask-permissions`, `english-app`; os anúncios esperam a resposta da GGG; o resto não |
+
+## Depende de fora
+
+| Change | O que entrega | Issues | Depende de |
+|---|---|---|---|
+| [`account-import`](changes/account-import/proposal.md) | Trazer personagem e stash pela conta do jogo | pedido novo | `ask-permissions`; a GGG aceitar aplicativos novos |
+
+## Issues que já têm entrega no app
+
+| Issue | O que existe | O que falta |
+|---|---|---|
+| #2 | Tela Mercado | `market-tools` |
+| #3, #4 | Overlay com o ganho do item | `overlay-more-actions` |
+| #5, #39 | Fila de upgrades e busca com pesos | `targeted-trade-search` |
+| #8 | Stash contado pilha por pilha | `stash-from-screenshot` |
+| #28 | Componentes próprios, sem controle nativo | `fill-every-screen`; a troca para React saiu do plano |
+| #29 | Ilha com estado, avisos e Desfazer | `notifications` |
+| #30 | Assistente à direita, com contexto, modelos, fila e cartões | nada |
+| #42 | Ideia de craft com preços | `craft-or-buy` |
+
+A issue #20 é o roteiro antigo; este arquivo toma o lugar dela.
+
+## Limites
+
+- Sem API do trade, sem ler memória ou tráfego do jogo, sem automatizar o jogo.
+- Uma ação e uma leitura por tecla apertada. Imagem da tela só no que `stash-from-screenshot` descreve.
+- Login só pelo caminho oficial da GGG, com cadastro próprio.
+- Preço de item raro e chance de craft nunca são inventados. Simulação é chamada de simulação.
+- Mudança sugerida por IA só vale depois de aprovada.
+- Anúncios só no site.
+- O app complementa os overlays que a pessoa já usa. Nenhum atalho padrão usa Alt+E.
+
+## Fora do plano
+
+Meta semanal, "pronto para o boss", cartão da build e troca da interface para React.
+
+## Como usar
+
+1. Escolha a próxima change da tabela e leia `proposal.md`, `design.md` e `specs/`.
+2. Se houver grupo "Protótipo" em `tasks.md`, faça primeiro e registre o resultado em `design.md`.
+3. Marque as tarefas conforme terminar e rode `openspec validate --all --strict`.
+4. Com tudo conferido, `openspec archive <change>` leva os requisitos para `specs/`.

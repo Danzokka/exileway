@@ -1,3 +1,6 @@
+## Purpose
+Como uma versão chega a quem baixa o app e a quem já o tem instalado.
+
 ## ADDED Requirements
 
 ### Requirement: Download público

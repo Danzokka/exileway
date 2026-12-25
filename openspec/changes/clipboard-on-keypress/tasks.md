@@ -11,3 +11,5 @@
 
 ## 3. Conferir
 - [ ] 3.1 No Windows, com o jogo aberto: copiar, apertar, segurar, atalho em uso e desligado
+- [ ] 3.2 No jogo: medir uma pilha do stash dez vezes seguidas; o `shortcut.log` deve mostrar "copied" em todas
+- [ ] 3.3 Conferir por que o log mostra "history failed" ao tirar o item do histórico do Windows
