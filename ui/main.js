@@ -2,7 +2,7 @@
 const NAV = [
   ['Path of Leveling', [['leveling', 'Trilha'], ['library', 'Builds guardados'], ['patch', 'Notas de patch'], ['character', 'Personagem'], ['history', 'Histórico'], ['session', 'Sessão'], ['maps', 'Mapas'], ['death', 'Entender a morte'], ['gear', 'Equipamento'], ['gems', 'Gemas'], ['tree', 'Árvore'], ['atlas', 'Atlas'], ['areas', 'Áreas e notas'], ['fight', 'Dano real'], ['lab', 'E se']]],
   ['Upgrades', [['upgrades', 'Fila de upgrades'], ['compare', 'Comparar'], ['wishlist', 'Lista de desejos']]],
-  ['Economia', [['market', 'Mercado'], ['stash', 'Stash'], ['ledger', 'Livro-caixa'], ['crafting', 'Crafts'], ['recipes', 'Crafts da liga']]]
+  ['Economia', [['market', 'Mercado'], ['stash', 'Stash'], ['sales', 'Vendas'], ['ledger', 'Livro-caixa'], ['crafting', 'Crafts'], ['recipes', 'Crafts da liga']]]
 ];
 const navButton = (id, label, data = `data-go="${id}"`) => `<button type="button" ${data} aria-label="${label}">${navIcon(id)}<span>${label}</span></button>`;
 $('#nav').innerHTML = `<button type="button" id="who" class="who" aria-haspopup="listbox" aria-label="Trocar de personagem"></button><button type="button" class="finder" id="finder" aria-label="Buscar">${glyph('search').replace('class="g"', 'class="nv"')}<span>Buscar</span>${keyCaps('Ctrl+K')}</button>${NAV.map(([title, pages]) => `<small><i>${title}</i></small>${pages.map(([id, l]) => navButton(id, l)).join('')}`).join('')}<span class="sp"></span>${navButton('settings', 'Configurações')}<button type="button" id="fold" aria-label="Recolher a barra">${glyph('sidebar').replace('class="g"', 'class="nv"')}<span>Recolher</span><em>Ctrl B</em></button>`;

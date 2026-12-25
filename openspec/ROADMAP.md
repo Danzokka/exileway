@@ -33,7 +33,7 @@ A sessão de jogo, o dinheiro e o craft.
 | [`assistant-knowledge`](changes/assistant-knowledge/proposal.md) | Assistente que conhece stash, preços e builds guardados | #15 | pronto; falta uma conversa real com o assistente |
 | [`session-summary`](changes/session-summary/proposal.md) | Resumo da sessão e abrir junto com o jogo | #11, #34 | pronto; falta conferir no Windows com o jogo |
 | [`session-earnings`](changes/session-earnings/proposal.md) | Ganhos da sessão e livro-caixa | #12, #40 | pronto; falta conferir no Windows com o jogo |
-| [`sales-history`](changes/sales-history/proposal.md) | Histórico de vendas | #9 | `stash-from-screenshot`, `session-earnings` |
+| [`sales-history`](changes/sales-history/proposal.md) | Histórico de vendas | #9 | pronto à mão; ler o histórico por imagem espera um print do jogo |
 | [`notifications`](changes/notifications/proposal.md) | Avisos do Windows e da ilha | #13, #29 | pronto; falta conferir no Windows com o jogo |
 | [`item-tags`](changes/item-tags/proposal.md) | Etiquetas e notas nos itens | #41 | pronto; falta conferir no jogo |
 | [`craft-or-buy`](changes/craft-or-buy/proposal.md) | Craftar ou comprar, com a rota fixada no overlay | #38, #42 | pronto; falta conferir no jogo |

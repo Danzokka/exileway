@@ -461,3 +461,7 @@ div.sell .tx{grid-column:2/-1}.sellh{display:grid;gap:8px;justify-items:start;pa
 .dres{display:grid;gap:14px}.din{padding:10px 14px}.din>.btn{margin-top:10px}.dhits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:20px 28px}.dhit h3{display:flex;align-items:center;gap:8px;font-weight:600}.dhit h3 .g{width:18px;height:18px}.dhit .mrow .m{margin:0}.dsum{border-top:1px solid var(--ln)}
 @container page (max-width:860px){.dth{grid-template-columns:minmax(0,1fr)}.dth>.stack:first-child{display:contents}#death-out{order:1}.dth>.stack:first-child>section:nth-child(n+2){order:2}}
 .arow{grid-template-columns:minmax(0,1fr) auto;padding-block:10px;align-items:start}.arow p{overflow-wrap:anywhere}.arow small{font-size:12px}.arown{display:grid;gap:4px;padding-block:8px;text-align:left}.arown small{overflow-wrap:anywhere;white-space:pre-line}.arowp{padding:10px 14px}.arowp+.arowp{padding-top:0}
+
+/* vendas */
+.salr{grid-template-columns:40px minmax(0,1fr) auto;min-height:56px}.salr>img,.salr>.big{width:36px;height:36px}.salr .tx{padding:8px 0;text-align:left}.salr .tx b{font-weight:600;overflow-wrap:anywhere}.salr .tx small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:2px;color:var(--ink2);font-size:12px;line-height:17px}.salr>.r small{display:block;font-size:12px}
+.salp{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px}.salp .sel{height:var(--h);min-height:0}.salt{white-space:pre-line;overflow-wrap:anywhere}

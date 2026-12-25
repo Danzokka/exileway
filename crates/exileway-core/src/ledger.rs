@@ -1,6 +1,7 @@
 //! Livro-caixa: as contagens de cada aba, os preços da hora de cada uma e a origem que a pessoa deu ao que entrou e saiu.
 
 use crate::root::{read_json, write_atomic};
+use crate::sales::Sale;
 use crate::{Error, Result, Root};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -74,6 +75,10 @@ pub struct Ledger {
     pub prices: Prices,
     /// Lançamentos confirmados.
     pub entries: Vec<Entry>,
+    /// O que está ou esteve à venda.
+    pub sales: Vec<Sale>,
+    /// Última mudança nas vendas, em milissegundos desde 1970.
+    pub sales_at: Option<u64>,
 }
 
 /// Uma mudança pedida pela tela.
@@ -104,6 +109,16 @@ pub enum Change {
         /// Identificadores deles.
         ids: Vec<String>,
     },
+    /// Guarda uma venda, ou troca a que tem o mesmo identificador, junto com o lançamento dela.
+    PutSale {
+        /// A venda.
+        sale: Box<Sale>,
+    },
+    /// Tira uma venda e o lançamento dela.
+    DropSale {
+        /// Identificador dela.
+        id: String,
+    },
 }
 
 impl Ledger {
@@ -121,6 +136,8 @@ impl Ledger {
                 self.entries.sort_by_key(|e| e.at);
             }
             Change::Drop { ids } => self.entries.retain(|e| !ids.contains(&e.id)),
+            Change::PutSale { sale } => self.put_sale(*sale),
+            Change::DropSale { id } => self.drop_sale(&id),
         }
     }
 }

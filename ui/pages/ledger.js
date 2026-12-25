@@ -10,7 +10,7 @@ const changeLedger = async change => { LEDGER.data = await api.ledger(change); L
 /* faz a mudança e pinta de novo a tela que mostra o livro-caixa */
 async function editLedger(change) {
   try { await changeLedger(change); } catch (e) { complain(e); return false; }
-  if (['session', 'ledger'].includes(ROUTE.id)) await route();
+  if (['session', 'ledger', 'sales'].includes(ROUTE.id)) await route();
   return true;
 }
 
@@ -50,11 +50,16 @@ function earningsIn({ counts, prices }, [from, to], league) {
     unpriced: lines.filter(l => l.by && l.price == null).length, unmoved: lines.filter(l => l.moved == null).length
   };
 }
-/* o que ainda não tem origem: a diferença menos o que já foi lançado na mesma sessão */
+/* lançamento criado pela tela Vendas; só ela o muda, para os dois não discordarem */
+const isSaleEntry = e => String(e.id).startsWith('sale-');
+/* o que ainda não tem origem: a diferença menos o que já foi lançado na mesma sessão.
+   uma venda marcada fora do intervalo das contagens pode já estar na última ou não: ela só explica o que entrou, nunca vira uma saída */
 function pendingIn(found, entries, [from, to], league) {
   if (!found.pairs.length) return [];
-  const told = new Map(); entries.filter(e => e.league === league && e.at >= from && e.at < to).forEach(e => told.set(e.item, (told.get(e.item) || 0) + e.count));
-  return found.lines.map(l => ({ item: l.item, league, at: found.until, count: l.by - (told.get(l.item) || 0), divine: l.price })).filter(l => l.count).sort((a, b) => Math.abs(entryWorth(b)) - Math.abs(entryWorth(a)));
+  const told = new Map(), loose = new Map();
+  entries.filter(e => e.league === league && e.at >= from && e.at < to).forEach(e => { const sums = isSaleEntry(e) && (e.at <= found.since || e.at > found.until) ? loose : told; sums.set(e.item, (sums.get(e.item) || 0) + e.count); });
+  const left = l => { const by = l.by - (told.get(l.item) || 0); return by - Math.min(Math.max(by, 0), loose.get(l.item) || 0); };
+  return found.lines.map(l => ({ item: l.item, league, at: found.until, count: left(l), divine: l.price })).filter(l => l.count).sort((a, b) => Math.abs(entryWorth(b)) - Math.abs(entryWorth(a)));
 }
 const entryWorth = e => (e.divine || 0) * e.count;
 function totalsIn(entries) {
@@ -81,7 +86,7 @@ function tabTitle({ items, league, priced }) {
   return `aba com ${esc(LIST.format(names.length > 2 ? [...names.slice(0, 2), `mais ${names.length - 2}`] : names))}`;
 }
 const spanOf = s => [s.start, SESSIONS.list[SESSIONS.list.indexOf(s) - 1]?.start ?? Infinity];
-const moveRow = (item, count, divine, end = '') => `<div class="li mov">${itemPicOf(item)}<span class="t2"><b class="b">${esc(item)}</b> <span class="m">${sgn(count)}</span></span><span class="r">${divine == null ? '<span class="d">sem preço</span>' : netHtml(divine * count)}</span>${end}</div>`;
+const moveRow = (item, count, divine, end = '', note = '') => `<div class="li mov">${itemPicOf(item)}<span class="t2"><b class="b">${esc(item)}</b> <span class="m">${sgn(count)}${note}</span></span><span class="r">${divine == null ? '<span class="d">sem preço</span>' : netHtml(divine * count)}</span>${end}</div>`;
 
 /* o painel da tela Sessão */
 function earningsHtml(s) {
@@ -116,11 +121,11 @@ const leagueOptions = () => ledgerLeagues().map(l => [l, l]);
 /* as sessões com algo sem origem, da mais nova para a mais velha */
 const asking = league => SESSIONS.list.map(s => ({ s, list: pendingIn(earningsIn(LEDGER.data, spanOf(s), league), LEDGER.data.entries, spanOf(s), league) })).filter(a => a.list.length);
 let ledgerShown = LEDGER_ROWS;
-const entryRow = (e, i) => moveRow(e.item, e.count, e.divine, `<span class="m">${new Date(e.at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, ${hourOf(e.at)}</span>${select(`cat-${i}`, CATEGORIES, e.category, { label: `Categoria de ${esc(e.item)}` })}${button('', { icon: 'x', kind: 'gh', name: `Tirar ${esc(e.item)}`, data: `data-unpost="${esc(e.id)}"` })}`);
+const entryRow = (e, i) => moveRow(e.item, e.count, e.divine, `<span class="m">${new Date(e.at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, ${hourOf(e.at)}</span>${isSaleEntry(e) ? button('Ver venda', { data: `data-go="sales/${esc(e.id.slice(5))}"` }) : `${select(`cat-${i}`, CATEGORIES, e.category, { label: `Categoria de ${esc(e.item)}` })}${button('', { icon: 'x', kind: 'gh', name: `Tirar ${esc(e.item)}`, data: `data-unpost="${esc(e.id)}"` })}`}`, isSaleEntry(e) ? ` por ${esc(saleById(e.id.slice(5))?.name || 'item vendido')}` : '');
 const entriesIn = league => LEDGER.data.entries.filter(e => e.league === league).reverse();
 PAGES.ledger = {
   title: 'Livro-caixa', need: () => Promise.all([needSessions(), needLedger()]),
-  top: () => `<span class="m t2">${LEDGER.data?.entries.length ? 'valores em divine, no preço da hora de cada contagem' : ''}</span><span class="sp"></span>${ledgerLeagues().length > 1 ? select('ledger-league', leagueOptions(), ledgerLeague(), { label: 'Liga' }) : ''}${LEDGER.data?.entries.length ? button('Exportar CSV', { icon: 'import', data: 'id="ledger-csv"' }) : ''}`,
+  top: () => `<span class="m t2">${LEDGER.data?.entries.length ? 'valores em divine, no preço da hora de cada contagem ou venda' : ''}</span><span class="sp"></span>${ledgerLeagues().length > 1 ? select('ledger-league', leagueOptions(), ledgerLeague(), { label: 'Liga' }) : ''}${LEDGER.data?.entries.length ? button('Exportar CSV', { icon: 'import', data: 'id="ledger-csv"' }) : ''}`,
   html() {
     if (!TAURI) return empty('Abra pelo aplicativo', 'O livro-caixa só existe no app instalado.');
     if (!LEDGER.data) return empty('Não deu para abrir o livro-caixa', `${esc(LEDGER.error)} O app não troca o que está guardado.`);
@@ -137,7 +142,7 @@ PAGES.ledger = {
     $('#ledger-csv')?.addEventListener('click', async () => { try { say({ icon: glyph('check'), text: `Planilha salva em ${await api.exportLedger(ledgerCsv(LEDGER.data.entries))}` }); } catch (e) { complain(e); } });
     const box = $('#ledger'); if (!box) return;
     const league = ledgerLeague(), entries = entriesIn(league), asked = asking(league);
-    entries.slice(0, ledgerShown).forEach((e, i) => onSelect(`cat-${i}`, CATEGORIES, category => editLedger({ kind: 'put', entries: [{ ...e, category }] })));
+    entries.slice(0, ledgerShown).forEach((e, i) => isSaleEntry(e) || onSelect(`cat-${i}`, CATEGORIES, category => editLedger({ kind: 'put', entries: [{ ...e, category }] })));
     const next = () => ($('[data-ask]') || $('#page')).focus();
     const post = async (list, category) => {
       const fresh = list.map((l, i) => ({ ...l, id: `${Date.now()}-${i}`, category }));

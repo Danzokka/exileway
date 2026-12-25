@@ -12,6 +12,7 @@ pub mod patch_notes;
 pub mod planner;
 pub mod prices;
 pub mod respec;
+pub mod sales;
 pub mod share;
 pub mod stash;
 pub mod stash_tab;
