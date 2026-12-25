@@ -108,13 +108,13 @@ impl GameLog {
         self.save()
     }
 
-    /// Erases everything that came from the log.
+    /// Erases everything that came from the log and stops the reading, which would bring it all back.
     ///
     /// # Errors
     ///
     /// Fails when the file cannot be written.
     pub fn forget(&mut self) -> Result<()> {
-        self.saved = Saved { allowed: self.saved.allowed, path: self.saved.path.take(), ..Saved::default() };
+        self.saved = Saved { allowed: Some(false), path: self.saved.path.take(), ..Saved::default() };
         self.save()
     }
 
@@ -342,14 +342,19 @@ mod tests {
     }
 
     #[test]
-    fn forgetting_keeps_only_the_choices() {
+    fn forgetting_erases_and_stops_the_reading() {
         let (root, log) = folder("forget");
         fs::write(&log, format!("{LEVEL}\r\n")).unwrap();
         let mut game = GameLog::open(&root);
         game.allow(true).unwrap();
-        game.read(&log).unwrap();
+        game.choose(log.to_str().unwrap()).unwrap();
+        assert_eq!(game.check("Mine", "Infiltrator", 85).unwrap()["state"], "pick");
         game.forget().unwrap();
-        assert!(game.saved.levels.is_empty() && game.saved.events.is_empty() && game.saved.allowed == Some(true));
+        for mut game in [GameLog::open(&root), game] {
+            assert_eq!(game.check("Mine", "Infiltrator", 85).unwrap()["state"], "off");
+            assert!(game.saved.levels.is_empty() && game.saved.events.is_empty());
+        }
+        let mut game = GameLog::open(&root);
         assert!(matches!(game.choose("/nowhere"), Err(Error::NoGameLog)));
     }
 
