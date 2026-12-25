@@ -9,6 +9,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | [luautf8](https://github.com/starwing/luautf8) | MIT | biblioteca do motor |
 | [Lucide](https://lucide.dev) | ISC (abaixo) | base de parte dos ícones, modificados |
 | [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT (abaixo) | marcas do Claude Code e do Codex no assistente |
+| [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | SIL OFL 1.1 ([texto](ui/fonts/atkinson-hyperlegible-next-OFL.txt)) | fonte de leitura mais fácil, sem alteração |
 | Crates Rust | ver `Cargo.lock` | app e CLI |
 
 Nomes, textos e arte de Path of Exile 2 são da Grinding Gear Games e não estão sob a licença MIT deste repositório. A arte da árvore vem do Path of Building; os ícones de gemas e itens são baixados do poe2db quando o app precisa deles.

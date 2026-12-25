@@ -1,0 +1,63 @@
+/* leitura: alto contraste, fonte mais fácil e texto maior; vale no app e no overlay */
+:root{--tree-off:#26292f;--tree-dot:#4d5a70}
+
+/* Atkinson Hyperlegible Next, licença OFL 1.1 em fonts/ */
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/atkinson-hyperlegible-next.woff2) format("woff2");font-weight:200 800;font-display:swap}
+[data-font=easy],[data-font=easy] body{--sans:"Atkinson Hyperlegible Next",system-ui,"Segoe UI",sans-serif;--display:var(--sans)}
+
+/* a janela ampliada fica estreita, e a barra de cima quebra a linha em vez de esconder */
+@container main (max-width:760px){
+  [data-text=large] .top{flex-wrap:wrap;white-space:normal;padding-block:6px}[data-text=large] .top .xs{display:revert!important}
+  /* sem espaço, a busca da árvore aparece quando o teclado chega nela */
+  :root:not([data-text=large]) .top{position:relative}:root:not([data-text=large]) .top input.xs{display:block!important;position:absolute;z-index:3;left:0;top:8px;margin:0}:root:not([data-text=large]) .top input.xs:not(:focus){width:1px!important;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+}
+
+/* com o texto maior, o que terminava em reticências quebra a linha */
+[data-text=large] :is(#page,#side,#top,.menu,#cmd) .t2,[data-text=large] :is(.two .t2 span,.nm .b,.sel .sv),[data-text=large] #card .t2{white-space:normal;overflow-wrap:anywhere}[data-text=large] .stp small{display:block}
+
+/* a lista da árvore: quem vê acompanha pelo desenho, quem ouve recebe a lista */
+.tl{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none}.map:has(.tl:focus-visible) canvas{outline:2px solid var(--ac);outline-offset:-2px}
+.tlk{position:absolute;z-index:1;left:12px;top:12px;max-width:calc(100% - 24px);padding:5px 9px;border-radius:var(--r1);background:var(--bg1);color:var(--ink2);pointer-events:none;visibility:hidden}.tl:focus-visible~.tlk{visibility:visible}
+
+/* alto contraste: no app os tokens ficam em :root, no overlay em body */
+[data-contrast=high],[data-contrast=high] body{
+  --bg0:#000;--bg1:#000;--bg2:#15181d;--bg3:#262b33;--ln:#7d8591;--ln2:#a3abb7;
+  --ink:#fff;--ink2:#e4e8ee;--ink3:#ccd2db;
+  --ac:#9cc8ff;--on-ac:#000;--acbg:#0d2c57;--ok:#7be3a6;--no:#ff9d8c;--wa:#ffd75e;
+  --rare:#fff08a;--uni:#ffae6b;--mag:#b9bbff;--gold:#ffd75e;
+  --life:#ff8fa0;--mana:#a3b5ff;--int:#a3b5ff;--chaos:#eba4eb;--str:#ffa380;--fire:#ffa380;--cold:#9cc8ff;
+  --tree-off:#7d8591;--tree-dot:#a3abb7;
+}
+[data-contrast=high] :is(.pan,.side:not(.shut),.vit,.worth,.rates,.gnote,.chat:not(.shut),nav .who){outline:1px solid var(--ln);outline-offset:-1px}
+[data-contrast=high] :is(.btn:not(.gh),.sel,.seg,.tag,.t,kbd,.cp,.slots button,.foe button,.doll button,.keybtn,.stepr,.amt,.inp,.swt,.cbox,.chk,.rng::before,.meter,.menu,.pop,.gm,.scks .sck){box-shadow:inset 0 0 0 1px var(--ln2)}
+[data-contrast=high] :is(.inp,.amt,.stepr,.cbox,.chk:not(.on)){border-color:var(--ln2)}
+[data-contrast=high] .btn:hover{background:#3a414c}[data-contrast=high] .btn.pri,[data-contrast=high] .btn.pri:hover{background:var(--ac);color:var(--on-ac)}
+[data-contrast=high] :is(button,.btn):disabled{opacity:1;color:var(--ink3);box-shadow:none;outline:1px dashed var(--ln2);outline-offset:-1px}[data-contrast=high] .btn.pri:disabled{background:var(--bg3);color:var(--ink3)}
+[data-contrast=high] :focus-visible{outline:3px solid #fff;outline-offset:-3px}[data-contrast=high] .map:has(.tl:focus-visible) canvas{outline:3px solid #fff;outline-offset:-3px}
+/* o que está escolhido tem contorno, além do fundo */
+[data-contrast=high] :is([aria-pressed=true],[aria-current],[role=radio][aria-checked=true],[role=option][aria-selected=true],.menu li.on,#cmd .on):not(:focus-visible){outline:2px solid var(--ac);outline-offset:-2px}
+[data-contrast=high] :is(.Mimplicit,.Mexplicit,.Mcrafted,.vals .Mexplicit,.doll .q){color:#b9bbff}[data-contrast=high] .Mdesecrated{color:#8ce68c}[data-contrast=high] .Mfractured{color:#e0cd94}[data-contrast=high] .Mcorrupted{color:#ff9d8c}
+[data-contrast=high] :is(.past>.in,.past>.doll,.stale,.mxr.away,.steps .past,.gm.off img,.duo>*){opacity:1}
+[data-contrast=high] :is(.afx u,.gain i::after){background:#a3abb7}[data-contrast=high] .afx .free{background:none;border-color:#a3abb7}[data-contrast=high] .afx .best{background:var(--gold)}[data-contrast=high] .afx .good{background:var(--ac)}
+[data-contrast=high] .cols i{background:#7f9ccb}[data-contrast=high] .cols .on i{background:#fff}[data-contrast=high] .cols .gold i{background:var(--gold)}
+[data-contrast=high] :is(.swt i){background:#fff}[data-contrast=high] [aria-checked=true] .swt i{background:#000}[data-contrast=high] kbd{border-bottom-color:var(--ln2)}
+[data-contrast=high] .mark.claude{color:#ff9f7d}
+/* a legenda repete as formas do desenho */
+[data-contrast=high] .leg i{width:11px;height:11px}[data-contrast=high] .leg .tk-extra{border-radius:0}[data-contrast=high] .leg :is(.tk-plan,.tk-next){border-radius:0;transform:rotate(45deg)}[data-contrast=high] .leg .tk-next{outline:1.5px solid var(--ink);outline-offset:2px}
+
+/* com as cores do Windows em vigor, os tokens passam a ser as dele; a árvore continua clara sobre preto */
+[data-contrast=off]{forced-color-adjust:none}
+@media(forced-colors:active){
+  [data-contrast=high],[data-contrast=high] body{
+    --bg0:Canvas;--bg1:Canvas;--bg2:Canvas;--bg3:Canvas;--acbg:Canvas;--ln:CanvasText;--ln2:CanvasText;--ink:CanvasText;--ink2:CanvasText;--ink3:CanvasText;--ac:Highlight;--on-ac:HighlightText;
+    --ok:CanvasText;--no:CanvasText;--wa:CanvasText;--gold:CanvasText;--rare:CanvasText;--uni:CanvasText;--mag:CanvasText;--fire:CanvasText;--cold:CanvasText;--light:CanvasText;--chaos:CanvasText;--phys:CanvasText;
+    --life:CanvasText;--es:CanvasText;--mana:CanvasText;--spirit:CanvasText;--crit:CanvasText;--plain:CanvasText;--str:CanvasText;--dex:CanvasText;--int:CanvasText;
+  }
+  [data-contrast=high] .map{--bg1:#000;--ac:#9cc8ff;--wa:#ffd75e;--no:#ff9d8c;--ink:#fff;--ink2:#e4e8ee}
+  [data-contrast=high] :is(.meter,.rng,.swt,.chk,.cols,.stk2,.lgd i,.afx,.gain i,.dot,.leg,.tlk,.room u,.trk i,.stepn,.pict,.crop,.spr,#unseen,.run,.spin,.lvl,.plot,.btn.pri){forced-color-adjust:none}
+  [data-contrast=high] :is(.g,.nv,.mark){color:inherit!important}
+  [data-contrast=high] :is(.swt i,.cols i,.afx u,.gain i::after){background:CanvasText}[data-contrast=high] .afx .free{background:none;border-color:CanvasText}[data-contrast=high] [aria-checked=true] .swt i{background:HighlightText}[data-contrast=high] .cols .on i{background:Highlight}
+  /* o sistema tira a sombra que faz de borda */
+  [data-contrast=high] :is(.btn:not(.gh),.sel,.seg,.tag,.t,kbd,.keybtn,.slots button,.foe button,.ver,.note,.loss,.menu,.pop):not([aria-pressed=true],[aria-current],:focus-visible){outline:1px solid ButtonBorder;outline-offset:-1px}
+  [data-contrast=high] :focus-visible{outline-color:Highlight}[data-contrast=high] .map:has(.tl:focus-visible) canvas{outline-color:#fff}
+}

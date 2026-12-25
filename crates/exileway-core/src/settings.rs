@@ -5,6 +5,7 @@ use exileway_pob::Group;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
+use std::ops::RangeInclusive;
 
 const FILE: &str = "settings.json";
 /// Cópia do arquivo que não deu para ler.
@@ -27,6 +28,22 @@ pub enum OnGame {
     /// Só deixar os atalhos e o overlay prontos.
     Overlay,
 }
+
+/// Quando usar o tema de alto contraste.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Contrast {
+    /// Quando o sistema pede.
+    #[default]
+    System,
+    /// Sempre.
+    On,
+    /// Nunca.
+    Off,
+}
+
+/// Tamanhos de texto aceitos, em porcentagem do normal.
+const TEXT_SIZES: RangeInclusive<u16> = 100..=150;
 
 /// Mais que isso, a medição dos outros demora mais do que a pessoa olha para o cartão.
 const MAX_OTHERS: usize = 3;
@@ -79,6 +96,12 @@ pub struct Settings {
     pub main_skills: BTreeMap<String, MainSkill>,
     /// Dados que o assistente não pode ler, como em [`crate::tools::available`].
     pub hidden_from_assistant: Vec<String>,
+    /// Alto contraste no app e no overlay.
+    pub contrast: Contrast,
+    /// Fonte de leitura mais fácil no lugar da normal.
+    pub easy_font: bool,
+    /// Tamanho do texto em porcentagem do normal.
+    pub text_size: Option<u16>,
 }
 
 impl Settings {
@@ -131,6 +154,11 @@ impl Settings {
         self.area_key.as_deref().unwrap_or_default()
     }
 
+    /// Tamanho do texto em vigor, em porcentagem do normal.
+    pub fn text_size(&self) -> u16 {
+        self.text_size.unwrap_or_default().clamp(*TEXT_SIZES.start(), *TEXT_SIZES.end())
+    }
+
     /// Os outros personagens a medir, sem o que está em uso.
     pub fn others(&self, active: &str) -> Vec<String> {
         self.other_builds.iter().filter(|name| *name != active).take(MAX_OTHERS).cloned().collect()
@@ -160,6 +188,8 @@ mod tests {
         assert_eq!((old.build.as_deref(), old.capture_key(), old.craft_key()), (Some("Mine"), DEFAULT_CAPTURE_KEY, DEFAULT_CRAFT_KEY));
         assert_eq!(old.area_key(), "");
         assert_eq!((old.on_game, old.start_with_system), (OnGame::Off, false));
+        assert_eq!((old.contrast, old.easy_font, old.text_size()), (Contrast::System, false, 100));
+        assert_eq!(Settings { text_size: Some(900), ..old.clone() }.text_size(), 150);
         assert_eq!(Settings { capture_key: Some(String::new()), ..old }.capture_key(), "");
     }
 

@@ -1,7 +1,7 @@
 use crate::capture;
 use crate::error::{CommandError, Result};
 use crate::state::{modified_ms, Lab};
-use crate::{native, presence};
+use crate::{look, native, presence};
 use exileway_assistant::{Effort, Scope};
 use exileway_core::library::Source;
 use exileway_core::{
@@ -429,8 +429,12 @@ pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) 
     if old.plan != settings.plan {
         lab.forget_snapshots();
     }
+    let restyled = (old.contrast, old.easy_font, old.text_size()) != (settings.contrast, settings.easy_font, settings.text_size());
     blocking(move || {
         settings.save(lab.root())?;
+        if restyled {
+            look::apply(&app, &settings);
+        }
         if settings.other_builds.is_empty() {
             lab.close_others(lab.next_turn());
         }

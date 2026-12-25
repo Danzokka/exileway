@@ -8,6 +8,7 @@ mod clipboard;
 mod commands;
 mod error;
 mod game;
+mod look;
 mod migration;
 mod native;
 mod notice;
@@ -127,6 +128,7 @@ fn main() -> anyhow::Result<()> {
             commands::character,
             commands::tree,
             commands::open_link,
+            look::look,
             notice::system_notice,
             overlay::fit_overlay,
             overlay::hide_overlay,

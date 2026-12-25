@@ -60,6 +60,7 @@ PAGES.settings = {
       ${section_('keys', 'Atalhos no jogo', 'Para um item, deixe o mouse nele e aperte. O app lê uma vez a cada aperto.', `<div id="keys">${Object.keys(KEYS).map(keyRow).join('')}</div>`)}
       ${section_('compare', 'Outros personagens', 'O cartão de medir um item mostra também o ganho neles. Até três.', othersBox())}
       ${section_('computer', 'Log do jogo', LOG_READS, '<div class="stack" style="gap:8px" id="game-box"></div>')}
+      ${lookSection()}
       ${noticeSection()}
       ${presenceSection()}
       ${section_('spark', 'Assistente', 'Usa a conta que você já tem. O app não pede nem guarda chave.', c.agents.length ? `<div id="agents" role="radiogroup" aria-label="Agente">${c.agents.map(a => agentRow(a, a.agent === used)).join('')}</div>${modelField(c.agents.find(a => a.agent === used))}` : `<p>Nenhum agente nesta máquina. Instale o ${extLink('https://code.claude.com/docs', 'Claude Code')} ou o ${extLink('https://developers.openai.com/codex', 'Codex')} e entre na sua conta pelo terminal.</p>`) + section_('lock', 'O que o assistente pode ler', 'Só quando você pergunta, e a resposta diz o que usou. Desligar vale para as próximas leituras: o que ele já leu continua na conversa.', '<div id="shared-data"></div>')}
@@ -79,7 +80,7 @@ PAGES.settings = {
     $('#agents')?.addEventListener('click', e => { const b = e.target.closest('[data-agent]'); if (!b) return; state.agent = b.dataset.agent; save(); if ($('#ask')) pickAgent(b.dataset.agent); go('settings'); });
     $('#agents')?.addEventListener('keydown', e => { const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], all = $$('#agents button'); if (!by) return; e.preventDefault(); const next = all[(all.indexOf(e.target.closest('button')) + by + all.length) % all.length].dataset.agent; $(`#agents [data-agent="${next}"]`).click(); setTimeout(() => $(`#agents [data-agent="${next}"]`)?.focus(), 60); });
     if ($('#set-model')) { const used = state.agent && CHOICES.agents.find(a => a.agent === state.agent) || CHOICES.agents[0]; onSelect('set-model', modelOptions(used), k => { setModel(used.agent, k); }); }
-    paintPresence(); paintNotices();
+    paintPresence(); paintNotices(); wireLook();
     $('#others').onclick = e => { const b = e.target.closest('[data-other]'); if (b) saveOthers(otherBuilds().filter(name => name !== b.dataset.other)); };
     $('#add-other')?.addEventListener('click', e => openMenu(e.currentTarget, freeBuilds(), { width: 340, pick: name => saveOthers([...otherBuilds(), name]) }));
     paintGameBox(); $('#game-box').onclick = onGame;

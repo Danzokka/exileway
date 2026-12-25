@@ -109,16 +109,23 @@ function roll(el) {
   };
   requestAnimationFrame(frame);
 }
-const fit = (late = false) => core.invoke('fit_overlay', { late, height: Math.ceil(card.getBoundingClientRect().height + parseFloat(getComputedStyle(card).marginTop) * 2) });
+/* sem altura para tudo, na tela ou no cartão, ele inteiro rola */
+async function fit(late = false) {
+  if (card.matches('.tight')) card.classList.remove('tight');
+  const edge = parseFloat(getComputedStyle(card).marginTop) * 2, height = Math.ceil(card.getBoundingClientRect().height + edge), room = await core.invoke('fit_overlay', { late, height });
+  if (!(room < height || card.scrollHeight > card.clientHeight + 1)) return;
+  card.style.setProperty('--room', `${Math.min(room ?? height, height) - edge}px`); card.classList.add('tight'); showStep();
+}
 
 /* enquanto falta um personagem, o cartão espera por ele */
 const shownFor = ({ status, others = [], results }) => ['crafted', 'area'].includes(status) || others.some(name => !results[name]) ? CRAFT_MS : SHOWN_MS;
 const hideLater = () => { clearTimeout(timer); timer = setTimeout(hide, shownFor(seen)); };
 
+const showStep = () => $('[aria-current]', card)?.scrollIntoView?.({ block: 'nearest' });
 function paint() {
   card.innerHTML = VIEWS[seen.status](seen);
   $('.x', card).onclick = hide;
-  $('[aria-current]', card)?.scrollIntoView?.({ block: 'nearest' });
+  showStep();
   $('#buy')?.addEventListener('click', () => buy(shown.slot));
   $('#ask')?.addEventListener('click', ask);
 }

@@ -1,8 +1,10 @@
 use crate::error::CommandError;
-use crate::MAIN_WINDOW;
+use crate::state::Lab;
+use crate::{look, MAIN_WINDOW};
+use exileway_core::Settings;
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LABEL: &str = "overlay";
@@ -99,21 +101,29 @@ fn place(cursor: f64, size: f64, gap: f64, start: f64, end: f64) -> f64 {
     spot.max(start)
 }
 
+/// Altura do cartão em uma tela em que cabe `room`.
+fn fit_height(wanted: f64, room: f64) -> f64 {
+    wanted.min(MAX_HEIGHT).min(room).max(MIN_HEIGHT)
+}
+
 /// Shows the window next to the cursor with the height of the card, so nothing transparent is over the game.
 /// O que chega depois (`late`) não traz de volta um cartão que a pessoa já fechou.
+/// Devolve a altura que coube, na medida da página, para o cartão rolar o que ficar de fora.
 #[tauri::command]
-pub(crate) fn fit_overlay(window: WebviewWindow, anchor: State<'_, Anchor>, height: f64, late: bool) {
+pub(crate) fn fit_overlay(window: WebviewWindow, anchor: State<'_, Anchor>, lab: State<'_, Arc<Lab>>, height: f64, late: bool) -> f64 {
     if late && !window.is_visible().unwrap_or(true) {
-        return;
+        return height;
     }
-    let Some(at) = *anchor.0.lock().unwrap_or_else(PoisonError::into_inner) else { return };
-    let Ok(Some(screen)) = window.monitor_from_point(at.x, at.y) else { return };
-    let (scale, area) = (screen.scale_factor(), screen.work_area());
-    let (width, height) = (WIDTH * scale, height.clamp(MIN_HEIGHT, MAX_HEIGHT) * scale);
+    let Some(at) = *anchor.0.lock().unwrap_or_else(PoisonError::into_inner) else { return height };
+    let Ok(Some(screen)) = window.monitor_from_point(at.x, at.y) else { return height };
+    let (scale, area) = (screen.scale_factor() * look::zoom(&Settings::load(lab.root())), screen.work_area());
+    let fitted = fit_height(height, f64::from(area.size.height) / scale);
+    let (width, height) = (WIDTH * scale, fitted * scale);
     let (left, top) = (f64::from(area.position.x), f64::from(area.position.y));
     let x = place(at.x, width, GAP * scale, left, left + f64::from(area.size.width));
     let y = place(at.y, height, GAP * scale, top, top + f64::from(area.size.height));
     let _ = native::show(&window, PhysicalPosition::new(x as i32, y as i32), PhysicalSize::new(width as u32, height as u32));
+    fitted
 }
 
 /// Takes the previous card away before a new measurement.
@@ -262,6 +272,13 @@ mod tests {
         assert_eq!(place(1800.0, 380.0, 24.0, 0.0, 1920.0), 1396.0);
         assert_eq!(place(-1900.0, 380.0, 24.0, -1920.0, 0.0), -1876.0);
         assert_eq!(place(200.0, 380.0, 24.0, 0.0, 300.0), 0.0);
+    }
+
+    #[test]
+    fn a_larger_text_does_not_push_the_card_off_the_screen() {
+        assert_eq!(fit_height(900.0, 1040.0), 700.0);
+        assert_eq!(fit_height(700.0, 824.0 / 1.5), 824.0 / 1.5);
+        assert_eq!(fit_height(10.0, 1040.0), 40.0);
     }
 
     #[test]

@@ -14,7 +14,7 @@ function page(saved = {}) {
   const state = { favorites: ['Divine Orb'], ...saved }, MARKET = { data: { at: NOON / 1000, league: 'New', exalted: 300 } };
   const node = { gain: { setValueAtTime: NOTHING, linearRampToValueAtTime: NOTHING, exponentialRampToValueAtTime: NOTHING }, frequency: {}, connect: next => next, start: NOTHING, stop: NOTHING };
   const got = load(['util.js', 'icons.js', 'ui.js', 'notifications.js'], ['ISLAND', 'notify', 'checkTargets', 'setTarget', 'say', 'openLog', 'NOTICE_KINDS'], {
-    document, state, MARKET, matchMedia: () => ({ matches: true }), addEventListener: NOTHING, requestAnimationFrame: NOTHING, setTimeout: () => 0,
+    document, state, MARKET, LOOK: { textSize: 100 }, matchMedia: () => ({ matches: true }), addEventListener: NOTHING, requestAnimationFrame: NOTHING, setTimeout: () => 0,
     Date: class extends Date { constructor(...a) { super(...a.length ? a : [clock.now]); } static now() { return clock.now; } },
     AudioContext: class { constructor() { sounds.push(clock.now); this.currentTime = 0; } createOscillator() { return { ...node }; } createGain() { return { ...node }; } },
     listen: (name, f) => { events[name] = f; }, api: { systemNotice: async (kind, text) => { sent.push(text); } }, save: NOTHING, go: (...to) => went.push(to), D: null,

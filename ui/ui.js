@@ -243,7 +243,9 @@ function paintUnseen() {
 function say(msg, { keep, log = true } = {}) {
   paintIsland(msg);
   if (log) keepLog(msg);
-  if (msg.text.length > LONG_TEXT) openLog(true);
+  // ampliada, a janela pode não ter largura para a frase, e a lista a mostra inteira
+  const cut = log && LOOK.textSize > 100 && $('#isl').lastElementChild.offsetWidth > $('.isl').clientWidth;
+  if (msg.text.length > LONG_TEXT || cut) openLog(true);
   if (!keep) ISLAND.timer = setTimeout(rest, msg.run ? BACK_MS * 3 : BACK_MS);
 }
 const complain = error => say({ icon: '<i class="dot" style="background:var(--no)"></i>', text: typeof error === 'string' ? error : errorText(error) });

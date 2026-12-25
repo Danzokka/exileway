@@ -4,8 +4,8 @@ const atlasPlan = () => state.atlasPlans[state.atlasTree] || (state.atlasTree ==
 
 PAGES.atlas = {
   title: 'Atlas', need: needAtlas,
-  top: () => `${select('atlas-tree', atlasTrees(), state.atlasTree, { label: 'Árvore do atlas' })}<span class="m t2">${state.atlasTree === 'Generic' && !state.atlasPlans.Generic ? 'Sugestão para juntar moeda' : 'Seu plano'}</span><span class="sp"></span>${button('Recomendações', { icon: 'book', kind: 'gh', data: 'id="atlas-guide"' })}${button('Notas', { icon: 'edit', kind: 'gh', data: 'data-go="areas"' })}${button('Lista', { icon: 'check', kind: 'gh', data: 'id="atlas-list"' })}${button('Limpar', { icon: 'trash', kind: 'gh', data: 'id="atlas-clear"' })}`,
-  html: () => treeBox('atlas-canvas', 'Árvore do atlas', legendDot('var(--ac)', 'feito') + legendDot('var(--ink)', 'próximo') + legendDot('var(--wa)', 'depois')),
+  top: () => `${select('atlas-tree', atlasTrees(), state.atlasTree, { label: 'Árvore do atlas' })}<span class="m t2">${state.atlasTree === 'Generic' && !state.atlasPlans.Generic ? 'Sugestão para juntar moeda' : 'Seu plano'}</span>${treeSearch('atlas-canvas')}<span class="sp"></span>${button('Recomendações', { icon: 'book', kind: 'gh', data: 'id="atlas-guide"' })}${button('Notas', { icon: 'edit', kind: 'gh', data: 'data-go="areas"' })}${button('Lista', { icon: 'check', kind: 'gh', data: 'id="atlas-list"' })}${button('Limpar', { icon: 'trash', kind: 'gh', data: 'id="atlas-clear"' })}`,
+  html: () => treeBox('atlas-canvas', 'Árvore do atlas', { legend: legendDot('on', 'feito') + legendDot('next', 'próximo') + legendDot('plan', 'depois'), act: 'põe ou tira do plano' }),
   async run(part) {
     const [sheet, frames] = await Promise.all([loadImg('img/atlas.webp'), loadImg('img/tree/frame.webp')]), art = T.art.sprites['frame.webp'];
     if (!$('#atlas-canvas')) return;
@@ -19,7 +19,7 @@ PAGES.atlas = {
       edges.forEach(e => { const both = order.has(e.a.id) && order.has(e.b.id); e.state = !both ? null : e.a.on && e.b.on ? 'on' : 'plan'; });
     };
     paint();
-    const view = treeView($('#atlas-canvas'), { nodes, edges, sheets, focus: nodes.filter(n => plan.includes(n.id)), describe: n => nodeTip(n.name, plan.includes(n.id) ? `ponto ${plan.indexOf(n.id) + 1} do plano` : 'clique para pôr no plano', n.stats), onClick: n => { plan = plan.includes(n.id) ? plan.filter(id => id !== n.id) : [...plan, n.id]; keep(); } });
+    const view = treeView($('#atlas-canvas'), { nodes, edges, sheets, focus: nodes.filter(n => plan.includes(n.id)), describe: n => nodeTip(n.name, plan.includes(n.id) ? `ponto ${plan.indexOf(n.id) + 1} do plano${n.on ? ', feito' : n.mark === 'next' ? ', o próximo' : ''}` : 'clique para pôr no plano', n.stats), onClick: n => { plan = plan.includes(n.id) ? plan.filter(id => id !== n.id) : [...plan, n.id]; keep(); } });
     onZoom(view);
     const list = () => {
       const count = plan.filter(id => done.has(id)).length, top = $('#side').scrollTop;

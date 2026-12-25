@@ -2,7 +2,7 @@ const guideOptions = () => D.stages.map(s => [s.name, stageName(s.name)]);
 
 PAGES.tree = {
   title: 'Árvore', need: needTree,
-  top: () => `<span class="m">${plural(spentPoints(), 'ponto')}</span><input class="inp xs" id="tree-q" style="width:220px;margin-left:8px" placeholder="Buscar passiva" aria-label="Buscar passiva ou efeito"><span class="m xs" id="tree-n" role="status"></span><span class="sp"></span>${D.stages.length ? `<span class="m xs">Comparar com</span>${select('tree-stage', guideOptions(), stageAt(state.treeStage)?.name || pickedStage().name, { label: 'Etapa do guia' })}` : ''}${button('Lista', { icon: 'check', kind: 'gh', data: 'id="tree-list"' })}${D.char.asc ? seg('tree-part', [['tree', 'Árvore'], ['asc', 'Ascendência']], state.treePart || 'tree') : ''}`,
+  top: () => `<span class="m">${plural(spentPoints(), 'ponto')}</span>${treeSearch('tree-canvas')}<span class="sp"></span>${D.stages.length ? `<span class="m xs">Comparar com</span>${select('tree-stage', guideOptions(), stageAt(state.treeStage)?.name || pickedStage().name, { label: 'Etapa do guia' })}` : ''}${button('Lista', { icon: 'check', kind: 'gh', data: 'id="tree-list"' })}${D.char.asc ? seg('tree-part', [['tree', 'Árvore'], ['asc', 'Ascendência']], state.treePart || 'tree') : ''}`,
   html: () => treeBox('tree-canvas', 'Árvore passiva'),
   async run() {
     const stage = stageAt(D.stages.length ? chosen('tree-stage') : ''), plan = stage ? D.tree.plans[stage.name] || [] : [], sheets = await treeSheets();
@@ -12,7 +12,7 @@ PAGES.tree = {
     const view = treeView($('#tree-canvas'), { nodes, edges, bgs: behind, sheets, describe: describePassive, focus: nodes.filter(n => n.st !== 'none') });
     onZoom(view);
     const of = st => nodes.filter(n => n.st === st), lack = of('plan'), extra = of('extra'), both = of('both');
-    $('#tree-canvas-leg').innerHTML = stage ? legendDot(EDGE.on, `${both.length} iguais ao guia`) + legendDot(EDGE.plan, `${lack.length} a alocar`) + legendDot(RING.extra, `${extra.length} fora do guia`) : legendDot(EDGE.on, plural(extra.length, 'ponto alocado', 'pontos alocados'));
+    $('#tree-canvas-leg').innerHTML = stage ? legendDot('on', `${both.length} iguais ao guia`) + legendDot('plan', `${lack.length} a alocar`) + legendDot('extra', `${extra.length} fora do guia`) : legendDot('on', plural(extra.length, 'ponto alocado', 'pontos alocados'));
     const order = list => [...list].sort((a, b) => (a.kind === 'small') - (b.kind === 'small')), row = n => `<button type="button" class="nd ndi" data-node="${n.id}">${nodeSprite(n.id, n.kind === 'small' ? 28 : 34)}<span><p>${esc(n.name || (n.kind === 'jewel' ? 'Soquete de joia' : 'Passiva'))}</p><small>${esc(n.stats.slice(0, 2).join(', '))}</small></span></button>`;
     const list = () => {
       openSide(stage ? 'Diferenças para o guia' : 'Sua árvore', `${stage ? `<div class="vals"><span style="--k:var(--ac)">${glyph('k_dps')}Com essa árvore <b>${fmt(stage.dps)}</b> ${signed(pct(stage.dps, D.base.CombinedDPS), 1, '%')}</span></div>` : ''}${section('A alocar', order(lack).slice(0, 40).map(row), lack.length)}${stage ? section('Fora do guia', order(extra).slice(0, 40).map(row), extra.length) : ''}${section('Notáveis que você tem', (stage ? both : extra).filter(n => n.kind !== 'small' && n.kind !== 'jewel').map(row))}`);
@@ -24,10 +24,5 @@ PAGES.tree = {
     const again = () => { save(); go('tree'); };
     if (stage) onSelect('tree-stage', guideOptions(), k => { state.treeStage = k; again(); });
     if ($('#tree-part')) onSeg('tree-part', k => { state.treePart = k; again(); });
-    $('#tree-q').oninput = e => {
-      const q = e.target.value.trim().toLowerCase(), on = q.length > 2;
-      nodes.forEach(n => { n.hit = on && ((n.name || '').toLowerCase().includes(q) || n.stats.some(x => x.toLowerCase().includes(q))); });
-      view.setQuery(on); $('#tree-n').textContent = on ? plural(nodes.filter(n => n.hit).length, 'passiva') : '';
-    };
   }
 };
