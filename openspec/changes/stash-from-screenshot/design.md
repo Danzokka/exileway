@@ -6,8 +6,8 @@ O PoE2 não tem API de stash para aplicativos. Copiar a aba inteira exigiria uma
 **Non-Goals:** ler várias abas sozinho; reconhecer equipamento raro; leitura contínua da tela.
 
 ## Decisions
-- **Lugar fixo primeiro.** Nas abas especiais, a posição diz qual é o item, e só falta ler o número. Isso pode rodar no computador, sem gastar a conta da pessoa.
-- **Modelo de IA como segundo caminho**, para abas comuns e números incertos, pelo agente e pelo modelo que a pessoa escolheu.
+- **Tudo no computador.** O app acha os espaços pelo fundo azul, compara cada ícone com os do poe.ninja e lê número e grau por modelo de letra. Serve para qualquer aba, não só as de lugar fixo, e a imagem não sai da máquina.
+- **Sem modelo de IA.** Na aba de moeda de referência, os 37 espaços foram achados e os 30 itens com preço saíram com nome, quantidade e grau certos, 2 deles marcados para conferir. O modelo custaria a conta da pessoa sem ganho.
 - **A leitura cai sempre na mesma tela de conferência**, seja qual for o caminho.
 - **Atalho separado do Alt+X** e desligado até a pessoa aceitar a explicação.
 
@@ -17,6 +17,5 @@ O PoE2 não tem API de stash para aplicativos. Copiar a aba inteira exigiria uma
 - A regra da GGG não cita captura de imagem → perguntar e poder desligar a função numa atualização.
 
 ## Open Questions
-- Acerto do caminho local e do modelo nas abas de moeda, gemas e essências.
-- Tempo e custo de uma leitura por modelo.
+- Acerto nas abas de gemas, runas e essências, e em 2560×1440 de verdade: por enquanto só há uma imagem real, da aba de moeda em 1080p.
 - Resposta da GGG: ver `ask-permissions`.

@@ -31,7 +31,7 @@ Usa o [Claude Code](https://code.claude.com/docs) ou o [Codex](https://developer
 
 ### Trade e regras da GGG
 
-O app **não chama a API do trade nem a da conta**: ele só monta links, e quem pesquisa e compra é você. A [documentação da GGG](https://www.pathofexile.com/developer/docs) não libera essas APIs para terceiros. Ele não lê a memória nem a tela do jogo. Com o mouse sobre um item, o atalho (Alt+X, dá para trocar ou desligar) copia o item uma vez, lê a área de transferência uma vez e mostra o resultado sobre o jogo; só textos de item são usados.
+O app **não chama a API do trade nem a da conta**: ele só monta links, e quem pesquisa e compra é você. A [documentação da GGG](https://www.pathofexile.com/developer/docs) não libera essas APIs para terceiros. Ele não lê a memória do jogo. Com o mouse sobre um item, o atalho (Alt+X, dá para trocar ou desligar) copia o item uma vez, lê a área de transferência uma vez e mostra o resultado sobre o jogo; só textos de item são usados. O atalho da aba do stash (Alt+S) vem desligado: ligado, ele tira uma imagem da janela do jogo a cada aperto, lê os itens na sua máquina e descarta a imagem depois que você confere.
 
 ## Terminal
 

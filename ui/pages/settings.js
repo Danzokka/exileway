@@ -29,7 +29,8 @@ async function copyCode() { try { await navigator.clipboard.writeText(await api.
 
 /* what was picked and not saved yet, kept while the screen is painted again */
 const PICKED = {};
-const KEYS = { captureKey: ['Medir um item', 'Quanto ele muda no seu personagem', 'captureWorking', 'm_arm'], craftKey: ['Ideia de craft', 'O próximo passo no item e o preço da moeda', 'craftWorking', 'lab'] };
+const KEYS = { captureKey: ['Medir um item', 'Quanto ele muda no seu personagem', 'captureWorking', 'm_arm'], craftKey: ['Ideia de craft', 'O próximo passo no item e o preço da moeda', 'craftWorking', 'lab'], tabKey: ['Ler a aba do stash', 'Uma imagem da aba aberta, lida nesta máquina', 'tabWorking', 'stash'] };
+const FIRST_KEYS = { tabKey: 'Alt+KeyS' };
 const keyRow = id => {
   const [name, note, works, icon] = KEYS[id], key = CHOICES[id], taken = key && !CHOICES[works];
   return `<div class="krow">${GLYPHS[icon] ? glyph(icon) : navIcon(icon).replace('class="nv"', 'class="g"')}<span><b>${name}</b><small class="${taken ? 'no' : 'm'}" role="status" data-note="${id}">${taken ? 'Outro programa já usa esse atalho. Escolha outro.' : note}</small></span><button type="button" class="keybtn" data-key="${id}" aria-label="Trocar o atalho de ${name.toLowerCase()}">${key ? keyCaps(key) : '<span>Escolher teclas</span>'}</button><button type="button" role="switch" aria-checked="${!!key}" aria-label="Atalho de ${name.toLowerCase()}" data-off="${id}"><span class="swt" style="display:block"><i></i></span></button></div>`;
@@ -37,7 +38,7 @@ const keyRow = id => {
 const section_ = (icon, title, note, body) => `<section class="set"><div><h2>${GLYPHS[icon] ? glyph(icon) : navIcon(icon).replace('class="nv"', 'class="g"')}${title}</h2>${note ? `<p>${note}</p>` : ''}</div><div class="stack">${body}</div></section>`;
 const shortVersion = text => String(text).match(/\d+(\.\d+)+/)?.[0] || text;
 const agentRow = (a, on, extra = '') => `<button type="button" class="acct" role="radio" aria-checked="${on}" data-agent="${esc(a.agent)}">${agentMark(a.agent)}<span><b>${esc(a.name)}</b><small>versão ${esc(shortVersion(a.version))}</small></span>${on ? tag('check', 'em uso', 'ok') : extra}</button>`;
-const PRIVACY = () => [['lock', 'O personagem fica nesta máquina. Só vai junto das perguntas que você faz ao assistente.'], ['globe', `O app baixa preços do ${extLink('https://poe.ninja/poe2', 'poe.ninja')}, ícones do ${extLink('https://poe2db.tw', 'poe2db')}, o build do link que você colar e as próprias atualizações.`], ['computer', 'As contas são do Path of Building Community. O item do jogo só é lido quando você aperta um atalho, e o log do jogo, só se você permitir.']];
+const PRIVACY = () => [['lock', 'O personagem fica nesta máquina. Só vai junto das perguntas que você faz ao assistente.'], ['globe', `O app baixa preços do ${extLink('https://poe.ninja/poe2', 'poe.ninja')}, ícones do ${extLink('https://poe2db.tw', 'poe2db')}, o build do link que você colar e as próprias atualizações.`], ['computer', 'As contas são do Path of Building Community. O item e a aba do stash só são lidos quando você aperta um atalho. A imagem da aba não é salva nem enviada. E o log do jogo, só se você permitir.']];
 
 PAGES.settings = {
   title: 'Configurações', need: needChoices, top: () => '<span class="sp"></span>',
@@ -62,7 +63,7 @@ PAGES.settings = {
       delete PICKED.build; delete PICKED.plan; recollect(); paintSave();
     };
     $('#guide-how').onclick = e => { const b = e.currentTarget, on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); $('#guide-steps').hidden = !on; };
-    $('#keys').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.off) return recordKey(b); const id = b.dataset.off; if (CHOICES[id]) { state.lastKeys = { ...state.lastKeys, [id]: CHOICES[id] }; save(); saveKey(id, ''); } else if (state.lastKeys?.[id]) saveKey(id, state.lastKeys[id]); else recordKey($(`[data-key="${id}"]`)); };
+    $('#keys').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.off) return recordKey(b); const id = b.dataset.off; if (CHOICES[id]) { state.lastKeys = { ...state.lastKeys, [id]: CHOICES[id] }; save(); saveKey(id, ''); } else if (state.lastKeys?.[id] || FIRST_KEYS[id]) saveKey(id, state.lastKeys?.[id] || FIRST_KEYS[id]); else recordKey($(`[data-key="${id}"]`)); };
     $('#agents')?.addEventListener('click', e => { const b = e.target.closest('[data-agent]'); if (!b) return; state.agent = b.dataset.agent; save(); if ($('#ask')) pickAgent(b.dataset.agent); go('settings'); });
     $('#agents')?.addEventListener('keydown', e => { const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], all = $$('#agents button'); if (!by) return; e.preventDefault(); const next = all[(all.indexOf(e.target.closest('button')) + by + all.length) % all.length].dataset.agent; $(`#agents [data-agent="${next}"]`).click(); setTimeout(() => $(`#agents [data-agent="${next}"]`)?.focus(), 60); });
     if ($('#set-model')) { const used = state.agent && CHOICES.agents.find(a => a.agent === state.agent) || CHOICES.agents[0]; onSelect('set-model', modelOptions(used), k => { setModel(used.agent, k); }); }

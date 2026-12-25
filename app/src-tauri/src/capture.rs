@@ -2,19 +2,23 @@ use crate::clipboard;
 use crate::error::{CommandError, Result};
 use crate::game::{self, CopyError, Detail};
 use crate::overlay::{self, Measurement};
+use crate::screen;
 use crate::state::Lab;
 use crate::MAIN_WINDOW;
-use exileway_core::Settings;
+use exileway_core::{stash_tab, Settings};
 use serde_json::{json, Value};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 use std::thread;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_global_shortcut::{Builder, GlobalShortcutExt, Shortcut, ShortcutState};
+
+/// Time for a card that was open to leave the screen.
+const CARD_GONE: Duration = Duration::from_millis(80);
 
 /// Measures once for each press: repeats of a held key and presses during a measurement are ignored.
 pub(crate) fn plugin() -> TauriPlugin<Wry> {
@@ -26,7 +30,10 @@ pub(crate) fn plugin() -> TauriPlugin<Wry> {
                 let (app, measuring, shortcut) = (app.clone(), measuring.clone(), *shortcut);
                 thread::spawn(move || {
                     let settings = Settings::load(app.state::<Arc<Lab>>().root());
-                    if parse(settings.craft_key()).ok().flatten() == Some(shortcut) {
+                    let is = |key| parse(key).ok().flatten() == Some(shortcut);
+                    if is(settings.tab_key()) {
+                        read_tab(&app);
+                    } else if is(settings.craft_key()) {
                         craft(&app, shortcut);
                     } else {
                         measure(&app, shortcut);
@@ -64,6 +71,35 @@ fn take_item(app: &AppHandle, detail: Detail, shortcut: Shortcut) -> Option<Stri
     };
     overlay::show(app, Measurement::Busy);
     Some(text)
+}
+
+/// Reads the open tab from one picture of the game. Nothing is typed or clicked, and the picture is not saved.
+fn read_tab(app: &AppHandle) {
+    overlay::dismiss(app);
+    overlay::anchor_to_cursor(app);
+    thread::sleep(CARD_GONE);
+    let Some(picture) = screen::stash_side() else {
+        return fail_tab(app, CommandError::new("game_not_in_front", "the game is not in front"));
+    };
+    overlay::show(app, Measurement::Reading);
+    let started = Instant::now();
+    match stash_tab::read(app.state::<Arc<Lab>>().root(), &picture) {
+        Ok(tab) => {
+            let squares = tab["squares"].as_array().map(Vec::as_slice).unwrap_or_default();
+            let known = squares.iter().filter(|s| s["names"].as_array().is_some_and(|n| !n.is_empty()));
+            let (items, doubts) = known.fold((0, 0), |(all, bad), s| (all + 1, bad + usize::from(s["sure"] == false)));
+            log(app, &format!("tab with {items} items in {} ms", started.elapsed().as_millis()));
+            overlay::show(app, Measurement::Tab { items, doubts });
+            let _ = app.emit_to(MAIN_WINDOW, "tab-read", &tab);
+        }
+        Err(error) => fail_tab(app, error.into()),
+    }
+}
+
+fn fail_tab(app: &AppHandle, error: CommandError) {
+    log(app, &format!("tab failed: {}", json!(error)["code"]));
+    let _ = app.emit_to(MAIN_WINDOW, "capture-failed", &error);
+    overlay::show(app, Measurement::Failed { error });
 }
 
 fn craft(app: &AppHandle, shortcut: Shortcut) {

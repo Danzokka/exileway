@@ -2,6 +2,7 @@
 
 ## Próxima versão
 
+- Stash: leia uma aba inteira por imagem. Ligue o atalho (Alt+S) e aperte com a aba aberta no jogo, ou cole um print. O app reconhece itens, quantidades e graus nesta máquina, marca o que ficou em dúvida e só guarda depois que você confere.
 - Com a sua permissão, o app lê o log do jogo e avisa quando o save ficou para trás: "No jogo: 90. No save: 85". Guarda só nível, morte, área e troca, nunca conversas, e dá para desligar e apagar em Configurações.
 - "Atualizar" mostra os botões exatos do Path of Building, espera você salvar e mede sozinho.
 - Troque de personagem no topo da barra da esquerda, com classe, nível e data de cada um. Quem já foi medido volta na hora.

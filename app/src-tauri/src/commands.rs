@@ -2,12 +2,13 @@ use crate::capture;
 use crate::error::{CommandError, Result};
 use crate::state::{modified_ms, Lab};
 use exileway_assistant::Effort;
-use exileway_core::{planner, share, Build, Settings};
+use exileway_core::{planner, share, stash_tab, Build, Settings};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 use tauri::async_runtime::spawn_blocking;
+use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, State, Url};
 
 const POB_PROGRAM: &str = "Path of Building Community (PoE2)/Path of Building-PoE2.exe";
@@ -135,6 +136,16 @@ pub(crate) async fn game_claim(lab: Shared<'_>, name: Option<String>) -> Result<
     .await
 }
 
+/// Reads the stash tab in a picture that the player pasted, sent as the raw bytes of the file.
+#[tauri::command]
+pub(crate) async fn read_stash(lab: Shared<'_>, request: Request<'_>) -> Result<Value> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err(CommandError::new("not_a_picture", "send the bytes of a picture"));
+    };
+    let (lab, bytes) = (lab.inner().clone(), bytes.clone());
+    blocking(move || Ok(stash_tab::read_file(lab.root(), &bytes)?)).await
+}
+
 #[tauri::command]
 pub(crate) async fn recollect(app: AppHandle, lab: Shared<'_>) -> Result<()> {
     let lab = lab.inner().clone();
@@ -157,6 +168,8 @@ pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
             "captureWorking": capture::is_working(&app, settings.capture_key()),
             "craftKey": settings.craft_key(),
             "craftWorking": capture::is_working(&app, settings.craft_key()),
+            "tabKey": settings.tab_key(),
+            "tabWorking": capture::is_working(&app, settings.tab_key()),
             "settings": settings,
             "active": lab.root().active_build().ok().as_deref().and_then(build_name),
             "builds": builds,
@@ -171,11 +184,14 @@ pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
 pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) -> Result<()> {
     let lab = lab.inner().clone();
     let old = Settings::load(lab.root());
-    if !settings.craft_key().is_empty() && settings.craft_key() == settings.capture_key() {
-        return Err(CommandError::new("shortcut_in_use", "each action needs its own shortcut").with(json!({ "key": settings.craft_key() })));
+    let keys = [settings.capture_key(), settings.craft_key(), settings.tab_key()];
+    if let Some(repeated) = (1..keys.len()).find(|i| !keys[*i].is_empty() && keys[..*i].contains(&keys[*i])) {
+        let key = keys[repeated];
+        return Err(CommandError::new("shortcut_repeated", "each action needs its own shortcut").with(json!({ "key": key })));
     }
     capture::replace_shortcut(&app, old.capture_key(), settings.capture_key())?;
     capture::replace_shortcut(&app, old.craft_key(), settings.craft_key())?;
+    capture::replace_shortcut(&app, old.tab_key(), settings.tab_key())?;
     if old.plan != settings.plan {
         lab.forget_snapshots();
     }

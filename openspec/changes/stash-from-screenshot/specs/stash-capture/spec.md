@@ -30,11 +30,11 @@ O app SHALL mostrar itens e quantidades ao lado da imagem, marcar os incertos e 
 - **THEN** o app mostra a remoção antes de salvar
 
 ### Requirement: Destino da imagem
-O app SHALL dizer antes do primeiro uso se a imagem fica no computador ou vai para o agente de IA da pessoa, e SHALL apagá-la depois da conferência.
+O app SHALL ler a imagem no computador, dizer isso antes do primeiro uso e apagá-la depois da conferência. O app MUST NOT enviar nem salvar a imagem.
 
-#### Scenario: Leitura pelo agente
-- **WHEN** a leitura usa o agente
-- **THEN** a pessoa é avisada de que a imagem vai pela conta dela e pode cancelar
+#### Scenario: Conferência terminada
+- **WHEN** a pessoa guarda ou descarta a leitura
+- **THEN** a imagem deixa de existir no app
 
 ### Requirement: Aba não reconhecida
 O app SHALL dizer quando não reconhecer a aba, sem chutar itens.

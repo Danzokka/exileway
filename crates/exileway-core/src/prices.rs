@@ -11,7 +11,7 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const EXCHANGE: &str = "https://poe.ninja/poe2/api/economy/exchange/current/overview";
-const ICONS: &str = "https://assets.poe.ninja/";
+pub(crate) const ICONS: &str = "https://assets.poe.ninja/";
 /// Parts of the currency exchange.
 pub const KINDS: [&str; 14] = [
     "Currency",

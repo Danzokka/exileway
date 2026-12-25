@@ -12,6 +12,7 @@ state.search = { slot: 'Boots', goal: 'balanced', max: '', coin: 'chaos', ...sta
 delete state.buy;
 state.stash = state.stash || {};
 state.stashLog = state.stashLog || [];
+state.tabs = state.tabs || [];
 state.models = { claude: 'sonnet', ...state.models };
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
 
@@ -48,6 +49,7 @@ const api = {
   buildCode: () => call('build_code'),
   sendToPob: () => call('send_to_pob'),
   openPob: () => call('open_pob'),
+  readStash: bytes => call('read_stash', bytes),
   gameCheck: () => call('game_check'),
   gameAllow: allowed => call('game_allow', { allowed }),
   gameForget: () => call('game_forget'),

@@ -25,6 +25,8 @@ pub struct Settings {
     pub capture_key: Option<String>,
     /// Shortcut that suggests how to craft the item under the cursor; an empty text turns it off.
     pub craft_key: Option<String>,
+    /// Shortcut that reads the stash tab from one picture of the game; off until the player turns it on.
+    pub tab_key: Option<String>,
 }
 
 impl Settings {
@@ -50,6 +52,11 @@ impl Settings {
     /// Craft shortcut in effect; empty when it is off.
     pub fn craft_key(&self) -> &str {
         self.craft_key.as_deref().unwrap_or(DEFAULT_CRAFT_KEY)
+    }
+
+    /// Stash tab shortcut in effect; empty when it is off.
+    pub fn tab_key(&self) -> &str {
+        self.tab_key.as_deref().unwrap_or_default()
     }
 }
 

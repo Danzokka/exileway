@@ -165,6 +165,7 @@ async function checkEngine() {
 }
 listen('item-captured', async ({ payload }) => { if (!D) return; const { item } = await addItems(payload.text); announce(item); if (item?.slot) { state.compareSlot = item.slot; save(); } if (['compare', 'upgrades'].includes(ROUTE.id)) route(); });
 listen('stack-captured', async ({ payload }) => { if (!D) return; await needMarket(); countPile(payload); });
+listen('tab-read', ({ payload }) => { if (D) openTab(payload); });
 listen('capture-failed', ({ payload }) => { if (D) say({ icon: glyph('warn'), text: errorText(payload) }); });
 const WATCH_MS = 5000;
 const watchBuild = () => { if (D && TAURI && !LIVE_ENGINE.collecting && (!document.hidden || LIVE_ENGINE.awaiting)) checkEngine(); };

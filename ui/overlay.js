@@ -68,7 +68,9 @@ function counted({ pile: { stack, quote, exalted } }) {
   return `${head(quote.icon ? `<img src="${esc(quote.icon)}" alt="">` : '', quote.name, `${priceText(quote.divine, { exalted })} cada`)}<p class="ver up">${priceText(quote.divine * stack.count, { exalted })}</p>
     <div class="say"><p>${stack.piled ? `${fmt(stack.count)} na pilha, anotado no seu stash.` : 'Somei 1 no seu stash.'} ${Math.abs(week) < 1 ? 'Preço estável em 7 dias.' : `<span class="${tone(week)}">${sgn(week)}%</span> em 7 dias.`}</p></div>`;
 }
-const VIEWS = { busy, failed, rated, crafted, counted };
+const reading = () => busy().replace('Medindo no seu personagem', 'Lendo a aba do stash');
+const tab = ({ items, doubts }) => `${head('', `${items} ${items === 1 ? 'item lido' : 'itens lidos'}`, doubts ? `${doubts} para conferir` : 'Todos com leitura clara').replace('<div class="pic"></div>', '')}<div class="say"><p>Confira e guarde no ExileWay.</p></div>`;
+const VIEWS = { busy, failed, rated, crafted, counted, reading, tab };
 
 function roll(el) {
   if (!el || calm.matches) return;
@@ -91,7 +93,7 @@ event.listen('measurement', ({ payload }) => {
   $('#buy')?.addEventListener('click', () => buy(payload.item.slot));
   roll($('#share', card));
   clearTimeout(timer);
-  if (payload.status !== 'busy') timer = setTimeout(hide, payload.status === 'crafted' ? CRAFT_MS : SHOWN_MS);
+  if (!['busy', 'reading'].includes(payload.status)) timer = setTimeout(hide, payload.status === 'crafted' ? CRAFT_MS : SHOWN_MS);
   fit();
 });
 event.listen('icons', ({ payload: { title, icons } }) => {

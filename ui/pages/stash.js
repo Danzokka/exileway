@@ -29,26 +29,29 @@ function paintStash() {
 
 PAGES.stash = {
   title: 'Stash', need: () => Promise.all([needMarket(), CHOICES || needChoices()]),
-  top: () => MARKET.data ? `<span class="m t2">preços do poe.ninja às ${readAt()}</span><span class="sp"></span>${Object.keys(state.stash).length ? button('Esvaziar', { icon: 'trash', kind: 'gh', data: 'id="stash-clear"' }) : ''}${button('Somar um item', { icon: 'plus', data: 'id="stash-add" aria-haspopup="listbox"' })}` : '<span class="sp"></span>',
+  top: () => TAB.rows ? '<span class="m t2">Confira a leitura antes de guardar</span><span class="sp"></span>' : MARKET.data ? `<span class="m t2">preços do poe.ninja às ${readAt()}</span><span class="sp"></span>${Object.keys(state.stash).length ? button('Esvaziar', { icon: 'trash', kind: 'gh', data: 'id="stash-clear"' }) : ''}${button('Somar um item', { icon: 'plus', data: 'id="stash-add" aria-haspopup="listbox"' })}${Object.keys(state.stash).length ? button('Ler uma aba', { icon: 'import', kind: 'pri', data: 'data-tab-help' }) : ''}` : '<span class="sp"></span>',
   html() {
     if (!MARKET.data) return marketDown();
+    if (TAB.rows) return tabHtml();
     const all = piles();
-    if (!all.length) return empty('Quanto vale o seu stash?', `No jogo, ponha o mouse em cada pilha e aperte ${stashKey()}. O app lê uma pilha por aperto, soma em divine e guarda aqui.<br><br>A GGG não está liberando a leitura automática do stash para aplicativos novos.`, button('Somar um item à mão', { icon: 'plus', kind: 'pri', data: 'id="stash-first-add"' }));
+    if (!all.length) return empty('Quanto vale o seu stash?', `Leia uma aba inteira por imagem, ou ponha o mouse em cada pilha no jogo e aperte ${stashKey()}.`, `<div class="acts" style="justify-content:center">${button('Ler uma aba', { icon: 'import', kind: 'pri', data: 'data-tab-help' })}${button('Somar um item à mão', { icon: 'plus', data: 'id="stash-first-add"' })}</div>`);
     return `<section class="worth"><div><span class="m">O seu stash vale</span><div class="bigv" id="stash-worth"></div><span id="stash-note"></span></div>${state.stashLog.length > 1 ? '<div class="plot" id="stash-plot"></div>' : '<p class="m" style="align-self:center;max-width:420px">O gráfico começa amanhã: o app guarda um valor por dia.</p>'}</section>
       <div class="row stk" style="grid-template-columns:minmax(0,1fr) 380px;align-items:start">${panel('O que você tem', `<div id="piles">${all.map(stashRow).join('')}</div>`, { flush: true, action: `<span class="m" style="padding-right:6px">No jogo: mouse na pilha e ${stashKey()}</span>` })}
       <div class="stack">${panel('Caindo de preço, venda primeiro', '<div id="stash-first"></div>')}${panel('Onde está o valor', '<div id="stash-top"></div>')}</div></div>`;
   },
   run() {
     wireAgain(); if (!MARKET.data) return;
+    $$('[data-tab-help]').forEach(b => { b.onclick = openTabHelp; });
+    if (TAB.rows) return runTab();
     const add = owner => openMenu(owner, [...MARKET.data.items].sort((a, b) => b.volume - a.volume).map(q => [q.name, q.name, { icon: quotePic(q), end: priceHtml(q.divine) }]), { width: 340, pick: name => { putPile(name, pileOf(name) + 1); route(); }, head: '<p class="m" style="padding:6px 10px">Digite para achar. Os que mais giram vêm primeiro.</p>' });
     ['#stash-add', '#stash-first-add'].forEach(id => $(id)?.addEventListener('click', e => add(e.currentTarget)));
     if (!Object.keys(state.stash).length) return;
     paintStash();
     if ($('#stash-plot')) lineChart('stash-plot', { labels: state.stashLog.map(p => p.day.slice(8) + '/' + p.day.slice(5, 7)), values: state.stashLog.map(p => p.worth), format: v => fmt(v, v < 10 ? 1 : 0), tip: i => [state.stashLog[i].day.split('-').reverse().join('/'), [`${fmt(state.stashLog[i].worth, 2)} div`]] });
     onSteps($('#piles'), (name, n) => { if (!n) return drop(name); putPile(name, n); paintStash(); });
-    const back = (was, text) => { say({ icon: glyph('trash'), text, value: 'Desfazer', run: () => { state.stash = { ...was, ...state.stash }; save(); if (ROUTE.id === 'stash') route(); } }); route(); };
+    const back = (was, text, tabs) => { say({ icon: glyph('trash'), text, value: 'Desfazer', run: () => { state.stash = { ...was, ...state.stash }; if (tabs) state.tabs = tabs; save(); if (ROUTE.id === 'stash') route(); } }); route(); };
     const drop = name => { const was = { ...state.stash }; delete state.stash[name]; save(); back({ [name]: was[name] || 1 }, `${name} saiu do stash`); };
     $('#page').onclick = e => { const open_ = e.target.closest('[data-open]'), out = e.target.closest('[data-out]'); if (ROUTE.id !== 'stash') return; if (open_) openQuote(open_.dataset.open); else if (out) drop(out.dataset.out); };
-    $('#stash-clear').onclick = () => { const was = state.stash; state.stash = {}; save(); back(was, 'Stash esvaziado'); };
+    $('#stash-clear').onclick = () => { const was = state.stash, tabs = state.tabs; state.stash = {}; state.tabs = []; save(); back(was, 'Stash esvaziado', tabs); };
   }
 };

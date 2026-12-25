@@ -33,7 +33,7 @@ pub(crate) enum Detail {
 /// Copies the item under the cursor and gives the clipboard back. Outside the game nothing is typed, and what the
 /// player already copied counts. `letter` is the key of the shortcut, when it is a letter or a digit.
 pub(crate) fn copy_item(detail: Detail, letter: Option<u16>) -> Result<Copied, CopyError> {
-    if !input::is_game_in_front() {
+    if !is_in_front() {
         return read_item().map(|text| Copied { text, by_app: false });
     }
     let saved = Saved::take();
@@ -43,6 +43,10 @@ pub(crate) fn copy_item(detail: Detail, letter: Option<u16>) -> Result<Copied, C
     let text = read_item();
     saved.restore();
     text.map(|text| Copied { text, by_app: true })
+}
+
+pub(crate) fn is_in_front() -> bool {
+    input::is_game_in_front()
 }
 
 fn read_item() -> Result<String, CopyError> {

@@ -84,6 +84,12 @@ pub enum Error {
     /// The panels were never calculated.
     #[error("nothing collected yet: click Recalculate in the app or run exway collect")]
     NotCollected,
+    /// The file is not a picture.
+    #[error("this is not a picture")]
+    NotAPicture,
+    /// The picture has no item of the exchange in a stash tab.
+    #[error("no stash tab in the picture")]
+    NoStashTab,
     /// The log of the game is not in this place.
     #[error("the log of the game is not there")]
     NoGameLog,
@@ -120,6 +126,8 @@ impl Error {
             Error::NoUsefulMods(_) => "no_useful_mods",
             Error::NotCollected => "not_collected",
             Error::NoPlan => "no_plan",
+            Error::NotAPicture => "not_a_picture",
+            Error::NoStashTab => "no_stash_tab",
             Error::NoGameLog => "no_game_log",
             Error::UnknownStage(_) => "unknown_stage",
         }

@@ -10,6 +10,7 @@ mod error;
 mod game;
 mod migration;
 mod overlay;
+mod screen;
 mod state;
 mod update;
 
@@ -47,7 +48,7 @@ fn main() -> anyhow::Result<()> {
         .setup(move |app| {
             overlay::create(app.handle())?;
             // A shortcut in use by another program does not stop the app: the settings screen shows it.
-            for key in [settings.capture_key(), settings.craft_key()] {
+            for key in [settings.capture_key(), settings.craft_key(), settings.tab_key()] {
                 let _ = capture::replace_shortcut(app.handle(), "", key);
             }
             Ok(())
@@ -74,6 +75,7 @@ fn main() -> anyhow::Result<()> {
             commands::game_forget,
             commands::game_folder,
             commands::game_claim,
+            commands::read_stash,
             commands::recollect,
             commands::choices,
             commands::choose,

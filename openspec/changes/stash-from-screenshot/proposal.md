@@ -15,4 +15,4 @@ Contar pilha por pilha é lento, e o jogo só copia um item por vez. Uma imagem 
 
 
 ## Impact
-- `app/src-tauri/src` (captura da janela e atalho), `crates/exileway-core`, `crates/exileway-assistant` (se o agente ler imagens), `ui/pages/stash.js`, README e texto de privacidade, que hoje dizem que o app não lê a tela.
+- `app/src-tauri/src` (captura da janela e atalho), `crates/exileway-core`, `crates/exileway-vision` (leitura da imagem), `ui/pages/stash.js`, README e texto de privacidade, que hoje dizem que o app não lê a tela.
