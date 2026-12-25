@@ -73,6 +73,12 @@ impl Root {
         found
     }
 
+    /// Class and level of the newest copy of a build, without reading the rest of it.
+    pub fn who(&self, name: &str) -> Option<(String, u32)> {
+        let copies = saved_builds().chain([self.local_builds()]).map(|dir| dir.join(format!("{name}.xml")));
+        who_in(&fs::read_to_string(copies.max_by_key(|file| modified_at(file))?).ok()?)
+    }
+
     /// The build chosen in the settings, or the newest one.
     ///
     /// # Errors
@@ -120,6 +126,13 @@ fn build_at(path: &Path) -> Option<Build> {
     Some(Build { name: path.file_stem()?.to_str()?.into(), modified: modified_at(path)? })
 }
 
+fn who_in(xml: &str) -> Option<(String, u32)> {
+    let tag = xml.split_once("<Build ")?.1.split_once('>')?.0;
+    let field = |key: &str| tag.split_once(&format!("{key}=\""))?.1.split_once('"').map(|(value, _)| value);
+    let class = field("ascendClassName").filter(|name| !name.is_empty() && *name != "None").or_else(|| field("className"))?;
+    Some((class.into(), field(" level").or_else(|| field("level"))?.parse().ok()?))
+}
+
 /// Windows user folders: the current one, or every one under `/mnt/c` when running on WSL.
 pub(crate) fn windows_homes() -> Vec<PathBuf> {
     if cfg!(windows) {
@@ -151,6 +164,16 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn class_and_level_come_from_the_build_tag() {
+        let who = who_in;
+        let shadow =
+            r#"<PathOfBuilding2><Build level="90" ascendClassName="Infiltrator" characterLevelAutoMode="false" className="Shadow">"#;
+        assert_eq!(who(shadow), Some(("Infiltrator".into(), 90)));
+        assert_eq!(who(r#"<Build className="Ranger" ascendClassName="None" level="1"/>"#), Some(("Ranger".into(), 1)));
+        assert_eq!(who("<Tree/>"), None);
+    }
 
     #[test]
     fn build_name_stays_in_the_builds_folder() {

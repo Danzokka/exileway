@@ -11,7 +11,7 @@ use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 use std::thread;
-use std::time::Instant;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_global_shortcut::{Builder, GlobalShortcutExt, Shortcut, ShortcutState};
@@ -56,7 +56,9 @@ fn take_item(app: &AppHandle, detail: Detail) -> Option<String> {
             copied.text
         }
         Err(error) => {
-            overlay::show(app, Measurement::Failed { error: error.into() });
+            let error = CommandError::from(error);
+            let _ = app.emit_to(MAIN_WINDOW, "capture-failed", &error);
+            overlay::show(app, Measurement::Failed { error });
             return None;
         }
     };
@@ -110,7 +112,8 @@ fn measure(app: &AppHandle) {
 fn log(app: &AppHandle, line: &str) {
     let path = app.state::<Arc<Lab>>().root().as_path().join("cache").join("shortcut.log");
     if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(file, "{} {line}", env!("CARGO_PKG_VERSION"));
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+        let _ = writeln!(file, "{now} {} {line}", env!("CARGO_PKG_VERSION"));
     }
 }
 

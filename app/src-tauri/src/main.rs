@@ -67,6 +67,8 @@ fn main() -> anyhow::Result<()> {
             commands::import_build,
             commands::build_code,
             commands::send_to_pob,
+            commands::open_pob,
+            commands::use_build,
             commands::recollect,
             commands::choices,
             commands::choose,

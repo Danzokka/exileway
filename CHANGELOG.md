@@ -2,6 +2,9 @@
 
 ## Próxima versão
 
+- Troque de personagem no topo da barra da esquerda, com classe, nível e data de cada um. Quem já foi medido volta na hora.
+- O app percebe sozinho quando você salva no Path of Building e mede de novo. Se o save não mudou, "Atualizar" diz de quando ele é e mostra como trazer o personagem de hoje.
+- Alt+X e Alt+C esperam você soltar as teclas antes de copiar o item, e a falha também aparece na janela do app.
 - Mercado: preço, gráfico de 7 dias e volume das moedas, runas, essências, omens e gemas brutas, com dados do poe.ninja.
 - Stash: ponha o mouse numa pilha no jogo e aperte Alt+X. O app soma tudo em divine, guarda um valor por dia e mostra o que está caindo de preço. Também dá para somar à mão.
 - Dano real: escolha o alvo, a distância, o tempo batendo e as condições que você mantém na luta. A conta é do motor do Path of Building, com o ganho medido de cada condição.

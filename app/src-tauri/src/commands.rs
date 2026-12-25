@@ -1,13 +1,12 @@
 use crate::capture;
 use crate::error::{CommandError, Result};
-use crate::state::Lab;
+use crate::state::{modified_ms, Lab};
 use exileway_assistant::Effort;
-use exileway_core::{planner, share, Settings};
+use exileway_core::{planner, share, Build, Settings};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::UNIX_EPOCH;
 use tauri::async_runtime::spawn_blocking;
 use tauri::{AppHandle, State, Url};
 
@@ -28,8 +27,8 @@ pub(crate) async fn health(lab: Shared<'_>) -> Result<Value> {
     let lab = lab.inner().clone();
     blocking(move || {
         let build = lab.root().active_build()?;
-        let modified = fs::metadata(&build).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok());
-        Ok(json!({ "build": build_name(&build), "modified": modified.map(|m| m.as_millis() as u64) }))
+        let newest = lab.root().builds().into_iter().next();
+        Ok(json!({ "build": build_name(&build), "modified": modified_ms(&build), "newest": newest }))
     })
     .await
 }
@@ -77,11 +76,27 @@ pub(crate) async fn send_to_pob(lab: Shared<'_>) -> Result<Value> {
     let lab = lab.inner().clone();
     blocking(move || {
         let name = share::send_to_pob(lab.root())?;
-        let program = dirs::config_dir().map(|dir| dir.join(POB_PROGRAM)).filter(|path| path.is_file());
-        let opened = program.is_some_and(|path| tauri_plugin_opener::open_path(path, None::<&str>).is_ok());
-        Ok(json!({ "name": name, "opened": opened }))
+        Ok(json!({ "name": name, "opened": start_pob() }))
     })
     .await
+}
+
+fn start_pob() -> bool {
+    let program = dirs::config_dir().map(|dir| dir.join(POB_PROGRAM)).filter(|path| path.is_file());
+    program.is_some_and(|path| tauri_plugin_opener::open_path(path, None::<&str>).is_ok())
+}
+
+/// Opens Path of Building as it is; false when it is not in the usual folder.
+#[tauri::command]
+pub(crate) async fn open_pob() -> Result<bool> {
+    blocking(|| Ok(start_pob())).await
+}
+
+/// Changes the character in use; true when its saved measurements are already on the screen files.
+#[tauri::command]
+pub(crate) async fn use_build(lab: Shared<'_>, name: String) -> Result<bool> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.use_build(&name)).await
 }
 
 #[tauri::command]
@@ -96,6 +111,11 @@ pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
     let lab = lab.inner().clone();
     blocking(move || {
         let settings = Settings::load(lab.root());
+        let describe = |build: Build| {
+            let (class, level) = lab.root().who(&build.name).unzip();
+            json!({ "name": build.name, "modified": build.modified, "class": class, "level": level })
+        };
+        let builds: Vec<Value> = lab.root().builds().into_iter().map(describe).collect();
         Ok(json!({
             "captureKey": settings.capture_key(),
             "captureWorking": capture::is_working(&app, settings.capture_key()),
@@ -103,7 +123,7 @@ pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
             "craftWorking": capture::is_working(&app, settings.craft_key()),
             "settings": settings,
             "active": lab.root().active_build().ok().as_deref().and_then(build_name),
-            "builds": lab.root().builds(),
+            "builds": builds,
             "plans": planner::plans(),
             "agents": exileway_assistant::installed(),
         }))
@@ -120,6 +140,9 @@ pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) 
     }
     capture::replace_shortcut(&app, old.capture_key(), settings.capture_key())?;
     capture::replace_shortcut(&app, old.craft_key(), settings.craft_key())?;
+    if old.plan != settings.plan {
+        lab.forget_snapshots();
+    }
     blocking(move || Ok(settings.save(lab.root())?)).await
 }
 

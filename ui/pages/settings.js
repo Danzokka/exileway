@@ -1,6 +1,8 @@
 const UPDATE = { state: null, error: '', busy: '' };
+/* the date of the save tells an old character from today's */
 const ago = ms => { const days = Math.round((Date.now() - ms) / 864e5); return days < 1 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`; };
-const buildOptions = () => CHOICES.builds.map(b => [b.name, b.name, { icon: `<span class="big">${navIcon('character')}</span>`, end: `salvo ${ago(b.modified)}`, note: D && b.name === D.build ? `${esc(D.char.asc || D.char.class)}, nível ${D.char.level}` : '' }]);
+const buildOptions = () => CHOICES.builds.map(b => [b.name, b.name, { icon: `<span class="big">${navIcon('character')}</span>`, end: `salvo ${ago(b.modified)}`, note: whoIs(b) }]);
+const whoIs = b => b.level ? `${esc(b.class)}, nível ${b.level}` : '';
 const planOptions = () => [['', 'O mais recente da sua ascendência', { icon: `<span class="big">${glyph('spark')}</span>`, note: 'O app escolhe sozinho' }], ...CHOICES.plans.map(p => [p.id, p.title, { icon: `<span class="big">${glyph('book')}</span>`, note: `de ${esc(p.author || 'autor desconhecido')}` }])];
 
 /* a build from a site or from another person, and the way back to Path of Building */
@@ -13,6 +15,7 @@ function wireImport() {
     try { name = await api.importBuild(field.value); await needChoices(); } catch (e) { $('#imp-note').textContent = errorText(e); field.focus(); }
     b.innerHTML = `${glyph('import')}<span>Importar e medir</span>`; b.disabled = !!name; if (!name) return;
     delete PICKED.build; say({ icon: glyph('check'), text: `${name} importado` });
+    if (field.closest('#side')) closeSide();
     if (ROUTE.id === 'settings' && D) go('settings'); else if ($('#wait')) $('#wait').innerHTML = `Medindo peças, suportes e níveis. Leva um ou dois minutos.${meter(0)}`;
     recollect();
   };
@@ -41,7 +44,7 @@ PAGES.settings = {
   html() {
     if (!CHOICES) return empty('Abra pelo aplicativo', 'As configurações só existem no app instalado.');
     const c = CHOICES, used = c.agents.find(a => a.agent === state.agent)?.agent || c.agents[0]?.agent;
-    return `<div>${section_('character', 'Personagem', 'O build que o app mede, salvo no seu Path of Building.', `${select('set-build', buildOptions(), PICKED.build ?? c.active, { label: 'Build', full: true })}<div class="acts">${button('Abrir no Path of Building', { icon: 'ext', data: 'id="to-pob"' })}${button('Copiar o código', { icon: 'copy', kind: 'gh', data: 'id="copy-code"' })}</div>`)}
+    return `<div class="body-sets">${section_('character', 'Personagem', 'O build que o app mede, salvo no seu Path of Building.', `${select('set-build', buildOptions(), PICKED.build ?? c.active, { label: 'Build', full: true })}<div class="acts">${button('Abrir no Path of Building', { icon: 'ext', data: 'id="to-pob"' })}${button('Copiar o código', { icon: 'copy', kind: 'gh', data: 'id="copy-code"' })}</div>`)}
       ${section_('import', 'Importar', 'Traga um personagem por link ou código. O login da conta do jogo fica no Path of Building: a GGG não está liberando aplicativos novos.', importForm())}
       ${section_('book', 'Guia', 'A build que você segue. Ela aparece na Trilha e na Árvore.', `${select('set-plan', planOptions(), PICKED.plan ?? (c.settings.plan || ''), { label: 'Guia', full: true })}${button('Como trazer outro guia', { icon: 'down', kind: 'gh', data: 'id="guide-how" aria-expanded="false" style="justify-self:start;align-self:start"' })}<div id="guide-steps" hidden>${guideSteps()}</div><div class="acts" id="save-row"><button type="button" class="btn pri" id="set-save"></button><span class="m" id="save-note"></span></div>`)}
       ${section_('keys', 'Atalhos no jogo', 'Deixe o mouse no item e aperte. O app lê o item uma vez a cada aperto.', `<div id="keys">${Object.keys(KEYS).map(keyRow).join('')}</div>`)}

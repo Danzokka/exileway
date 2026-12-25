@@ -1,5 +1,5 @@
 const DOLL = { 'Weapon 1': [0, 0, 2, 4], 'Weapon 2': [6, 0, 2, 4], Helmet: [3, 0, 2, 2], 'Body Armour': [3, 2, 2, 3], Amulet: [5, 1, 1, 1], 'Ring 1': [2, 3, 1, 1], 'Ring 2': [5, 3, 1, 1], Gloves: [1, 4, 2, 2], Boots: [5, 4, 2, 2], Belt: [3, 5, 2, 1], 'Flask 1': [1, 6, 1, 2], 'Flask 2': [6, 6, 1, 2], 'Charm 1': [2.5, 6, 1, 1], 'Charm 2': [3.5, 6, 1, 1], 'Charm 3': [4.5, 6, 1, 1] };
-const LENSES = [['CombinedDPS', 'DPS', 'quanto do DPS some sem a peça'], ['TotalEHP', 'Vida efetiva', 'quanto da vida efetiva some sem a peça'], ['tiers', 'Tiers', 'mods de cada peça: dourado é T1, azul é tier alto']];
+const LENSES = [['CombinedDPS', 'DPS', 'quanto do DPS some sem a peça'], ['TotalEHP', 'Vida efetiva', 'quanto da vida efetiva some sem a peça']];
 const EHP_NOTE = 'O tamanho do golpe que você aguenta|Junta vida, escudo, resistências, armadura e evasão';
 const SPIRIT_NOTE = 'Spirit|Auras e invocações reservam uma parte|Se passar do que você tem, alguma fica desligada';
 const swapped = slot => state.wset === 2 && slot.startsWith('Weapon') ? `${slot} Swap` : slot;
@@ -42,6 +42,8 @@ const damageShare = () => {
 };
 const gemLevelColumns = () => columns(D.gemLevels.map(g => ({ label: g.level, value: g.dps, text: fmt(g.dps), tone: g.level === mainGem().level ? 'on' : '', tip: tip(`Nível ${g.level}`, `${fmt(g.dps)} de DPS`, `${sgn(pct(g.dps, D.base.CombinedDPS), 1)}%`) })));
 
+const levelChart = () => `<div class="lvls"><p class="m">DPS por nível da gema</p>${gemLevelColumns()}</div>`;
+
 /* one line per stat that a step changes */
 const stepGain = (now, before) => {
   const by = k => Math.round(now[k] - before[k]), stats = ['CombinedDPS', 'SpiritUnreserved', 'TotalEHP'].filter(by).slice(0, 2);
@@ -52,7 +54,7 @@ const alertTags = list => list.map(a => tag(a.icon, a.text, 'wa')).join('');
 const STAT_IDS = ['CombinedDPS', 'TotalEHP', 'Life', 'EnergyShield', 'SpiritUnreserved'];
 PAGES.character = {
   title: 'Personagem',
-  top: () => `<span class="m t2">${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</span><span class="sp"></span>${button('Recalcular', { icon: 'refresh', kind: 'gh', data: 'data-recalc' })}`,
+  top: () => `<span class="m t2">${esc(D.char.asc || D.char.class)}, nível ${D.char.level}, salvo ${ago(D.modified)}</span><span class="sp"></span>${button('Atualizar', { icon: 'refresh', kind: 'gh', data: 'data-recalc' })}`,
   html: () => `<section class="vit"><div class="vdps"><span class="lab">${tinted('k_dps', 'ac')}<span class="t2">DPS com ${esc(mainGem().name)}</span></span><b id="st-CombinedDPS"></b><span id="st-by"></span>${fightLine()}</div>
       ${D.path.length ? '<div class="plot" id="path"></div>' : '<span></span>'}
       <div class="pools"><div class="pool">${tinted('k_life', 'life')}<span class="lab"><b class="b" id="st-Life"></b> de vida${D.base.EnergyShield ? ' e <b class="b" id="st-EnergyShield"></b> de escudo' : '<b id="st-EnergyShield" hidden></b>'}</span><b></b><div class="stk2" id="st-pool"></div></div>
@@ -63,15 +65,15 @@ PAGES.character = {
         ${panel('Defesa', '<div id="resists"></div><div class="at3" id="attrs"></div>', { id: 'defence-pan' })}
       ${panel('Melhorar agora', D.path.length ? '<div id="steps"></div>' : empty('Nada grátis para ajustar', 'O próximo ganho vem de comprar ou craftar.', button('Achar o que comprar', { data: 'data-go="upgrades/search"' })), { flush: true, icon: 'k_up', color: 'ok', action: button('Fila completa', { kind: 'gh', data: 'data-go="upgrades"' }), id: 'next-pan' })}
         <section class="pan" id="skill-pan"><header>${gemPic(mainGem().name)}<h2>${esc(mainGem().name)}</h2><span class="m">nível ${mainGem().level}</span><span class="sp"></span>${button('Testar trocas', { icon: 'swap', kind: 'gh', data: 'data-go="lab"' })}</header>
-          <div class="in" style="gap:16px">${socketRow()}${skillFacts()}<div>${damageShare()}</div><div><p class="m">DPS por nível da gema</p><div style="height:150px;display:flex">${gemLevelColumns()}</div></div></div></section></div>`,
+          <div class="in" style="gap:16px">${socketRow()}${skillFacts()}<div>${damageShare()}</div>${levelChart()}</div></section></div>`,
   run() {
     const doll = $('#doll');
     const light = () => {
-      doll.classList.toggle('tiers', state.lens === 'tiers'); $('#lens-note').textContent = `Nas peças: ${LENSES.find(l => l[0] === state.lens)[2]}`;
+      $('#lens-note').textContent = `Nas peças: ${LENSES.find(l => l[0] === state.lens)[2]}`;
       $$('button', doll).forEach(b => {
         const item = D.gear[b.dataset.i], bar = $('i', b), note = $('.v', b); if (!bar) return;
-        const part = state.lens === 'tiers' ? 0 : held(item, state.lens) / (D.base[state.lens] || 1);
-        bar.style.setProperty('--f', Math.min(1, part)); note.innerHTML = state.lens === 'tiers' ? affixMarks(item).replace(/ data-tip="[^"]*"/, '') : part >= .005 ? `${fmt(part * 100)}%` : ''; note.hidden = !note.innerHTML;
+        const part = held(item, state.lens) / (D.base[state.lens] || 1);
+        bar.style.setProperty('--f', Math.min(1, part)); note.textContent = part >= .005 ? `${fmt(part * 100)}%` : ''; note.hidden = !note.textContent;
       });
     };
     if (!LENSES.some(l => l[0] === state.lens)) state.lens = 'CombinedDPS';

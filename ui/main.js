@@ -5,7 +5,7 @@ const NAV = [
   ['Economia', [['market', 'Mercado'], ['stash', 'Stash']]]
 ];
 const navButton = (id, label, data = `data-go="${id}"`) => `<button type="button" ${data} aria-label="${label}">${navIcon(id)}<span>${label}</span></button>`;
-$('#nav').innerHTML = `<button type="button" class="finder" id="finder" aria-label="Buscar">${glyph('search').replace('class="g"', 'class="nv"')}<span>Buscar</span>${keyCaps('Ctrl+K')}</button>${NAV.map(([title, pages]) => `<small><i>${title}</i></small>${pages.map(([id, l]) => navButton(id, l)).join('')}`).join('')}<span class="sp"></span>${navButton('settings', 'Configurações')}<button type="button" id="fold" aria-label="Recolher a barra">${glyph('sidebar').replace('class="g"', 'class="nv"')}<span>Recolher</span><em>Ctrl B</em></button>`;
+$('#nav').innerHTML = `<button type="button" id="who" class="who" aria-haspopup="listbox" aria-label="Trocar de personagem"></button><button type="button" class="finder" id="finder" aria-label="Buscar">${glyph('search').replace('class="g"', 'class="nv"')}<span>Buscar</span>${keyCaps('Ctrl+K')}</button>${NAV.map(([title, pages]) => `<small><i>${title}</i></small>${pages.map(([id, l]) => navButton(id, l)).join('')}`).join('')}<span class="sp"></span>${navButton('settings', 'Configurações')}<button type="button" id="fold" aria-label="Recolher a barra">${glyph('sidebar').replace('class="g"', 'class="nv"')}<span>Recolher</span><em>Ctrl B</em></button>`;
 
 const ROUTE = { id: '', turn: 0 };
 /* `to` is a page, or page/part to open one piece of it */
@@ -35,7 +35,7 @@ addEventListener('hashchange', route);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go],[data-chat],[data-recalc],[data-paste]'); if (!b) return;
   if ('paste' in b.dataset) return openPaste();
-  if (b.dataset.go) { if (CHAT_COVERS.matches && b.closest('#chat')) closeChat(); go(b.dataset.go); } else if ('chat' in b.dataset) toggleChat(); else recollect();
+  if (b.dataset.go) { if (CHAT_COVERS.matches && b.closest('#chat')) closeChat(); go(b.dataset.go); } else if ('chat' in b.dataset) toggleChat(); else refreshCharacter();
 });
 
 function fold(on = !state.slim) { state.slim = on; save(); $('#app').classList.toggle('slim', on); $('#fold').setAttribute('aria-label', on ? 'Expandir a barra' : 'Recolher a barra'); }
@@ -47,7 +47,7 @@ addEventListener('load', e => { const i = e.target; if (i.tagName === 'IMG' && i
 
 /* search: what to do first, then where to go and what the character has */
 const COMMANDS = () => [
-  ['Ações', [{ icon: glyph('paste'), label: 'Medir um item', run: () => go('compare', 'paste') }, { icon: glyph('search'), label: 'Achar o que comprar', run: () => go('upgrades', 'search') }, { icon: glyph('import'), label: 'Importar um personagem', run: () => go('settings', 'import') }, { icon: glyph('refresh'), label: 'Recalcular', run: recollect }, { icon: navIcon('assistant'), label: 'Perguntar ao assistente', keys: 'Ctrl+J', run: openChat }]],
+  ['Ações', [{ icon: glyph('paste'), label: 'Medir um item', run: () => go('compare', 'paste') }, { icon: glyph('search'), label: 'Achar o que comprar', run: () => go('upgrades', 'search') }, { icon: glyph('import'), label: 'Importar um personagem', run: () => go('settings', 'import') }, { icon: glyph('refresh'), label: 'Atualizar o personagem', run: refreshCharacter }, { icon: navIcon('assistant'), label: 'Perguntar ao assistente', keys: 'Ctrl+J', run: openChat }]],
   ['Telas', [...NAV.flatMap(([, pages]) => pages), ['settings', 'Configurações']].map(([id, label]) => ({ icon: navIcon(id), label, run: () => { go(id); $('#page').focus(); } }))],
   ['Equipamento', Object.entries(D.gear).map(([slot, i]) => ({ icon: itemPic(i.name, i.base), label: i.name, tone: i.rarity, note: slotName(slot), run: () => openFrom('gear', () => openGear(slot)) }))],
   ['Skills', D.groups.map((g, i) => ({ icon: gemPic(g.gems[0].name), label: g.gems[0].name, note: g.dps > 1 ? `${fmt(g.dps)} de DPS` : `nível ${g.gems[0].level}`, run: () => openFrom('gems', () => openSkill(i)) }))]
@@ -101,7 +101,7 @@ function adopt(data) {
   D = data; T = null; LAB.result = null; $('#app').classList.remove('blank');
   if (state.labOf !== labKey() || !state.lab?.swaps) { state.labOf = labKey(); state.lab = freshLab(); }
   if (!stageAt(state.stage)) state.stage = ''; if (!stageAt(state.treeStage)) state.treeStage = '';
-  LIVE_ENGINE.modified = D.modified; save(); route(); setIdle(idleMessage());
+  LIVE_ENGINE.modified = D.modified; paintWho(); save(); route(); setIdle(idleMessage());
 }
 function progressText({ step, done, total }) { return step === 'engine' ? ['Carregando o motor', 0] : done < total ? ['Recalculando', done / total] : ['Finalizando', 1]; }
 async function recollect() {
@@ -114,15 +114,58 @@ async function recollect() {
   catch (e) { complain(e); const wait = $('#wait'); if (wait) { wait.textContent = ''; $$('#builds .go').forEach(x => { x.innerHTML = glyph('right'); }); } }
   stop(); LIVE_ENGINE.collecting = false; paintSave();
 }
+/* the character in use, and the others one click away */
+function paintWho() {
+  $('#who').innerHTML = `${navIcon('character')}<span><b class="t2">${esc(D.build)}</b><small class="t2">${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</small></span>${glyph('updown')}`;
+}
+const IMPORT = '+import';
+async function openWho() {
+  try { await needChoices(); } catch (e) { return complain(e); }
+  const face = `<span class="big">${navIcon('character')}</span>`;
+  openMenu($('#who'), [...(CHOICES?.builds || []).map(b => [b.name, b.name, { icon: face, note: whoIs(b), end: `salvo ${ago(b.modified)}` }]), [IMPORT, 'Trazer outro personagem', { icon: `<span class="big">${glyph('import')}</span>`, note: 'Por link ou código do Path of Building' }]],
+    { value: D.build, width: 340, pick: name => { if (name === IMPORT) openRefresh('Trazer outro personagem'); else if (name !== D.build) useBuild(name); } });
+}
+async function useBuild(name) {
+  if (LIVE_ENGINE.collecting) return say({ icon: glyph('k_clock'), text: 'Espere a medição terminar para trocar' });
+  try {
+    if (!await api.useBuild(name)) return recollect();
+    adopt(await api.data()); say({ icon: glyph('check'), text: `${name} em uso`, value: `${fmt(D.base.CombinedDPS)} de DPS` });
+  } catch (e) { complain(e); }
+}
+$('#who').onclick = openWho;
+
+/* measuring the same file again changes nothing, so an old file asks for a new one */
+async function refreshCharacter() {
+  if (LIVE_ENGINE.collecting) return;
+  let health; try { health = await api.health(); } catch (e) { return complain(e); }
+  if (!D || health.build !== D.build || health.modified !== D.modified) return recollect();
+  openRefresh('Atualizar o personagem');
+}
+function openRefresh(title) {
+  if (ROUTE.id === 'settings') return go('settings', 'import');
+  openSide(title, `<section class="sec"><p>O app mede o que está salvo no Path of Building. O último save de <b class="b">${esc(D.build)}</b> é nível <b class="b">${D.char.level}</b>, ${new Date(D.modified).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}.</p></section>
+    <section class="sec"><h3>Pelo Path of Building</h3><ol class="how2"><li>Abra o build e vá em <b>Import/Export Build</b>.</li><li>Importe a árvore e os itens do personagem.</li><li>Salve com ${keyCaps('Ctrl+S')}. O app percebe e mede sozinho.</li></ol>${button('Abrir o Path of Building', { icon: 'ext', kind: 'pri', data: 'id="open-pob"' })}</section>
+    <section class="sec"><h3>Por link ou código</h3>${importForm()}</section>
+    <section class="sec">${button('Medir de novo o mesmo save', { icon: 'refresh', kind: 'gh', data: 'id="same-save"' })}</section>`);
+  wireImport();
+  $('#open-pob').onclick = async () => { try { if (!await api.openPob()) say({ icon: glyph('warn'), text: 'Não achei o Path of Building nesta máquina' }); } catch (e) { complain(e); } };
+  $('#same-save').onclick = () => { closeSide(); recollect(); };
+}
+
 async function checkEngine() {
   let health = null; try { health = await api.health(); } catch {}
-  LIVE_ENGINE.on = !!health; if (!D) return;
-  setIdle(idleMessage());
-  if (health?.modified && health.modified !== LIVE_ENGINE.modified) { LIVE_ENGINE.modified = health.modified; say({ icon: glyph('refresh'), text: 'Seu build mudou no Path of Building', value: 'Recalcular', run: recollect }); }
+  const was = LIVE_ENGINE.on; LIVE_ENGINE.on = !!health; if (!D) return;
+  if (was !== LIVE_ENGINE.on) setIdle(idleMessage());
+  if (health?.modified && health.modified !== LIVE_ENGINE.modified) { LIVE_ENGINE.modified = health.modified; return recollect(); }
+  const fresh = health?.newest;
+  if (fresh && fresh.name !== D.build && fresh.modified > Math.max(D.modified, state.seenBuild || 0)) { state.seenBuild = fresh.modified; save(); say({ icon: navIcon('character'), text: `${fresh.name} foi salvo no Path of Building`, value: 'Usar', run: () => useBuild(fresh.name) }); }
 }
 listen('item-captured', async ({ payload }) => { if (!D) return; const { item } = await addItems(payload.text); announce(item); if (item?.slot) { state.compareSlot = item.slot; save(); } if (['compare', 'upgrades'].includes(ROUTE.id)) route(); });
 listen('stack-captured', async ({ payload }) => { if (!D) return; await needMarket(); countPile(payload); });
-addEventListener('focus', () => { if (D && TAURI && !LIVE_ENGINE.collecting) checkEngine(); });
+listen('capture-failed', ({ payload }) => { if (D) say({ icon: glyph('warn'), text: errorText(payload) }); });
+const WATCH_MS = 5000;
+const watchBuild = () => { if (D && TAURI && !LIVE_ENGINE.collecting && !document.hidden) checkEngine(); };
+addEventListener('focus', watchBuild); setInterval(watchBuild, WATCH_MS);
 
 /* first use */
 async function welcome(again) {
@@ -132,7 +175,7 @@ async function welcome(again) {
   try { await needChoices(); } catch (e) { return complain(e); }
   if (again && !CHOICES.builds.length) say({ icon: glyph('search'), text: 'Ainda não achei nenhum build' });
   page.innerHTML = CHOICES.builds.length
-    ? `<div class="void first" style="max-width:520px"><h2>Escolha o seu personagem</h2><p>São os builds salvos no seu Path of Building. Dá para trocar depois, em Configurações.</p><div id="builds" class="stack" style="gap:4px">${CHOICES.builds.map(b => `<button type="button" class="acct" data-name="${esc(b.name)}" style="background:var(--bg1);min-height:60px">${navIcon('character')}<span><b>${esc(b.name)}</b><small>salvo ${ago(b.modified)}</small></span><span class="go">${glyph('right')}</span></button>`).join('')}</div><p id="wait" role="status"></p><p class="m">Ou traga outro personagem:</p>${importForm()}</div>`
+    ? `<div class="void first" style="max-width:520px"><h2>Escolha o seu personagem</h2><p>São os builds salvos no seu Path of Building. Dá para trocar depois, em Configurações.</p><div id="builds" class="stack" style="gap:4px">${CHOICES.builds.map(b => `<button type="button" class="acct" data-name="${esc(b.name)}" style="background:var(--bg1);min-height:60px">${navIcon('character')}<span><b>${esc(b.name)}</b><small>${b.level ? `${whoIs(b)}, ` : ''}salvo ${ago(b.modified)}</small></span><span class="go">${glyph('right')}</span></button>`).join('')}</div><p id="wait" role="status"></p><p class="m">Ou traga outro personagem:</p>${importForm()}</div>`
     : `<div class="void first"><h2>Falta o seu personagem</h2><p>O app lê o personagem do Path of Building para Path of Exile 2.</p><ol><li><i>1</i><span>Instale o ${extLink('https://pathofbuilding.community', 'Path of Building Community')}.</span></li><li><i>2</i><span>Em Import/Export Build, entre com a sua conta e importe o personagem.</span></li><li><i>3</i><span>Salve o build com ${keyCaps('Ctrl+S')} e volte aqui.</span></li></ol>${button('Já salvei, procurar de novo', { icon: 'refresh', kind: 'pri', data: 'id="again"' })}<p class="m">Já tem um link ou código do Path of Building?</p>${importForm()}<p id="wait" role="status"></p></div>`;
   wireImport();
   $('#again')?.addEventListener('click', () => welcome(true));

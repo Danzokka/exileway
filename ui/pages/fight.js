@@ -48,13 +48,13 @@ function paintFight() {
   const total = landed(now.average), top = Math.max(total, now.standard), cut = now.threshold, open_ = landed(now.opening), end = landed(now.finish);
   const drain = now.mana.cost * f.uptime / 100 - now.mana.gain, lasts = drain > 0 ? now.mana.pool / drain : 0, slow = open_ ? (1 - cut) / open_ : 0, fast = end ? cut / end : 0, whole = slow + fast || 1;
   const versus = (label, value, c) => `<div><p><span>${label}</span><b>${fmt(value)}</b></p>${meter(value / (top || 1), { color: c })}</div>`;
-  box.innerHTML = `<b class="bign" style="font-size:48px;line-height:52px">${fmt(total)}</b><p class="was">${Math.abs(total - now.standard) >= 1 ? `${signed(pct(total, now.standard), 1, '%')} <span class="m">sobre o DPS do Path of Building</span>` : 'igual ao DPS do Path of Building'}</p>
-    <div class="vs">${versus('Dano real, por segundo', total, 'var(--ac)')}${versus('DPS do Path of Building', now.standard, 'var(--ink3)')}</div>
+  box.innerHTML = `<div><b class="bign" style="font-size:48px;line-height:52px">${fmt(total)}</b><p class="was">${Math.abs(total - now.standard) >= 1 ? `${signed(pct(total, now.standard), 1, '%')} <span class="m">sobre o DPS do Path of Building</span>` : 'igual ao DPS do Path of Building'}</p></div>
+    <div><div class="vs">${versus('Dano real, por segundo', total, 'var(--ac)')}${versus('DPS do Path of Building', now.standard, 'var(--ink3)')}</div>
     <p class="m" style="margin-bottom:6px">Ao longo da vida do alvo</p>
     <div class="life"><span style="--w:${slow / whole * 100}" data-tip="${esc(tip(`De 100% a ${fmt(cut * 100)}% da vida`, `${fmt(open_)} por segundo`))}">${fmt(open_)}<small>até sobrar ${fmt(cut * 100)}%</small></span><span style="--w:${fast / whole * 100}" data-tip="${esc(tip(`Últimos ${fmt(cut * 100)}% da vida`, `${fmt(end)} por segundo`, 'Conta os mods contra alvo com pouca vida'))}">${fmt(end)}<small>no fim</small></span></div>
-    <p class="d" style="font-size:12px;margin-top:5px">A largura é o tempo que cada parte leva.</p>
-    <div style="margin-top:14px">${[['k_dps', 'ac', 'Por acerto', fmt(now.hit)], ['m_speed', 'plain', mainGem().kind === 'spell' ? 'Usos por segundo' : 'Ataques por segundo', fmt(now.speed, 2)], ['m_mana', 'mana', 'Mana por segundo', `${sgn(-drain)}`]].map(([icon, c, l, v]) => `<div class="mrow" style="grid-template-columns:18px 1fr auto">${tinted(icon, c)}<span>${l}</span><b>${v}</b></div>`).join('')}</div>
-    <div class="note">${lasts ? tag('m_mana', lasts < 60 ? `Sem frasco, a mana acaba em ${fmt(lasts, lasts < 10 ? 1 : 0)} s batendo sem parar` : 'A mana aguenta mais de um minuto', lasts < 60 ? 'wa' : 'ok') : tag('m_mana', 'A mana se paga sozinha', 'ok')}</div>`;
+    <p class="d" style="font-size:12px;margin-top:5px">A largura é o tempo que cada parte leva.</p></div>
+    <div><div>${[['k_dps', 'ac', 'Por acerto', fmt(now.hit)], ['m_speed', 'plain', mainGem().kind === 'spell' ? 'Usos por segundo' : 'Ataques por segundo', fmt(now.speed, 2)], ['m_mana', 'mana', 'Mana por segundo', `${sgn(-drain)}`]].map(([icon, c, l, v]) => `<div class="mrow" style="grid-template-columns:18px 1fr auto">${tinted(icon, c)}<span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    <div class="note">${lasts ? tag('m_mana', lasts < 60 ? `Sem frasco, a mana acaba em ${fmt(lasts, lasts < 10 ? 1 : 0)} s batendo sem parar` : 'A mana aguenta mais de um minuto', lasts < 60 ? 'wa' : 'ok') : tag('m_mana', 'A mana se paga sozinha', 'ok')}</div></div>`;
 }
 
 PAGES.fight = {
@@ -62,13 +62,12 @@ PAGES.fight = {
   top: () => `<span class="m t2">${esc(mainGem().name)}</span><span class="sp"></span>${button('Voltar ao padrão do PoB', { icon: 'refresh', kind: 'gh', data: 'id="fight-reset"' })}`,
   html() {
     const f = fightState(), shots = Math.min(MOST_HITS, Math.max(FIGHT.now?.projectiles || 1, f.hits));
-    return `<div class="row fgt"><div class="stack">${panel('A luta', `<div class="fset"><div class="field"><span class="m">Alvo</span><div class="foe" id="foe" role="group" aria-label="Alvo">${ENEMIES.map(([k, l, note]) => `<button type="button" data-foe="${k}" aria-pressed="${k === f.enemy}"><b>${l}</b><small>${note}</small></button>`).join('')}</div></div>
+    return `<div class="row fgt">${panel('A luta', `<div class="fset"><div class="field"><span class="m">Alvo</span><div class="foe" id="foe" role="group" aria-label="Alvo">${ENEMIES.map(([k, l, note]) => `<button type="button" data-foe="${k}" aria-pressed="${k === f.enemy}"><b>${l}</b><small>${note}</small></button>`).join('')}</div></div>
         <div class="field"><span class="m">Distância do alvo<b class="b"><span id="far-n">${metres(f.distance)}</span> m</b></span>${slider('far', { min: 0, max: MAX_METRES * 10, value: f.distance, label: 'Distância do alvo em decímetros' })}</div>
         <div class="field"><span class="m">Tempo batendo<b class="b"><span id="up-n">${f.uptime}</span>%</b></span>${slider('up', { min: 10, max: 100, value: f.uptime, label: 'Tempo batendo, em porcentagem' })}</div>
-        <div class="field" id="hits-row"${shots > 1 ? '' : ' hidden'}><span class="m" data-tip="Acertos por uso no mesmo alvo|O Path of Building conta 1|Aumente se mais de um projétil acerta o mesmo alvo">Acertos por uso no mesmo alvo<b class="b" id="hits-n">${f.hits}</b></span>${slider('hits', { min: 1, max: Math.max(2, shots), value: f.hits, label: 'Acertos por uso no mesmo alvo' })}</div></div>`)}
+        <div class="field" id="hits-row"${shots > 1 ? '' : ' hidden'}><span class="m" data-tip="Acertos por uso no mesmo alvo|O Path of Building conta 1|Aumente se mais de um projétil acerta o mesmo alvo">Acertos por uso no mesmo alvo<b class="b" id="hits-n">${f.hits}</b></span>${slider('hits', { min: 1, max: Math.max(2, shots), value: f.hits, label: 'Acertos por uso no mesmo alvo' })}</div></div><p class="m" style="margin-top:18px">A conta é do motor do Path of Building. Ele mostra um retrato: pináculo a 2 m, com estas condições desligadas. Aqui você liga o que acontece na sua luta.</p>`)}
         ${panel('Condições que a sua build usa', '<div id="cond-mine"></div>', { flush: true })}
         ${panel('Efeitos que alguém pode te dar', '<div id="cond-others"></div>', { flush: true })}
-        <p class="m">A conta é do motor do Path of Building. Ele mostra um retrato: pináculo a 2 m, com estas condições desligadas. Aqui você liga o que acontece na sua luta.</p></div>
       <section class="pan out"><header><h2>Dano por segundo na luta</h2></header><div class="in" id="fight-out" aria-live="polite"></div></section></div>`;
   },
   run() {

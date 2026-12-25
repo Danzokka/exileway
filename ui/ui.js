@@ -243,7 +243,7 @@ function say(msg, { keep, log = true } = {}) {
 const complain = error => say({ icon: '<i class="dot" style="background:var(--no)"></i>', text: typeof error === 'string' ? error : errorText(error) });
 function paintLog() {
   const live = typeof LIVE_ENGINE === 'object' ? LIVE_ENGINE : {}, known = typeof D === 'object' && D;
-  const head = known ? `<div class="lh">${navIcon('character')}<span><b>${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</b><small>${esc(D.build)}, salvo ${ago(D.modified)}</small></span>${button('Recalcular', { icon: 'refresh', data: 'data-recalc' })}</div><p class="lm"><i class="dot${live.on ? '' : ' off'}"></i>${live.on ? 'Motor do Path of Building ligado' : 'Motor do Path of Building parado'}</p>` : '';
+  const head = known ? `<div class="lh">${navIcon('character')}<span><b>${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</b><small>${esc(D.build)}, salvo ${ago(D.modified)}</small></span>${button('Atualizar', { icon: 'refresh', data: 'data-recalc' })}</div><p class="lm"><i class="dot${live.on ? '' : ' off'}"></i>${live.on ? 'Motor do Path of Building ligado' : 'Motor do Path of Building parado'}</p>` : '';
   $('#log').innerHTML = head + ISLAND.log.map((m, i) => `<div class="li"><span>${m.icon || ''}</span><span>${esc(m.text)}</span><span class="r">${m.run ? button(m.value, { data: `data-log="${i}"` }) : m.value ? `<b class="b">${m.value}</b> ` : ''}<span class="d">${m.at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></span></div>`).join('');
 }
 function openLog(on) { if (on) paintLog(); $('#log').classList.toggle('shut', !on); $('#isl').setAttribute('aria-expanded', on); }

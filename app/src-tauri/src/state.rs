@@ -1,13 +1,18 @@
 use crate::error::{CommandError, Result};
 use exileway_assistant::{self as assistant, Effort, Question, Running};
 use exileway_core::prices::Stack;
-use exileway_core::{art, collect, market_prices, Root, Tools};
+use exileway_core::{art, collect, market_prices, Root, Settings, Tools};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::env::{self, consts::EXE_SUFFIX};
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::UNIX_EPOCH;
 use tauri::{AppHandle, Emitter};
 
+const DATA: &str = "data.json";
+const SNAPSHOTS: &str = "cache/characters";
 const MAX_JOBS: usize = 40;
 const PROGRESS_STEP: usize = 5;
 
@@ -104,7 +109,45 @@ impl Lab {
                 let _ = app.emit("collect-progress", json!({ "step": "calc", "done": done, "total": total }));
             }
         })?;
+        self.keep_measurements(&build);
         Ok(())
+    }
+
+    /// Where the measurements of a build stay while another one is in use.
+    fn snapshot(&self, build: &Path) -> Option<PathBuf> {
+        Some(self.root.as_path().join(SNAPSHOTS).join(build.file_stem()?).with_added_extension("json"))
+    }
+
+    fn keep_measurements(&self, build: &Path) {
+        if let Some(snapshot) = self.snapshot(build) {
+            let _ = snapshot.parent().map(fs::create_dir_all);
+            let _ = fs::copy(self.root.ui().join(DATA), snapshot);
+        }
+    }
+
+    /// Changes the build in use; true when its measurements are still good and nothing needs to run again.
+    pub(crate) fn use_build(&self, name: &str) -> Result<bool> {
+        let Ok(_idle) = self.collecting.try_lock() else {
+            return Err(CommandError::new("already_collecting", "already recalculating"));
+        };
+        let read = |path: &Path| fs::read(path).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        let current = read(&self.root.ui().join(DATA)).unwrap_or_default();
+        if let Ok(old) = self.root.active_build() {
+            if old.file_stem().and_then(|name| name.to_str()) == current["build"].as_str() {
+                self.keep_measurements(&old);
+            }
+        }
+        let build = self.root.sync_build(name)?;
+        Settings { build: Some(name.into()), ..Settings::load(&self.root) }.save(&self.root)?;
+        let Some(snapshot) = self.snapshot(&build) else { return Ok(false) };
+        let modified = modified_ms(&build);
+        let good = read(&snapshot).is_some_and(|old| old["version"] == current["version"] && old["modified"] == json!(modified));
+        Ok(good && fs::copy(&snapshot, self.root.ui().join(DATA)).is_ok())
+    }
+
+    /// The saved measurements follow the plan of that moment, so another plan makes all of them old.
+    pub(crate) fn forget_snapshots(&self) {
+        let _ = fs::remove_dir_all(self.root.as_path().join(SNAPSHOTS));
     }
 
     pub(crate) fn ask(
@@ -131,4 +174,10 @@ impl Lab {
     pub(crate) fn stop_answer(&self) {
         self.answering.cancel();
     }
+}
+
+/// Last change of a build, in milliseconds since 1970.
+pub(crate) fn modified_ms(build: &Path) -> Option<u64> {
+    let modified = fs::metadata(build).ok()?.modified().ok()?;
+    Some(modified.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64)
 }
