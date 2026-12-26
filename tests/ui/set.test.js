@@ -24,3 +24,18 @@ test('boots always offer movement speed as a required mod', () => {
   assert.equal(found.at(-1).id, 'explicit.stat_2250533757');
   assert.equal(page(null).foundMods({ slot: 'Gloves', best_mods: [{ id: 'a' }] }).length, 1);
 });
+
+test('the budget starts with the coins of the stash until the person types', () => {
+  const byName = new Map([['Divine Orb', { divine: 1 }], ['Exalted Orb', { divine: 1 / 300 }]]);
+  const start = (pieceSet, stash) => {
+    const state = { pieceSet, stash, search: { must: [] } };
+    load(['util.js', 'pages/upgrades.js'], ['budgetFromStash'], { PAGES: {}, coinPic: () => '', glyph: () => '', rateItems: null, MARKET: { data: { exalted: 300 }, byName }, state }).budgetFromStash();
+    return state.pieceSet.budget;
+  };
+  const stash = { 'Divine Orb': 2, 'Exalted Orb': 100, 'Rune of Test': 9 };
+  assert.equal(start({ budget: '', coin: 'divine' }, stash), '2,3');
+  assert.equal(start({ budget: '1', held: true, coin: 'exalted' }, stash), '700');
+  assert.equal(start({ budget: '', typed: true, coin: 'divine' }, stash), '');
+  assert.equal(start({ budget: '5', coin: 'divine' }, stash), '5');
+  assert.equal(start({ budget: '', coin: 'divine' }, {}), '');
+});

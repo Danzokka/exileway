@@ -60,7 +60,7 @@ A pessoa SHALL poder medir várias peças ao mesmo tempo, e o app MUST NOT somar
 - **THEN** o ganho mostrado é o do personagem com as duas
 
 ### Requirement: Orçamento
-Com um orçamento, a fila SHALL mostrar a melhor combinação encontrada que cabe nele, medida em conjunto, e SHALL dizer que o preço dos itens é o informado pela pessoa.
+Com um orçamento, a fila SHALL mostrar a melhor combinação encontrada que cabe nele, medida em conjunto, e SHALL dizer que o preço dos itens é o informado pela pessoa. Até a pessoa digitar, o orçamento SHALL vir das moedas contadas no stash, com a origem dita na tela.
 
 #### Scenario: Item sem preço
 - **WHEN** um item da fila não tem preço

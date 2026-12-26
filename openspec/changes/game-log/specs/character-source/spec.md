@@ -10,3 +10,14 @@ Com a leitura do log ligada, o app SHALL avisar quando o nível no jogo for maio
 #### Scenario: Save novo
 - **WHEN** a pessoa salva o personagem atual
 - **THEN** o aviso some
+
+### Requirement: Ligação ao personagem
+O app SHALL ligar sozinho ao build o único personagem da mesma classe no log, avisar e oferecer Desfazer. Com mais de um, MUST perguntar.
+
+#### Scenario: Um só da classe
+- **WHEN** o log tem um só personagem da classe do build
+- **THEN** o app o liga e avisa com Desfazer
+
+#### Scenario: Ligação desfeita
+- **WHEN** a pessoa desfaz a ligação
+- **THEN** o app passa a perguntar e não liga sozinho de novo naquele build

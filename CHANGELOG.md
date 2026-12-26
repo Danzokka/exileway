@@ -2,6 +2,7 @@
 
 ## Próxima versão
 
+- Menos para preencher: quando o log mostra um só personagem da classe do seu build, o app o liga sozinho e avisa, com Desfazer; e o orçamento em “Montar um conjunto” começa com o divine, exalted e chaos contados no seu stash.
 - Entender a morte agora se explica sozinha: com o log permitido, cada morte sua aparece com a área, os níveis e o tempo nela, e a mais nova já vem medida, com o maior golpe de cada tipo que você aguenta, o seu ponto mais fraco e o que mais o levanta. Um aviso sem som leva até ela, e dá para desligar. O log não diz o que matou você, então o app mostra o ponto fraco, não a causa. Tem o Death Recap? Digite o golpe, e o resultado fica guardado com aquela morte. Ler o recap por imagem ainda não existe.
 - Vendas se preenche sozinha: confirme a sua conta e o app lê os seus anúncios no site do trade, sem login, ao abrir e a cada 15 minutos. O que sai da loja conta como vendido, com o preço e o intervalo de horas, entra no Livro-caixa e gera um aviso; se o mesmo item voltar, a venda é descartada. “Eu tirei” corrige com um clique. Uma leitura incompleta não conclui nada. Vem desligado, porque a GGG não libera essa consulta para aplicativos: a tela explica o risco, e uma chave em Configurações desliga. Anotar à mão continua no fim da tela.
 - Terminal: `exway public` mostra o build no formato que uma página pública poderá usar, com classe, árvore, gemas, itens e números medidos, sem nome do personagem, conta, notas nem outro texto seu. Nada é enviado: ainda não existe site nem botão de publicar.

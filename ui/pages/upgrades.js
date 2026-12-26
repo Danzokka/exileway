@@ -35,13 +35,22 @@ function worthOf(i) {
 const setItems = () => RATED.items.filter(i => !i.error);
 const pickedItems = () => setItems().filter(i => state.pieceSet.picked.includes(i.text));
 /* os preços da lista estão em exalted */
+const COIN_PILES = ['Divine Orb', 'Exalted Orb', 'Chaos Orb'];
+/* até a pessoa digitar, o orçamento é o que ela tem em moeda no stash, para baixo */
+function budgetFromStash() {
+  const s = state.pieceSet, rate = MARKET.data?.exalted; if (s.typed || s.budget && !s.held || !rate) return;
+  const divine = COIN_PILES.reduce((n, name) => n + (state.stash[name] || 0) * (MARKET.byName.get(name)?.divine || 0), 0);
+  const most = s.coin === 'divine' ? Math.floor(divine * 10 + 1e-6) / 10 : Math.floor(divine * rate + 1e-6);
+  s.budget = most > 0 ? plainNumber(most) : ''; s.held = most > 0;
+}
 const budgetInExalted = () => readNumber(state.pieceSet.budget) * (state.pieceSet.coin === 'divine' ? MARKET.data?.exalted || NaN : 1);
 function setHtml() {
+  budgetFromStash();
   const s = state.pieceSet, items = setItems(), a = PIECE_SET.answer, picked = pickedItems();
   if (!items.length) return `<p class="m">${tr('upgrades.set_none')}</p>`;
   const rows = items.map(i => { const on = picked.includes(i), place = on && a?.pieces.find(p => a.sent[p.index] === i.text); return `<button type="button" class="li" data-piece="${i.id}" aria-pressed="${on}">${itemPic(i.title, i.base)}<span class="t2"><b>${esc(i.title)}</b> <span class="m">${esc(slotName(place ? place.slot : i.slot))}</span></span><span class="m">${priceOf(i) ? `${fmt(priceOf(i), priceOf(i) % 1 ? 1 : 0)} ex` : tr('common.no_price')}</span>${on ? `<span class="ok">${glyph('check')}</span>` : ''}</button>`; }).join('');
   return `<div class="budget-set"><div class="acts">${amount('set-budget', { value: s.budget, placeholder: tr('upgrades.budget_hint'), label: tr('upgrades.budget'), data: 'aria-describedby="set-note"' })}${select('set-coin', BUDGET_COINS, s.coin, { label: tr('upgrades.budget_coin') })}${button(tr('upgrades.set_find'), { icon: 'search', data: 'id="set-find"' })}</div>
-    <span class="no" id="set-note" role="alert">${esc(setProblem())}</span><div id="set-items" role="group" aria-label="${tr('upgrades.set_items')}">${rows}</div><div id="set-result" role="status">${setResult()}</div></div>`;
+    ${s.held ? `<p class="m">${tr('upgrades.budget_held')}</p>` : ''}<span class="no" id="set-note" role="alert">${esc(setProblem())}</span><div id="set-items" role="group" aria-label="${tr('upgrades.set_items')}">${rows}</div><div id="set-result" role="status">${setResult()}</div></div>`;
 }
 function setResult() {
   const a = PIECE_SET.answer; if (PIECE_SET.busy) return `<p class="m">${busyMark} ${tr('upgrades.set_measuring')}</p>`;
@@ -67,7 +76,7 @@ function paintSet() {
   box.innerHTML = setHtml(); if (held) $(held, box)?.focus();
   if (!$('#set-budget')) return;
   const forget = () => { forgetSet(); save(); };
-  $('#set-budget').oninput = e => { state.pieceSet.budget = e.target.value; markNumber(e.target); save(); };
+  $('#set-budget').oninput = e => { Object.assign(state.pieceSet, { budget: e.target.value, typed: true, held: false }); markNumber(e.target); save(); };
   $('#set-budget').onkeydown = e => { if (e.key === 'Enter') $('#set-find').click(); };
   onSelect('set-coin', BUDGET_COINS, coin => { state.pieceSet.coin = coin; forget(); paintSet(); });
   $('#set-find').onclick = () => {
