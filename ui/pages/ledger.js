@@ -52,12 +52,14 @@ function earningsIn({ counts, prices }, [from, to], league) {
 }
 /* lançamento criado pela tela Vendas; só ela o muda, para os dois não discordarem */
 const isSaleEntry = e => String(e.id).startsWith('sale-');
+/* a venda que o app concluiu não diz quando o pagamento foi recolhido */
+const isGuessed = e => LEDGER.data?.sales?.find(s => `sale-${s.id}` === e.id)?.end?.sold?.since != null;
 /* o que ainda não tem origem: a diferença menos o que já foi lançado na mesma sessão.
-   uma venda marcada fora do intervalo das contagens pode já estar na última ou não: ela só explica o que entrou, nunca vira uma saída */
+   uma venda marcada fora do intervalo das contagens, ou concluída pelo app, pode já estar na última ou não: ela só explica o que entrou, nunca vira uma saída */
 function pendingIn(found, entries, [from, to], league) {
   if (!found.pairs.length) return [];
   const told = new Map(), loose = new Map();
-  entries.filter(e => e.league === league && e.at >= from && e.at < to).forEach(e => { const sums = isSaleEntry(e) && (e.at <= found.since || e.at > found.until) ? loose : told; sums.set(e.item, (sums.get(e.item) || 0) + e.count); });
+  entries.filter(e => e.league === league && e.at >= from && e.at < to).forEach(e => { const sums = isSaleEntry(e) && (isGuessed(e) || e.at <= found.since || e.at > found.until) ? loose : told; sums.set(e.item, (sums.get(e.item) || 0) + e.count); });
   const left = l => { const by = l.by - (told.get(l.item) || 0); return by - Math.min(Math.max(by, 0), loose.get(l.item) || 0); };
   return found.lines.map(l => ({ item: l.item, league, at: found.until, count: left(l), divine: l.price })).filter(l => l.count).sort((a, b) => Math.abs(entryWorth(b)) - Math.abs(entryWorth(a)));
 }

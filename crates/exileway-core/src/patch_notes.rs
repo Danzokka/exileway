@@ -1,10 +1,11 @@
-//! Notas de patch que a pessoa colou: quais nomes do personagem, dos builds guardados e dos desejos aparecem nelas.
+//! Notas de patch, trazidas pelo app ou coladas pela pessoa: quais nomes do personagem, dos builds guardados e dos desejos aparecem nelas.
 //! O texto é de fora: aqui ele só é comparado, nunca obedecido.
 
 use crate::library::Names;
+use crate::patch_feed::{self, Feed, Problem};
 use crate::root::{read_json, read_or_default, write_atomic};
 use crate::wishlist::Thing;
-use crate::{library, wishlist, Error, Result, Root};
+use crate::{library, wishlist, Error, Result, Root, Settings};
 use exileway_pob::Item;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,8 @@ use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 const FILE: &str = "patch-notes.json";
+/// As notas coladas na lista; as trazidas têm o número da página.
+const PASTED: &str = "pasted";
 const VERSIONS: &str = "vendor/pob/src/GameVersions.lua";
 pub(crate) const BASES: &str = "vendor/pob/src/Data/Bases";
 pub(crate) const UNIQUES: [&str; 2] = ["vendor/pob/src/Data/Uniques", "vendor/pob/src/Data/Uniques/Special"];
@@ -44,6 +47,16 @@ pub struct Source {
     pub link: String,
     /// Quando foi colado, em milissegundos desde 1970.
     pub at: u64,
+}
+
+/// O que a tela pede para mudar.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Change {
+    /// Troca as notas coladas.
+    Paste(Source),
+    /// A pessoa viu as notas com este identificador.
+    Read(String),
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -101,10 +114,16 @@ pub struct Point {
     pub passages: Vec<String>,
 }
 
-/// As notas guardadas e o que elas tocam.
+/// Um patch e o que ele toca.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct View {
-    /// Quando foram coladas, em milissegundos desde 1970.
+    /// Identificador na lista.
+    pub id: String,
+    /// Título da página oficial; nada nas notas coladas.
+    pub title: Option<String>,
+    /// Se a pessoa já viu.
+    pub read: bool,
+    /// Quando saiu ou, nas notas coladas, quando foram coladas, em milissegundos desde 1970.
     pub at: u64,
     /// Versão escrita nelas.
     pub version: Option<String>,
@@ -118,29 +137,61 @@ pub struct View {
     pub points: Vec<Point>,
 }
 
-/// As notas guardadas, trocadas antes quando a tela manda outras; nada quando ainda não há.
+/// Os patches guardados e como foi a última busca.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Board {
+    /// A pessoa desligou a busca.
+    pub off: bool,
+    /// Última vez em que o site respondeu bem, em milissegundos desde 1970.
+    pub checked: Option<u64>,
+    /// O que deu errado na última busca.
+    pub problem: Option<Problem>,
+    /// Do mais novo para o mais antigo, com as notas coladas no fim.
+    pub patches: Vec<View>,
+}
+
+/// Os patches guardados, comparados com o que a pessoa usa agora, depois da mudança quando a tela pede uma. Não usa a rede.
 ///
 /// # Errors
 ///
 /// Falha quando o texto está vazio ou é grande demais, o link não é de uma página oficial, faltam os dados do Path of
 /// Building ou um arquivo não pode ser lido ou gravado; um arquivo ilegível fica como está.
-pub fn open(root: &Root, new: Option<Source>) -> Result<Option<View>> {
+pub fn open(root: &Root, change: Option<Change>) -> Result<Board> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.data().join(FILE);
-    let kept: Option<Notes> = read_or_default(&file)?;
-    let notes = match new {
-        Some(source) => {
+    let mut pasted: Option<Notes> = read_or_default(&file)?;
+    match change {
+        Some(Change::Paste(source)) => {
             let notes = accept(source)?;
             write_atomic(&file, json!(notes).to_string().as_bytes())?;
-            Some(notes)
+            pasted = Some(notes);
         }
-        None => kept,
+        Some(Change::Read(id)) => patch_feed::mark_read(root, &id)?,
+        None => {}
+    }
+    let feed = Feed::load(root)?;
+    let mut board = Board { off: Settings::load(root).patch_notes_off, checked: feed.checked, problem: feed.problem, patches: Vec::new() };
+    if feed.posts.is_empty() && pasted.is_none() {
+        return Ok(board);
+    }
+    let (engine, matcher) = (engine_patch(root)?, Matcher::load(root)?);
+    let view = |id: String, title: Option<String>, read: bool, Notes { at, version, link, text }: Notes| {
+        let state = compare(version.as_deref(), &engine);
+        View { id, title, read, at, link, state, points: matcher.points(&text), version, engine: engine.clone() }
     };
-    let Some(Notes { at, version, link, text }) = notes else { return Ok(None) };
-    let engine = engine_patch(root)?;
-    let state = compare(version.as_deref(), &engine);
-    Ok(Some(View { at, link, state, points: points(root, &text)?, version, engine }))
+    board.patches = feed
+        .posts
+        .into_iter()
+        .map(|post| {
+            // O título da página já diz que é um patch, mesmo quando só traz o número.
+            let version = version(&format!("Patch {}\n{}", post.title, post.text));
+            let notes = Notes { at: post.at, version, link: post.link(), text: post.text };
+            view(post.id.to_string(), Some(post.title), post.read, notes)
+        })
+        .chain(pasted.map(|notes| view(PASTED.into(), None, true, notes)))
+        .collect();
+    Ok(board)
 }
 
 fn accept(Source { text, link, at }: Source) -> Result<Notes> {
@@ -263,34 +314,46 @@ fn notable(node: &Value) -> Option<&str> {
     node[3].as_str().filter(|_| matches!(node[2].as_str(), Some("notable" | "keystone")))
 }
 
-fn points(root: &Root, text: &str) -> Result<Vec<Point>> {
-    let (names, tree) = (Names::load(root)?, read_json::<Value>(&root.ui().join("tree.json"))?);
-    let passive = |id: u32| notable(&tree["nodes"][id.to_string()]);
-    let items = Finder::new(item_names(root)?);
-    let mine = mine(root, &names, passive, &items)?;
+/// O que a pessoa usa e todos os nomes conhecidos, lidos uma vez para todos os patches.
+struct Matcher {
+    known: Finder,
+    mine: Mine,
+}
 
-    let passives = tree["nodes"].as_object().into_iter().flat_map(|nodes| nodes.values()).filter_map(notable);
-    let vendored = names.gems.values().cloned().chain(passives.map(str::to_string)).chain(items.0.into_values().flatten());
-    let known = Finder::new(vendored.chain(mine.0.values().map(|(_, name, _)| name.clone())));
-    let lines: Vec<&str> = text.lines().map(str::trim).collect();
-    let mut passages: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-    for at in 0..lines.len() {
-        for name in known.find(lines[at]).into_iter().map(family) {
-            if let Some((name, _)) = mine.0.get_key_value(name) {
-                let (kept, passage) = (passages.entry(name).or_default(), passage(&lines, at, name));
-                if !kept.contains(&passage) {
-                    kept.push(passage);
+impl Matcher {
+    fn load(root: &Root) -> Result<Self> {
+        let (names, tree) = (Names::load(root)?, read_json::<Value>(&root.ui().join("tree.json"))?);
+        let passive = |id: u32| notable(&tree["nodes"][id.to_string()]);
+        let items = Finder::new(item_names(root)?);
+        let mine = mine(root, &names, passive, &items)?;
+
+        let passives = tree["nodes"].as_object().into_iter().flat_map(|nodes| nodes.values()).filter_map(notable);
+        let vendored = names.gems.values().cloned().chain(passives.map(str::to_string)).chain(items.0.into_values().flatten());
+        let known = Finder::new(vendored.chain(mine.0.values().map(|(_, name, _)| name.clone())));
+        Ok(Matcher { known, mine })
+    }
+
+    fn points(&self, text: &str) -> Vec<Point> {
+        let lines: Vec<&str> = text.lines().map(str::trim).collect();
+        let mut passages: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        for at in 0..lines.len() {
+            for name in self.known.find(lines[at]).into_iter().map(family) {
+                if let Some((name, _)) = self.mine.0.get_key_value(name) {
+                    let (kept, passage) = (passages.entry(name).or_default(), passage(&lines, at, name));
+                    if !kept.contains(&passage) {
+                        kept.push(passage);
+                    }
                 }
             }
         }
+        let point = |(family, passages): (&str, Vec<String>)| {
+            let (section, name, used_in) = self.mine.0[family].clone();
+            Point { section, name, used_in, passages }.placed()
+        };
+        let mut found: Vec<Point> = passages.into_iter().map(point).collect();
+        found.sort_by_key(|p| p.section);
+        found
     }
-    let point = |(family, passages): (&str, Vec<String>)| {
-        let (section, name, used_in) = mine.0[family].clone();
-        Point { section, name, used_in, passages }.placed()
-    };
-    let mut found: Vec<Point> = passages.into_iter().map(point).collect();
-    found.sort_by_key(|p| p.section);
-    Ok(found)
 }
 
 impl Point {

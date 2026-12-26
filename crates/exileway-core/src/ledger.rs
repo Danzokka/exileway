@@ -2,6 +2,7 @@
 
 use crate::root::{read_or_default, write_atomic};
 use crate::sales::Sale;
+use crate::shop::Shop;
 use crate::{Error, Result, Root};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -9,7 +10,7 @@ use std::collections::BTreeMap;
 use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 const FILE: &str = "ledger.json";
 const EXPORT: &str = "exileway-ledger";
@@ -79,6 +80,8 @@ pub struct Ledger {
     pub sales: Vec<Sale>,
     /// Última mudança nas vendas, em milissegundos desde 1970.
     pub sales_at: Option<u64>,
+    /// A última leitura da loja da pessoa; nada antes da primeira.
+    pub shop: Option<Shop>,
 }
 
 /// Uma mudança pedida pela tela.
@@ -136,7 +139,7 @@ impl Ledger {
                 self.entries.sort_by_key(|e| e.at);
             }
             Change::Drop { ids } => self.entries.retain(|e| !ids.contains(&e.id)),
-            Change::PutSale { sale } => self.put_sale(*sale),
+            Change::PutSale { sale } => self.correct_sale(*sale),
             Change::DropSale { id } => self.drop_sale(&id),
         }
     }
@@ -148,17 +151,28 @@ impl Ledger {
 ///
 /// Falha quando o arquivo não pode ser lido ou gravado; um arquivo ilegível fica como está.
 pub fn open(root: &Root, change: Option<Change>) -> Result<Ledger> {
-    // Duas mudanças ao mesmo tempo não podem apagar uma à outra.
+    let Some(change) = change else {
+        let _turn = turn();
+        return read_or_default(&root.data().join(FILE));
+    };
+    edit(root, |ledger| ledger.apply(change)).map(|(ledger, ())| ledger)
+}
+
+/// Duas mudanças ao mesmo tempo não podem apagar uma à outra.
+fn turn() -> MutexGuard<'static, ()> {
     static TURN: Mutex<()> = Mutex::new(());
-    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Muda o livro-caixa e grava, numa vez só.
+pub(crate) fn edit<T>(root: &Root, work: impl FnOnce(&mut Ledger) -> T) -> Result<(Ledger, T)> {
+    let _turn = turn();
     let file = root.data().join(FILE);
     let mut ledger: Ledger = read_or_default(&file)?;
-    if let Some(change) = change {
-        ledger.apply(change);
-        // shortcut: o arquivo é regravado inteiro e nunca é podado; separar por liga se passar de alguns MB.
-        write_atomic(&file, json!(ledger).to_string().as_bytes())?;
-    }
-    Ok(ledger)
+    let done = work(&mut ledger);
+    // shortcut: o arquivo é regravado inteiro e nunca é podado; separar por liga se passar de alguns MB.
+    write_atomic(&file, json!(ledger).to_string().as_bytes())?;
+    Ok((ledger, done))
 }
 
 /// Grava a planilha na pasta, com um nome que ainda não existe, e devolve onde ficou.

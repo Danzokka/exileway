@@ -2,6 +2,7 @@ use crate::root::{read_json, read_or_default, write_atomic};
 use crate::tools::SHARED_KINDS;
 use crate::{Error, Result, Root};
 use exileway_pob::Group;
+use exileway_trade::shop::is_account;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
@@ -110,6 +111,8 @@ pub struct Settings {
     pub main_skills: BTreeMap<String, MainSkill>,
     /// Dados que o assistente não pode ler, como em [`crate::tools::available`].
     pub hidden_from_assistant: Vec<String>,
+    /// Não buscar sozinho as notas de patch, como em [`crate::patch_feed`].
+    pub patch_notes_off: bool,
     /// Idioma do app e do overlay.
     pub language: Language,
     /// Alto contraste no app e no overlay.
@@ -118,16 +121,22 @@ pub struct Settings {
     pub easy_font: bool,
     /// Tamanho do texto em porcentagem do normal.
     pub text_size: Option<u16>,
+    /// Conta dos anúncios que a tela Vendas acompanha.
+    pub shop_account: Option<String>,
+    /// Ler os anúncios dessa conta no site do trade; desligado até a pessoa confirmar.
+    pub shop_watch: bool,
 }
 
 impl Settings {
     /// As escolhas salvas, ou o padrão quando não há nenhuma. Um arquivo ilegível esconde tudo do assistente,
-    /// porque pode haver um dado desligado nele.
+    /// e não busca as notas de patch, porque pode haver algo desligado nele.
     pub fn load(root: &Root) -> Self {
         let file = root.data().join(FILE);
         read_json(&file).unwrap_or_else(|_| {
-            let hidden = if matches!(file.try_exists(), Ok(false)) { &[][..] } else { &SHARED_KINDS[..] };
-            Settings { hidden_from_assistant: hidden.iter().map(ToString::to_string).collect(), ..Settings::default() }
+            let damaged = !matches!(file.try_exists(), Ok(false));
+            let hidden = if damaged { &SHARED_KINDS[..] } else { &[][..] };
+            let hidden_from_assistant = hidden.iter().map(ToString::to_string).collect();
+            Settings { hidden_from_assistant, patch_notes_off: damaged, ..Settings::default() }
         })
     }
 
@@ -188,6 +197,11 @@ impl Settings {
         self.text_size.unwrap_or_default().clamp(*TEXT_SIZES.start(), *TEXT_SIZES.end())
     }
 
+    /// A conta a ler no site do trade; nada enquanto a pessoa não liga.
+    pub fn shop(&self) -> Option<&str> {
+        self.shop_account.as_deref().filter(|name| self.shop_watch && is_account(name))
+    }
+
     /// Os outros personagens a medir, sem o que está em uso.
     pub fn others(&self, active: &str) -> Vec<String> {
         self.other_builds.iter().filter(|name| *name != active).take(MAX_OTHERS).cloned().collect()
@@ -215,7 +229,7 @@ mod tests {
     fn reads_settings_saved_before_the_capture_key() {
         let old: Settings = serde_json::from_str(r#"{ "build": "Mine", "plan": null }"#).unwrap();
         assert_eq!((old.build.as_deref(), old.capture_key(), old.craft_key()), (Some("Mine"), DEFAULT_CAPTURE_KEY, DEFAULT_CRAFT_KEY));
-        assert_eq!(old.area_key(), "");
+        assert_eq!((old.area_key(), old.shop()), ("", None));
         assert_eq!((old.on_game, old.start_with_system), (OnGame::Off, false));
         assert_eq!((old.language, old.contrast, old.easy_font, old.text_size()), (Language::System, Contrast::System, false, 100));
         assert_eq!(Settings { text_size: Some(900), ..old.clone() }.text_size(), 150);

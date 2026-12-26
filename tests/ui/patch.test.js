@@ -7,15 +7,15 @@ const RESULT = { changes: { CombinedDPS: { before: 100, after: 120, percent: 20 
 const SUGGESTED = { id: 's', name: 'suggest_change', input: { title: 'Trocar', mods: ['x'] } };
 
 function page(lists = {}) {
-  const calls = [], part = () => ({ classList: { add: NOTHING, remove: NOTHING, contains: () => true }, style: {}, addEventListener: NOTHING });
+  const calls = [], notices = [], ROUTE = { id: '' }, part = () => ({ classList: { add: NOTHING, remove: NOTHING, contains: () => true }, style: {}, addEventListener: NOTHING });
   const WISHES = { list: lists.wishes || [], error: '' };
-  const got = load(['util.js', 'icons.js', 'ui.js', 'assistant/run.js', 'assistant/cards.js', 'pages/patch.js'], ['PATCH', 'PAGES', 'CARDS', 'CARD_ACTIONS', 'CARD_OF', 'CHAT', 'onAnswer', 'engineNote'], {
+  const got = load(['util.js', 'icons.js', 'ui.js', 'assistant/run.js', 'assistant/cards.js', 'pages/patch.js'], ['PATCH', 'PAGES', 'CARDS', 'CARD_ACTIONS', 'CARD_OF', 'CHAT', 'onAnswer', 'engineNote', 'checkPatches', 'openPatch'], {
     document: { querySelector: part, querySelectorAll: () => [], addEventListener: NOTHING }, matchMedia: () => ({ matches: true }), addEventListener: NOTHING, requestAnimationFrame: NOTHING,
     TAURI: {}, PAGES: {}, D: { plan: { title: 'Guia Antigo' }, gear: {} }, state: { lab: { mods: '', swaps: {} }, items: [] }, WISHES, CHOICES: { settings: {} }, ELEMENTS: () => [], ATTR: () => [], ATTRIBUTE_NAMES: () => ({}), RARITIES: {},
-    gemPic: NOTHING, itemPic: NOTHING, slotName: s => s, savedOn: () => 'hoje', paintRun: NOTHING, wishButton: () => '', needWishes: async () => {}, needChoices: async () => {},
+    gemPic: NOTHING, itemPic: NOTHING, slotName: s => s, savedOn: () => 'hoje', hourOf: () => '14:00', ROUTE, route: async () => { calls.push(['route']); }, go: to => calls.push(['go', to]), complain: e => { throw e; }, notify: (...notice) => notices.push(notice), api: { patchNotes: async () => lists.board, checkPatches: async asked => { calls.push(['check', asked]); return lists.fresh ?? null; } }, paintRun: NOTHING, wishButton: () => '', needWishes: async () => {}, needChoices: async () => {},
     wishById: id => WISHES.list.find(w => w.id === id), dropWish: async id => { calls.push(['drop', id]); WISHES.list = WISHES.list.filter(w => w.id !== id); }, followReference: async id => { calls.push(['follow', id]); }
   });
-  return { ...got, calls, WISHES };
+  return { ...got, calls, notices, ROUTE, WISHES };
 }
 const card = more => ({ type: 'patch', section: 'items', name: 'Blood Price', meaning: 'Vale menos', passage: 'Blood <b>Price</b> is cheaper.', link: 'https://store.steampowered.com/news/app/1', used_in: [{ kind: 'wish', id: 'w1', name: 'Elmo' }], proposal: null, ...more });
 
@@ -47,8 +47,32 @@ test('without the patch in the engine no number is shown', () => {
   assert.match(engineNote({ state: 'ready', engine: '1.0' }), /dá para medir/);
 });
 
-test('notes that touch nothing of the player say so, and offer no analysis', () => {
-  const p = page(); p.PATCH.view = { at: 1, version: '99.1.0', link: 'https://store.steampowered.com/news/app/1', engine: '1.0', state: 'behind', points: [] };
-  const html = p.PAGES.patch.html();
-  assert.match(html, /Nada do que é seu aparece nestas notas/); assert.doesNotMatch(html, /Analisar com a minha conta/);
+const point = kind => ({ section: 'skills', name: 'Spark', used_in: [{ kind, name: 'Teste' }], passages: ['Spark hums.'] });
+const patch = (id, points = [], more = {}) => ({ id, title: `99.1.${id} Hotfix`, read: true, at: 1, version: `99.1.${id}`, link: `https://pathofexile2.com/community/post/${id}`, engine: '1.0', state: 'unsure', points, ...more });
+const board = (patches, more = {}) => ({ off: false, checked: 1, problem: null, patches, ...more });
+
+test('the list says what is new and what touches the player, and pasting stays folded', () => {
+  const p = page(); p.PATCH.board = board([patch('9', [], { read: false }), patch('8', [point('character')]), patch('pasted', [], { title: null, version: null })]);
+  const html = p.PAGES.patch.html(), rows = html.split('data-patch=').slice(1);
+  assert.match(rows[0], /99\.1\.9 Hotfix[\s\S]*novo[\s\S]*nada seu/); assert.match(rows[1], /1 ponto/); assert.doesNotMatch(rows[1], /novo/); assert.match(rows[2], /Nota colada[\s\S]*colado em/);
+  assert.match(html, /aria-expanded="false" aria-controls="patch-paste"[\s\S]*id="patch-paste" hidden/); assert.match(html, /Última busca/);
+  p.PATCH.board = board([patch('9', [], { title: '<img src=x>' })]);
+  assert.doesNotMatch(p.PAGES.patch.html(), /<img src=x>/);
+});
+
+test('each state of the search is said, and turned off offers no search', () => {
+  const p = page(), shown = (more, patches = []) => { p.PATCH.board = board(patches, more); return p.PAGES.patch.html(); };
+  assert.match(shown({ checked: null }), /ainda não buscou[\s\S]*id="patch-update"/);
+  assert.match(shown({ problem: 'offline' }, [patch('1')]), /não respondeu[\s\S]*as que já vieram/);
+  assert.match(shown({ problem: 'refused' }), /recusou/); assert.match(shown({ problem: 'changed' }), /mudou/);
+  const off = shown({ off: true }); assert.match(off, /está desligada/); assert.doesNotMatch(off, /patch-update/);
+});
+
+test('only a patch that is new is announced, oldest first, with what it touches', async () => {
+  const patches = [patch('9', [point('character'), point('character')]), patch('8', [point('build')]), patch('7')];
+  const p = page({ board: board(patches), fresh: ['9', '8'] }); await p.checkPatches();
+  assert.deepEqual(p.notices.map(([kind, n, { id, text }]) => [kind, n, id, text]), [['patch', 1, '8', '99.1.8 Hotfix: 1 ponto toca os seus builds guardados ou desejos'], ['patch', 1, '9', '99.1.9 Hotfix: 2 pontos tocam o seu personagem']]);
+  const quiet = page({ board: board(patches), fresh: [] }); await quiet.checkPatches(); assert.deepEqual(quiet.notices, []);
+  const early = page({ board: board(patches) }); await early.checkPatches(); assert.deepEqual([early.notices.length, early.PATCH.board], [0, null]);
+  p.openPatch('8'); assert.equal(p.PATCH.picked, '8'); assert.deepEqual(p.calls.at(-1), ['go', 'patch']);
 });

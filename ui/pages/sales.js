@@ -1,8 +1,10 @@
-/* o que está à venda e o que foi vendido, só pelo que a pessoa marca; a venda vira um lançamento do livro-caixa */
+/* o que está à venda e o que foi vendido, pela leitura da loja (shop.js) ou pelo que a pessoa marca; a venda vira um lançamento do livro-caixa */
 const SALE_COINS = [['Exalted Orb', 'exalted'], ['Divine Orb', 'divine'], ['Chaos Orb', 'chaos'], ['Regal Orb', 'regal'], ['Orb of Annulment', 'annul']].map(([name, id]) => [name, name, { icon: coinPic(id) }]);
 const MAX_PRICE = 999999, UNTOLD = '?';
 const saleById = id => LEDGER.data?.sales.find(s => s.id === id);
 const saleWhen = at => `${savedOn(at)}, ${hourOf(at)}`;
+/* o app só sabe entre quais leituras o item saiu */
+const saleWindow = ({ since, at }) => savedOn(since) === savedOn(at) ? tr('sales.window_day', { day: savedOn(at), from: hourOf(since), to: hourOf(at) }) : tr('sales.window', { from: saleWhen(since), to: saleWhen(at) });
 const saleAmount = ({ count, currency }) => `${fmt(count)} ${esc(currency)}`;
 
 /* um item copiado do jogo ou só o nome; nada quando é outra coisa, como a mensagem de quem quer comprar */
@@ -25,20 +27,25 @@ function paymentsFor(sale, { count, currency }) {
 }
 function soldEnd(sale, price, entry) {
   const old = sale.end?.sold, at = old?.at ?? Date.now(), kept = old?.price.currency === price.currency ? old.divine : null;
-  return { sold: { at, price, divine: kept ?? coinRate(price.currency, at, sale.league), entry: entry || null } };
+  // a venda que o app concluiu passa a ser da pessoa, e ele não a desfaz mais
+  return { sold: { at, price, divine: kept ?? coinRate(price.currency, at, sale.league), entry: entry || null, since: old?.since, confirmed: old?.since == null ? undefined : true } };
 }
 
 /* guarda a venda, ou apaga quando não há `next`; o Desfazer só volta se nada mudou nela desde então */
+/* cada leitura da loja muda só o que o app sabe dela, e isso não impede o Desfazer */
+const saleTrace = id => JSON.stringify({ ...saleById(id), shop: undefined });
 async function changeSale(id, next, text, icon = 'check') {
   const was = saleById(id);
   if (!await editLedger(next ? { kind: 'put_sale', sale: next } : { kind: 'drop_sale', id })) return false;
-  const left = JSON.stringify(saleById(id));
+  const left = saleTrace(id);
   const held = document.activeElement; if (held === document.body || held?.closest('#side')) ($(`#sales [data-i="${CSS.escape(id)}"]`) || $('#page')).focus({ preventScroll: true });
-  say({ icon: glyph(icon), text, value: tr('common.undo'), run: () => JSON.stringify(saleById(id)) === left ? editLedger(was ? { kind: 'put_sale', sale: was } : { kind: 'drop_sale', id }) : complain(tr('sales.changed_since')) });
+  say({ icon: glyph(icon), text, value: tr('common.undo'), run: () => saleTrace(id) === left ? editLedger(was ? { kind: 'put_sale', sale: was } : { kind: 'drop_sale', id }) : complain(tr('sales.changed_since')) });
   return true;
 }
 
-const salePrice = (key, label, { count = '', currency = 'Exalted Orb' } = {}) => `<div class="field"><span class="m">${label}</span><div class="salp">${amount(`${key}-n`, { value: count && fmt(count), placeholder: '0', label, data: `aria-describedby="${key}-note"` })}${select(`${key}-coin`, SALE_COINS, currency, { label: tr('sales.coin_of', { label: label.toLowerCase() }), full: true })}</div><span class="no" id="${key}-note" role="alert"></span></div>`;
+/* o anúncio pode pedir uma moeda fora da lista curta */
+const coinsWith = currency => SALE_COINS.some(([name]) => name === currency) ? SALE_COINS : [[currency, currency], ...SALE_COINS];
+const salePrice = (key, label, { count = '', currency = 'Exalted Orb' } = {}) => `<div class="field"><span class="m">${label}</span><div class="salp">${amount(`${key}-n`, { value: count && fmt(count), placeholder: '0', label, data: `aria-describedby="${key}-note"` })}${select(`${key}-coin`, coinsWith(currency), currency, { label: tr('sales.coin_of', { label: label.toLowerCase() }), full: true })}</div><span class="no" id="${key}-note" role="alert"></span></div>`;
 function readSalePrice(key) {
   const box = $(`#${key}-n`), count = readNumber(box.value), fine = Number.isInteger(count) && count > 0 && count <= MAX_PRICE;
   box.setAttribute('aria-invalid', !fine); $(`#${key}-note`).textContent = fine ? '' : tr('sales.whole_number', { max: MAX_PRICE });
@@ -67,58 +74,75 @@ function openNewSale(text = '') {
 }
 function openSale(id) {
   const s = saleById(id), { sold, withdrawn } = s.end || {}, name = esc(s.name);
-  const status = sold ? tr('sales.status_sold', { when: saleWhen(sold.at) }) : withdrawn ? tr('sales.status_withdrawn', { when: saleWhen(withdrawn.at) }) : tr('sales.status_open', { when: saleWhen(s.at) });
+  const followed = !s.end && s.shop && shopOn() && s.shop.account === shopAccount().toLowerCase(), back = s.shop?.back;
+  const status = sold?.since != null ? tr('sales.status_guess', { window: saleWindow(sold) }) : sold ? tr('sales.status_sold', { when: saleWhen(sold.at) }) : withdrawn ? tr('sales.status_withdrawn', { when: saleWhen(withdrawn.at) }) : tr('sales.status_open', { when: saleWhen(s.at) });
   const got = salePrice('got', tr('sales.sold_for'), sold?.price || s.price) + '<div id="sale-told"></div>', fix = button(tr('sales.save_fix'), { data: 'data-fix' });
-  openSide(tr('sales.sale'), `<div class="it"><div class="pic">${itemPic(s.name, s.base)}</div><div><h2 class="${esc(s.rarity)}">${name}</h2>${s.base ? `<p>${esc(s.base)}</p>` : ''}<p>${status}</p></div></div>
+  openSide(tr('sales.sale'), `<div class="it"><div class="pic">${itemPic(s.name, s.base)}</div><div><h2 class="${esc(s.rarity)}">${name}</h2>${s.base ? `<p>${esc(s.base)}</p>` : ''}<p>${status}</p>${back && !s.end ? `<p class="m">${tr('sales.came_back', { window: saleWindow({ since: back.since, at: back.until }), when: saleWhen(back.at) })}</p>` : ''}</div></div>
     ${s.end ? '' : `<section class="sec"><h3>${tr('sales.sold_yet')}</h3><div class="stack">${got}<div class="acts">${button(tr('sales.mark_sold'), { icon: 'check', kind: 'pri', data: 'data-sold' })}</div></div></section>`}
-    <section class="sec"><h3>${tr('sales.fix')}</h3><div class="stack">${s.text ? '' : saleNameField(s.name)}${salePrice('ask', tr('sales.asking'), s.price)}${sold ? got : ''}<div class="acts">${fix}</div></div></section>
-    <section class="sec"><div class="acts">${s.end ? button(tr('sales.put_back'), { icon: 'refresh', data: 'data-back' }) : button(tr('sales.withdraw'), { icon: 'x', data: 'data-withdraw' })}${button(tr('common.erase'), { icon: 'trash', kind: 'gh', data: 'data-remove' })}</div></section>
+    ${followed ? '' : `<section class="sec"><h3>${tr('sales.fix')}</h3><div class="stack">${s.text ? '' : saleNameField(s.name)}${salePrice('ask', tr('sales.asking'), s.price)}${sold ? got : ''}<div class="acts">${fix}</div></div></section>`}
+    <section class="sec"><div class="acts">${withdrawn || sold && sold.since == null ? button(tr('sales.put_back'), { icon: 'refresh', data: 'data-back' }) : button(tr(s.shop ? 'sales.took_off' : 'sales.withdraw'), { icon: 'x', data: 'data-withdraw' })}${followed ? '' : button(tr('common.erase'), { icon: 'trash', kind: 'gh', data: 'data-remove' })}</div></section>
     ${s.text ? `<section class="sec"><h3>${tr('sales.copied')}</h3><p class="m salt">${esc(s.text)}</p></section>` : ''}`);
-  const act = (name_, run) => $(`#side [data-${name_}]`)?.addEventListener('click', run), entry = () => $('#sale-entry')?.dataset.value;
-  if (!s.text) onArea('sale-item');
+  /* uma leitura da loja pode ter mudado a venda com o painel aberto */
+  const act = (name_, run) => $(`#side [data-${name_}]`)?.addEventListener('click', () => { if (JSON.stringify(saleById(id)?.end) === JSON.stringify(s.end)) return run(); complain(tr('sales.changed_since')); if (saleById(id)) openSale(id); }), entry = () => $('#sale-entry')?.dataset.value;
+  if (!s.text && !followed) onArea('sale-item');
   /* pergunta só quando há um pagamento igual já lançado, para a mesma venda não entrar duas vezes */
   const paintTold = () => {
     const box = $('#sale-told'), was = entry() ?? (sold ? sold.entry || '' : UNTOLD), count = readNumber($('#got-n').value), list = count ? paymentsFor(s, { count, currency: chosen('got-coin') }) : [];
-    const options = [...sold ? [] : [[UNTOLD, tr('sales.choose')]], ['', tr('sales.post_now')], ...list.map(e => [e.id, tr('sales.already', { amount: sgn(e.count), item: e.item }), { note: saleWhen(e.at) }])];
+    const options = [...sold && sold.entry !== UNTOLD ? [] : [[UNTOLD, tr('sales.choose')]], ['', tr('sales.post_now')], ...list.map(e => [e.id, tr('sales.already', { amount: sgn(e.count), item: e.item }), { note: saleWhen(e.at) }])];
     box.innerHTML = list.length ? `<div class="field"><span class="m">${tr('sales.payment')}</span>${select('sale-entry', options, was, { label: tr('sales.payment'), full: true })}<span class="no" id="sale-told-note" role="alert"></span></div>` : `<p class="m">${tr('sales.payment_note')}</p>`;
     if (list.length) onSelect('sale-entry', options);
   };
-  onSelect('ask-coin', SALE_COINS);
-  if (!withdrawn) { onSelect('got-coin', SALE_COINS, paintTold); $('#got-n').oninput = paintTold; paintTold(); }
+  /* o app não escolhe por ela qual pagamento é este */
+  const untold = () => { if (entry() !== UNTOLD) return false; $('#sale-told-note').textContent = tr('sales.payment_ask'); $('#sale-entry').focus(); return true; };
+  if (!followed) onSelect('ask-coin', coinsWith(s.price.currency));
+  if (!withdrawn) { onSelect('got-coin', coinsWith((sold?.price || s.price).currency), paintTold); $('#got-n').oninput = paintTold; paintTold(); }
   act('sold', () => {
     const price = readSalePrice('got'); if (!price) return;
-    if (entry() === UNTOLD) { $('#sale-told-note').textContent = tr('sales.payment_ask'); return $('#sale-entry').focus(); }
+    if (untold()) return;
     changeSale(id, { ...s, end: soldEnd(s, price, entry()) }, tr('sales.sold', { name: s.name, price: `${fmt(price.count)} ${price.currency}` }));
   });
   act('fix', () => {
     const item = s.text ? {} : readSaleItem(), price = item && readSalePrice('ask'), paid = price && sold && readSalePrice('got');
-    if (price && (paid || !sold)) changeSale(id, { ...s, ...item, price, end: sold ? soldEnd(s, paid, entry()) : s.end }, tr('sales.fixed', { name: item.name || s.name }));
+    if (price && (paid || !sold) && !(sold && untold())) changeSale(id, { ...s, ...item, price, end: sold ? soldEnd(s, paid, entry()) : s.end }, tr('sales.fixed', { name: item.name || s.name }));
   });
-  act('withdraw', () => changeSale(id, { ...s, end: { withdrawn: { at: Date.now() } } }, tr('sales.withdrawn', { name: s.name }), 'x'));
-  act('back', () => changeSale(id, { ...s, end: null }, tr('sales.returned', { name: s.name }), 'refresh'));
+  act('withdraw', () => tookOff(id));
+  // de volta por decisão da pessoa, o item é dela: o app só o acompanha de novo se o vir na loja
+  act('back', () => changeSale(id, { ...s, end: null, shop: undefined }, tr('sales.returned', { name: s.name }), 'refresh'));
   act('remove', () => changeSale(id, null, tr('sales.left', { name: s.name }), 'trash'));
 }
 
+/* tirar da loja uma venda que o app concluiu, com um clique */
+const tookOff = id => { const s = saleById(id); return changeSale(id, { ...s, end: { withdrawn: { at: Date.now() } } }, tr('sales.withdrawn', { name: s.name }), 'x'); };
 function saleRow(s) {
-  const { sold, withdrawn } = s.end || {}, paid = sold?.price || s.price, other = sold && (paid.count !== s.price.count || paid.currency !== s.price.currency);
-  const lost = sold?.entry && !LEDGER.data.entries.some(e => e.id === sold.entry), when = sold ? tr('sales.row_sold', { when: saleWhen(sold.at) }) : withdrawn ? tr('sales.row_withdrawn', { when: saleWhen(withdrawn.at) }) : tr('sales.row_open', { when: saleWhen(s.at) });
-  return `<button type="button" class="li salr" data-i="${esc(s.id)}" aria-pressed="false">${itemPic(s.name, s.base)}<span class="tx"><b class="${esc(s.rarity)}">${esc(s.name)}</b><small><span>${when}</span>${s.league === D.char.league ? '' : tag('', esc(s.league))}${lost ? tag('warn', tr('sales.not_posted'), 'wa') : ''}${sold && !lost && !sold.entry && sold.divine == null ? tag('warn', tr('sales.no_divine'), 'wa') : ''}</small></span><span class="r"><b class="b">${saleAmount(paid)}</b>${other ? `<small class="m">${tr('sales.asked', { price: saleAmount(s.price) })}</small>` : ''}</span></button>`;
+  const { sold, withdrawn } = s.end || {}, paid = sold?.price || s.price, other = sold && (paid.count !== s.price.count || paid.currency !== s.price.currency), guess = sold?.since != null, asks = sold?.entry === UNTOLD;
+  const lost = sold?.entry && !asks && !LEDGER.data.entries.some(e => e.id === sold.entry), when = guess ? tr('sales.row_guess', { window: saleWindow(sold) }) : sold ? tr('sales.row_sold', { when: saleWhen(sold.at) }) : withdrawn ? tr('sales.row_withdrawn', { when: saleWhen(withdrawn.at) }) : s.shop ? tr('sales.row_listed', { ago: ago(s.at) }) : tr('sales.row_open', { when: saleWhen(s.at) });
+  const row = `<button type="button" class="li salr" data-i="${esc(s.id)}" aria-pressed="false">${itemPic(s.name, s.base)}<span class="tx"><b class="${esc(s.rarity)}">${esc(s.name)}</b><small><span>${when}</span>${s.league === D.char.league ? '' : tag('', esc(s.league))}${guess && !sold.confirmed ? tag('', tr('sales.by_app')) : ''}${asks ? tag('warn', tr('sales.asks'), 'wa') : ''}${lost ? tag('warn', tr('sales.not_posted'), 'wa') : ''}${sold && !lost && !sold.entry && sold.divine == null ? tag('warn', tr('sales.no_divine'), 'wa') : ''}</small></span><span class="r"><b class="b">${saleAmount(paid)}</b>${other ? `<small class="m">${tr('sales.asked', { price: saleAmount(s.price) })}</small>` : ''}</span></button>`;
+  return guess && !sold.confirmed ? `<div class="salw">${row}${button(tr('sales.took_off'), { name: tr('sales.took_off_name', { name: esc(s.name) }), kind: 'gh', data: `data-took="${esc(s.id)}"` })}</div>` : row;
 }
-const salesLimit = () => `<section class="gnote">${navIcon('sales')}<span><b>${tr('sales.limit')}</b><small>${tr('sales.limit_note')}</small></span></section>`;
+/* o que voltou à loja continua à venda; aqui fica o porquê de a venda ter saído */
+const backRow = s => `<div class="li salr">${itemPic(s.name, s.base)}<span class="tx"><b class="${esc(s.rarity)}">${esc(s.name)}</b><small>${tr('sales.came_back', { window: saleWindow({ since: s.shop.back.since, at: s.shop.back.until }), when: saleWhen(s.shop.back.at) })}</small></span><span class="r"><b class="b">${saleAmount(s.price)}</b></span></div>`;
+/* quanto vale agora tudo o que está à venda nesta liga */
+function openTotal(open) {
+  const rates = open.filter(s => s.league === D.char.league).map(s => { const rate = coinRate(s.price.currency, Date.now(), s.league); return rate == null ? null : rate * s.price.count; }), known = rates.filter(v => v != null);
+  return { worth: known.reduce((n, v) => n + v, 0), known: known.length, unpriced: rates.length - known.length };
+}
+const totalHtml = ({ worth, known, unpriced }) => `${known ? `<span class="m">${tr('sales.total')}</span><b class="b">${exact(worth)} div</b>` : ''}${unpriced ? tag('warn', tr('sales.total_unpriced', { n: unpriced }), 'wa') : ''}`;
 PAGES.sales = {
-  need: () => Promise.all([needLedger(), needMarket()]),
-  top: () => `<span class="m t2">${LEDGER.data?.sales_at ? tr('sales.last_change', { when: saleWhen(LEDGER.data.sales_at) }) : ''}</span><span class="sp"></span>${LEDGER.data?.sales.length ? button(tr('sales.list'), { icon: 'plus', data: 'data-new-sale' }) : ''}`,
+  need: () => Promise.all([needLedger(), needMarket(), needShop()]),
+  top: () => `<span class="sp"></span>${LEDGER.data && shopOn() && !SHOP.editing ? `<button type="button" class="btn" id="shop-read"${SHOP.busy ? ' disabled' : ''}>${shopReadFace()}</button>` : ''}`,
   html() {
     if (!TAURI) return empty(tr('common.open_app'), tr('sales.only_app'));
     if (!LEDGER.data) return empty(tr('sales.cannot_open'), `${esc(LEDGER.error)} ${tr('sales.kept_safe')}`);
-    const { sales } = LEDGER.data, last = s => (s.end?.sold || s.end?.withdrawn || s).at, group = (title, fits) => { const list = sales.filter(fits).sort((a, b) => last(b) - last(a)); return list.length ? panel(`${title} <span class="m">${fmt(list.length)}</span>`, list.map(saleRow).join(''), { flush: true }) : ''; };
-    if (!sales.length) return salesLimit() + empty(tr('sales.empty'), tr('sales.empty_note'), button(tr('sales.list'), { icon: 'plus', kind: 'pri', data: 'data-new-sale' }));
-    return `${salesLimit()}<div class="stack" id="sales">${group(tr('sales.group_open'), s => !s.end)}${group(tr('sales.group_sold'), s => s.end?.sold)}${group(tr('sales.group_withdrawn'), s => s.end?.withdrawn)}</div>`;
+    const { sales } = LEDGER.data, last = s => (s.end?.sold || s.end?.withdrawn || s).at, open = sales.filter(s => !s.end), setup = !IN_EXAMPLE && (!shopOn() || SHOP.editing);
+    const group = (title, list, row = saleRow, action = '') => list.length ? panel(`${title} <span class="m">${fmt(list.length)}</span>`, [...list].sort((a, b) => last(b) - last(a)).map(row).join(''), { flush: true, action }) : '';
+    const state = shopOn() && !setup ? `<section class="gnote" id="shop-state" role="status">${shopState()}</section>` : '';
+    const lists = sales.length ? `<div class="stack" id="sales">${group(tr('sales.group_open'), open, saleRow, totalHtml(openTotal(open)))}${group(tr('sales.group_sold'), sales.filter(s => s.end?.sold))}${group(tr('sales.group_back'), open.filter(s => s.shop?.back), backRow)}${group(tr('sales.group_withdrawn'), sales.filter(s => s.end?.withdrawn))}</div>` : setup ? '' : empty(tr('sales.empty'), tr(IN_EXAMPLE ? 'sales.empty_note' : 'sales.empty_shop'));
+    return `${setup ? shopSetup() : state}${lists}<div class="acts salm"><span class="m">${tr('sales.by_hand')}</span>${button(tr('sales.list'), { icon: 'plus', kind: 'gh', data: 'data-new-sale' })}</div>`;
   },
   run(part = '') {
     if (!LEDGER.data) return;
-    $('[data-new-sale]').onclick = () => openNewSale();
-    if ($('#sales')) onPick('sales', openSale);
+    $('[data-new-sale]').onclick = () => openNewSale(); wireShop();
+    if ($('#sales')) { onPick('sales', openSale); $$('[data-took]').forEach(b => { b.onclick = () => tookOff(b.dataset.took); }); }
     const copied = part.startsWith('item-') && ratedItem(part.slice(5))?.text;
     if (copied) openNewSale(copied); else if (saleById(part)) { const row = $(`#sales [data-i="${CSS.escape(part)}"]`); row.scrollIntoView({ block: 'nearest' }); row.click(); $('#side button').focus(); }
   }

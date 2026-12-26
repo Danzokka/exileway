@@ -39,4 +39,13 @@ impl Tools {
         }
         Ok(answer)
     }
+
+    /// O maior golpe de cada tipo que o personagem aguenta contra um monstro comum, as defesas dele e o que mais levanta o menor golpe.
+    pub(crate) fn weak_point(&mut self, build: &Path) -> Result<Value> {
+        let mut answer = self.ask_one(build, json!({ "weak_point": true }))?;
+        if let Some(answer) = answer.as_object_mut() {
+            answer.remove("name");
+        }
+        Ok(answer)
+    }
 }

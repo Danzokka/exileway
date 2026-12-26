@@ -4,7 +4,7 @@ use exileway_core::craft_video::Reading;
 use exileway_core::game_log::GameLog;
 use exileway_core::item_tags::{self, Piece};
 use exileway_core::prices::Stack;
-use exileway_core::{area_guide, art, collect, market_prices, pin, sequence, Root, Settings, Tools};
+use exileway_core::{area_guide, art, collect, deaths, market_prices, pin, sequence, Root, Settings, Tools};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::env::{self, consts::EXE_SUFFIX};
@@ -166,6 +166,22 @@ impl Lab {
         if let Some(mut others) = self.others_in(turn) {
             *others = Tools::new(self.root());
         }
+    }
+
+    /// Apaga o que veio do log, depois da medição de uma morte que esteja em curso, que gravaria de novo.
+    pub(crate) fn forget_game(&self) -> Result<()> {
+        let _idle = self.others.lock().unwrap_or_else(PoisonError::into_inner);
+        self.game_log().forget()?;
+        Ok(deaths::forget(&self.root())?)
+    }
+
+    /// Mede a morte mais nova no motor à parte, para o atalho do jogo não esperar, e o fecha em seguida, por causa da memória.
+    pub(crate) fn measure_death(&self) -> Result<Option<deaths::Record>> {
+        let mut others = self.others.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(death) = self.game_log().last_death()? else { return Ok(None) };
+        let record = deaths::measure(&mut others, &death);
+        *others = Tools::new(self.root());
+        Ok(Some(record?))
     }
 
     /// What a copied pile is worth; nothing when the text is equipment.

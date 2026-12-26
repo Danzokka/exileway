@@ -42,7 +42,7 @@ A sessão de jogo, o dinheiro e o craft.
 | [`respec-simulation`](changes/respec-simulation/proposal.md) | Simular a troca de build antes de gastar ouro | #21 | pronto; falta a fórmula do ouro |
 | [`atlas-recommendations`](changes/atlas-recommendations/proposal.md) | Árvores de atlas recomendadas por objetivo, com fontes da comunidade | #33 | pronto; falta conferir no jogo |
 | [`patch-alert`](changes/patch-alert/proposal.md) | Notas de patch lidas pelo olhar da pessoa | #37 | pronto para notas coladas; aviso automático espera uma fonte que permita a leitura |
-| [`death-recap`](changes/death-recap/proposal.md) | Explicar a morte pelo Death Recap | #22 | pronto para golpe digitado; falta confirmar no jogo se o valor é antes ou depois das defesas, e ler por imagem |
+| [`death-recap`](changes/death-recap/proposal.md) | Explicar a morte pelo Death Recap | #22 | mortes chegam e são medidas sozinhas, e o golpe pode ser digitado; falta conferir o aviso no Windows, confirmar no jogo se o valor é antes ou depois das defesas, e ler por imagem |
 | [`voice-assistant`](changes/voice-assistant/proposal.md) | Assistente por voz | #31 | `overlay-more-actions` |
 
 ## 0.5.0

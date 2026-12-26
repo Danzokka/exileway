@@ -4,12 +4,13 @@ const SESSIONS = { told: null, list: [], error: '', at: 0, mark: '' };
 const BACK_SOON = 10 * 6e4, LONG_SILENCE = 3 * 36e5, HOUR = 36e5;
 const logTime = text => text ? new Date(text).getTime() : NaN;
 
-function sessionsIn({ events, areas, names, last }) {
-  const list = []; let now = null, place = null, shut = false;
+function sessionsIn({ events, areas, names, levels = {}, last }) {
+  const list = [], reached = {}; let now = null, place = null, shut = false;
   const mine = new Set(names), start = at => { now = { start: at, end: at, away: 0, hideout: 0, other: 0, maps: new Map(), deaths: [], levels: [] }; list.push(now); place = null; };
   /* o tempo até `at` é de onde a pessoa estava */
   const stay = at => {
     const spent = Math.max(0, at - now.end); now.end = Math.max(now.end, at);
+    if (place) place.time += spent;
     if (place?.map) place.map.time += spent; else now[place?.kind === 'hideout' ? 'hideout' : 'other'] += spent;
   };
   const step = at => {
@@ -25,10 +26,10 @@ function sessionsIn({ events, areas, names, last }) {
     }
     step(at);
     if (e.kind === 'area') {
-      const { name, kind } = areas[e.id], key = `${e.id}|${e.level}|${e.seed}`; place = { name, kind, level: e.level };
+      const { name, kind } = areas[e.id], key = `${e.id}|${e.level}|${e.seed}`; place = { name, kind, level: e.level, time: 0 };
       if (kind === 'map') { if (!now.maps.has(key)) now.maps.set(key, { id: e.id, name, level: e.level, at, time: 0, deaths: 0 }); place.map = now.maps.get(key); }
-    } else if (e.kind === 'death' && mine.has(e.name)) { now.deaths.push({ at, who: e.name, name: place?.name, level: place?.level }); if (place?.map) place.map.deaths++; }
-    else if (e.kind === 'level' && mine.has(e.name)) now.levels.push({ at, who: e.name, level: e.level });
+    } else if (e.kind === 'death' && mine.has(e.name)) { now.deaths.push({ at, id: e.at, who: e.name, name: place?.name, level: place?.level, stayed: place && (place.map || place).time, reached: reached[e.name] ?? (logTime(levels[e.name]?.at) <= at ? levels[e.name].level : undefined) }); if (place?.map) place.map.deaths++; }
+    else if (e.kind === 'level' && mine.has(e.name)) { reached[e.name] = e.level; now.levels.push({ at, who: e.name, level: e.level }); }
   }
   const end = logTime(last); if (now && end > now.end && end - now.end < LONG_SILENCE) stay(end);
   return list.map(s => ({ ...s, maps: [...s.maps.values()], time: s.end - s.start - s.away })).filter(s => s.time > 0);
@@ -64,7 +65,7 @@ const NO_SESSIONS = {
 const sessionsMissing = () => !TAURI ? empty(tr('common.open_app'), tr('session.only_app'))
   : SESSIONS.error ? empty(tr('session.cannot_open'), `${esc(SESSIONS.error)} ${tr('ledger.kept_safe')}`)
   : SESSIONS.list.length ? '' : NO_SESSIONS[SESSIONS.told.state]();
-const runSessions = () => { $('#page').onclick = async e => { if (!['session', 'maps'].includes(ROUTE.id) || !e.target.closest('[data-game]')) return; await onGame(e); route(); }; };
+const runSessions = () => { $('#page').onclick = async e => { if (!['session', 'maps', 'death'].includes(ROUTE.id) || !e.target.closest('[data-game],[data-claim]')) return; await onGame(e); route(); }; };
 const sessionNotes = () => {
   const { names, state: reading } = SESSIONS.told;
   return `${reading === 'on' ? '' : `<p class="m">${tr('session.stopped')}</p>`}${names.length ? '' : `<section class="gnote">${navIcon('character')}<span><b>${tr('session.whose')}</b><small>${tr('session.whose_note')}</small></span><div class="acts">${button(tr('session.choose'), { data: 'data-go="settings"' })}</div></section>`}`;

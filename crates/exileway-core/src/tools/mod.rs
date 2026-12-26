@@ -339,7 +339,7 @@ impl Tools {
             knowledge::STASH => return knowledge::stash(&self.root, args),
             knowledge::BUILDS => return knowledge::saved_builds(&self.root, args),
             knowledge::HISTORY => return knowledge::character_history(&self.root, args),
-            patch::NOTES => return patch::notes(&self.root),
+            patch::NOTES => return patch::notes(&self.root, args),
             patch::POINT => return patch::point(&self.root, args),
             _ => {}
         }

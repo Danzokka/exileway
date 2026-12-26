@@ -1,4 +1,5 @@
-//! O que a pessoa pôs à venda. O que foi vendido vira um lançamento do livro-caixa, na mesma gravação.
+//! O que a pessoa pôs à venda, digitado por ela ou achado na loja por [`crate::shop`]. O que foi vendido vira um lançamento
+//! do livro-caixa, na mesma gravação.
 
 use crate::ledger::{Category, Entry, Ledger};
 use serde::{Deserialize, Serialize};
@@ -20,20 +21,58 @@ pub struct Price {
 pub enum End {
     /// Vendido.
     Sold {
-        /// Quando a pessoa marcou, em milissegundos desde 1970.
+        /// Quando a pessoa marcou ou o app deu falta do item, em milissegundos desde 1970.
         at: u64,
         /// Quanto entrou.
         price: Price,
         /// Preço de cada moeda em divine naquela hora; nada quando não havia preço.
         divine: Option<f64>,
         /// O lançamento que já tinha este pagamento, vindo de uma contagem do stash. Sem ele, a venda cria o seu.
+        /// Com [`ASK`], a venda espera a pessoa dizer.
         entry: Option<String>,
+        /// Só na venda que o app concluiu: a última vez que ele viu o item na loja.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        since: Option<u64>,
+        /// A pessoa corrigiu a venda que o app concluiu, e ele não a desfaz mais.
+        #[serde(default)]
+        confirmed: bool,
     },
     /// Retirado da venda.
     Withdrawn {
         /// Quando a pessoa marcou, em milissegundos desde 1970.
         at: u64,
     },
+}
+
+/// No lugar do lançamento, quando o livro-caixa já tem uma venda que pode ser este pagamento.
+pub const ASK: &str = "?";
+
+/// A venda que o app desfez porque o item voltou à loja.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Returned {
+    /// Quando o app tinha visto o item pela última vez, em milissegundos desde 1970.
+    pub since: u64,
+    /// Quando deu falta dele.
+    pub until: u64,
+    /// Quando ele voltou.
+    pub at: u64,
+}
+
+/// O anúncio que o app acompanha na loja da pessoa.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Listing {
+    /// Conta em que ele está.
+    pub account: String,
+    /// O que identifica o item, sem preço, lugar, data nem identificador do site.
+    pub mark: String,
+    /// Última leitura em que ele estava lá, em milissegundos desde 1970.
+    pub seen: u64,
+    /// Primeira leitura completa sem ele.
+    #[serde(default)]
+    pub missed: Option<u64>,
+    /// A última venda que o app desfez.
+    #[serde(default)]
+    pub back: Option<Returned>,
 }
 
 /// Um item posto à venda. Nunca guarda quem comprou.
@@ -57,6 +96,9 @@ pub struct Sale {
     pub price: Price,
     /// Nada enquanto está à venda.
     pub end: Option<End>,
+    /// Nada no item que só a pessoa anotou.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shop: Option<Listing>,
 }
 
 fn entry_id(sale: &str) -> String {
@@ -64,9 +106,17 @@ fn entry_id(sale: &str) -> String {
 }
 
 impl Ledger {
+    /// Guarda a venda que a tela mandou. O que o app sabe da loja é dele: a tela pode ter uma cópia de antes da última leitura.
+    pub(crate) fn correct_sale(&mut self, mut sale: Sale) {
+        if let (Some(shop), Some(known)) = (&mut sale.shop, self.sales.iter().find(|s| s.id == sale.id).and_then(|s| s.shop.as_ref())) {
+            shop.clone_from(known);
+        }
+        self.put_sale(sale);
+    }
+
     pub(crate) fn put_sale(&mut self, sale: Sale) {
         self.drop_sale(&sale.id);
-        if let Some(End::Sold { at, price, divine, entry: None }) = &sale.end {
+        if let Some(End::Sold { at, price, divine, entry: None, .. }) = &sale.end {
             self.entries.push(Entry {
                 id: entry_id(&sale.id),
                 at: *at,

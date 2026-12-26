@@ -1597,14 +1597,55 @@ local function hit_changes(parts, out, lost)
   return list
 end
 
+-- O jogo não disse quem bateu: monstro comum, sem penetração
+local function common_monster(f)
+  f.set("enemyIsBoss", "None")
+  for _, t in ipairs({ "Fire", "Cold", "Lightning" }) do f.set("enemy" .. t .. "Pen", 0) end
+  f.set("enemyPhysicalOverwhelm", 0)
+end
+
+local function chances_of(out)
+  return { evade = out.EvadeChance or 0, block = out.EffectiveBlockChance or 0, deflect = out.DeflectChance or 0, deflected = out.DeflectEffect or 0 }
+end
+
+-- Sem golpe informado: o maior de cada tipo que o personagem aguenta e quanto cada defesa sozinha levantaria o menor deles
+local function weak_point(xml)
+  return in_fight(xml, function(f)
+    common_monster(f)
+    f.measure()
+    local out, res = build.calcsTab.mainEnv.player.output, { name = "weak_point", hits = {}, resists = {}, changes = {} }
+    local function most(kind) return build.calcsTab.mainEnv.player.output[kind .. "MaximumHitTaken"] end
+    local weakest
+    for _, kind in ipairs(DAMAGE) do
+      -- quem é imune a um tipo não tem limite, e esse tipo fica de fora
+      if most(kind) and most(kind) < math.huge then
+        res.hits[kind] = most(kind)
+        if not weakest or most(kind) < res.hits[weakest] then weakest = kind end
+      end
+      if kind ~= "Physical" then res.resists[kind] = { now = out[kind .. "Resist"], missing = math.max(0, out["Missing" .. kind .. "Resist"] or 0) } end
+    end
+    res.weakest, res.chances = weakest, chances_of(out)
+    if not weakest then return res end
+    local now = endure({ [weakest] = res.hits[weakest] })
+    for _, change in ipairs(hit_changes(now.parts, out, now.lost)) do
+      -- o maior golpe sobe a cada ponto, então o limite de cada defesa é também a menor mudança que dá o ganho inteiro
+      ask_mods((change.template:gsub("#", change.limit)))
+      f.measure()
+      local after = most(weakest)
+      if after > res.hits[weakest] then
+        res.changes[#res.changes + 1] = { id = change.id, kind = change.kind, amount = change.limit, most = after }
+      end
+    end
+    table.sort(res.changes, function(a, b) return a.most > b.most end)
+    return res
+  end)
+end
+
 -- Um golpe recebido: quanto cada defesa tirou, o que sobrou da vida e a menor mudança de cada defesa que deixaria a pessoa viva
 local function hit(xml, ask)
   return in_fight(xml, function(f)
     local options, effects = fight_options(), fight_effects()
-    -- o jogo não disse quem bateu: monstro comum, sem penetração
-    f.set("enemyIsBoss", "None")
-    for _, t in ipairs({ "Fire", "Cold", "Lightning" }) do f.set("enemy" .. t .. "Pen", 0) end
-    f.set("enemyPhysicalOverwhelm", 0)
+    common_monster(f)
     local kept, known = {}, {}
     for _, option in ipairs(options) do
       -- o que está no alvo não muda o golpe dele aqui
@@ -1655,7 +1696,7 @@ local function hit(xml, ask)
     end end
     res.alive, res.margin, res.life_left, res.shield_left, res.lost = now.alive, now.margin, now.life, now.shield, now.lost
     res.pools = { life = out.LifeRecoverable, energy_shield = out.EnergyShieldRecoveryCap, mana = out.ManaUnreserved }
-    res.chances = { evade = out.EvadeChance or 0, block = out.EffectiveBlockChance or 0, deflect = out.DeflectChance or 0, deflected = out.DeflectEffect or 0 }
+    res.chances = chances_of(out)
     if now.alive then return res end
     for _, change in ipairs(hit_changes(now.parts, out, now.lost)) do
       local function try(amount)
@@ -1709,6 +1750,7 @@ local function batch(request)
   if request.fight then emit("fight", fight, xml, request.fight) end
   if request.fight_states then emit("fight_states", fight_states, xml, request.fight_states) end
   if request.hit then emit("hit", hit, xml, request.hit) end
+  if request.weak_point then emit("weak_point", weak_point, xml) end
   if request.respec then emit("respec", respec, xml, request.respec) end
   if request.craft then emit("craft", craft, xml, request.craft) end
   for _, job in ipairs(request.jobs or {}) do

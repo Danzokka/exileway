@@ -220,6 +220,8 @@ async function start() {
   if (state.slim) fold(true);
   const data = await api.data().catch(() => null);
   if (TAURI) { checkUpdate(); setInterval(checkUpdate, 6 * 3600e3); }
+  // o Rust só busca uma vez por dia; o relógio curto pega o dia que virou com o computador dormindo
+  if (TAURI) { checkPatches(); setInterval(checkPatches, 600e3); }
   // data from another version of the app is collected again with the build already in use
   if (data?.version === DATA_VERSION) { adopt(data); if (state.chatOpen && !CHAT_COVERS.matches) openChat(); if (TAURI) checkEngine(); }
   else if (data && TAURI) {

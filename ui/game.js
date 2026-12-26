@@ -20,10 +20,20 @@ function paintGame() {
 async function checkGame() {
   const before = JSON.stringify(GAME), of = D?.build;
   try { const now = await api.gameCheck(); if (D?.build !== of) return; Object.keys(GAME).forEach(k => delete GAME[k]); Object.assign(GAME, now); } catch { return; }
+  if (await linkOnly()) return checkGame();
   if (JSON.stringify(GAME) === before) return;
   paintGame(); if ($('#game-box')) { paintGameBox(); paintNotices(); }
   const mark = `${D?.build}|${GAME.level}`;
   if (D && GAME.state === 'behind' && state.toldLevel !== mark) { state.toldLevel = mark; save(); say({ icon: glyph('warn'), text: levelsText(), value: tr('common.update'), run: () => openRefresh(tr('shell.update_character')) }); }
+}
+/* um só personagem da classe quase sempre é o da pessoa; pode ser de um amigo do grupo, então o app liga uma vez por build e dá para desfazer */
+async function linkOnly() {
+  const build = D?.build, [only, another] = GAME.state === 'pick' ? GAME.candidates : [];
+  if (!only || another || state.linked?.includes(build)) return false;
+  try { await api.gameClaim(only.name); } catch { return false; }
+  state.linked = [...state.linked || [], build]; save();
+  say({ icon: glyph('check'), text: tr('game.linked_alone', { name: only.name }), value: tr('common.undo'), run: async () => { if (D?.build !== build) return go('settings'); try { await api.gameClaim(null); } catch (e) { return complain(e); } await checkGame(); } });
+  return true;
 }
 async function onGame(e) {
   const b = e.target.closest('[data-game],[data-claim]'); if (!b) return;
@@ -41,5 +51,5 @@ function paintGameBox() {
     <div class="acts">${on && 'name' in GAME ? button(tr('game.choose_other'), { kind: 'gh', data: 'id="game-unlink"' }) : ''}${GAME.state !== 'ask' ? button(tr(on ? 'game.off_and_erase' : 'game.erase'), { icon: 'trash', kind: 'gh', data: 'id="game-forget"' }) : ''}</div>`;
   const act = (id, run) => $(id)?.addEventListener('click', async () => { try { await run(); } catch (e) { return complain(e); } await checkGame(); paintGameBox(); paintGame(); });
   act('#game-on', () => api.gameAllow(!on)); act('#game-unlink', () => api.gameClaim(null)); act('#game-use', () => api.gameFolder($('#game-path').value));
-  act('#game-forget', async () => { await api.gameForget(); say({ icon: glyph('trash'), text: tr('game.erased') }); });
+  act('#game-forget', async () => { await api.gameForget(); state.linked = []; save(); say({ icon: glyph('trash'), text: tr('game.erased') }); });
 }

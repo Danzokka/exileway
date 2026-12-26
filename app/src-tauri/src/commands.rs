@@ -5,8 +5,8 @@ use crate::{look, native, presence};
 use exileway_assistant::{Effort, Scope};
 use exileway_core::library::Source;
 use exileway_core::{
-    area_guide, craft_guides, craft_video, history, item_tags, ledger, library, patch_notes, pin, prices, respec, sequence, share, stash,
-    stash_tab, wishlist, Build, Root, Settings,
+    area_guide, craft_guides, craft_video, deaths, history, item_tags, ledger, library, patch_feed, patch_notes, pin, prices, respec,
+    sequence, share, stash, stash_tab, wishlist, Build, Root, Settings,
 };
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
@@ -24,7 +24,7 @@ const POB_PROGRAM: &str = "rusty-path-of-building";
 
 type Shared<'a> = State<'a, Arc<Lab>>;
 
-async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+pub(crate) async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     spawn_blocking(work).await.map_err(|e| CommandError::new("internal", e))?
 }
 
@@ -234,7 +234,21 @@ pub(crate) async fn game_allow(lab: Shared<'_>, allowed: bool) -> Result<()> {
 #[tauri::command]
 pub(crate) async fn game_forget(lab: Shared<'_>) -> Result<()> {
     let lab = lab.inner().clone();
-    blocking(move || Ok(lab.game_log().forget()?)).await
+    blocking(move || lab.forget_game()).await
+}
+
+/// O que está guardado de cada morte, depois do golpe que a tela manda guardar.
+#[tauri::command]
+pub(crate) async fn deaths(lab: Shared<'_>, recap: Option<deaths::Recap>) -> Result<BTreeMap<String, deaths::Record>> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(deaths::open(&lab.root(), recap)?)).await
+}
+
+/// Mede a morte mais nova, ou devolve o que já foi medido.
+#[tauri::command]
+pub(crate) async fn measure_death(lab: Shared<'_>) -> Result<Option<deaths::Record>> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.measure_death()).await
 }
 
 #[tauri::command]
@@ -294,11 +308,18 @@ pub(crate) async fn wishlist(lab: Shared<'_>, change: Option<wishlist::Change>) 
     blocking(move || Ok(wishlist::open(&lab.root(), change)?)).await
 }
 
-/// As notas de patch guardadas e o que elas tocam, trocadas antes quando a tela manda outras.
+/// Os patches guardados e o que eles tocam, depois da mudança quando a tela pede uma.
 #[tauri::command]
-pub(crate) async fn patch_notes(lab: Shared<'_>, new: Option<patch_notes::Source>) -> Result<Option<patch_notes::View>> {
+pub(crate) async fn patch_notes(lab: Shared<'_>, change: Option<patch_notes::Change>) -> Result<patch_notes::Board> {
     let lab = lab.inner().clone();
-    blocking(move || Ok(patch_notes::open(&lab.root(), new)?)).await
+    blocking(move || Ok(patch_notes::open(&lab.root(), change)?)).await
+}
+
+/// Busca as notas de patch, no máximo uma vez por dia sem a pessoa pedir, e diz quais são novas; nada quando não buscou.
+#[tauri::command]
+pub(crate) async fn check_patches(lab: Shared<'_>, asked: bool) -> Result<Option<Vec<String>>> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(patch_feed::refresh(&lab.root(), asked)?)).await
 }
 
 /// Lê a legenda de um vídeo de craft e a deixa pronta para o assistente.
