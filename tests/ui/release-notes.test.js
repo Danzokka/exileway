@@ -13,8 +13,8 @@ test('each version in the English changelog has the same items as the Portuguese
 });
 
 test('the app shows the notes of its language, and old notes as they are', () => {
-  const { notesOf, useLanguage } = load(['pages/settings.js'], ['notesOf', 'useLanguage'], { PAGES: {}, needChoices() {}, navigator: { language: 'pt-BR' } });
+  const { releaseNotes, useLanguage } = load(['pages/settings.js'], ['releaseNotes', 'useLanguage'], { PAGES: {}, needChoices() {}, navigator: { language: 'pt-BR' } });
   const both = '- Novo\n\n## English\n\n- New\n';
-  assert.deepEqual([notesOf(both), notesOf('- Antigo')], ['- Novo', '- Antigo']);
-  useLanguage('en'); assert.deepEqual([notesOf(both), notesOf('- Antigo')], ['- New', '- Antigo']);
+  assert.deepEqual([releaseNotes(both), releaseNotes('- Antigo')], ['- Novo', '- Antigo']);
+  useLanguage('en'); assert.deepEqual([releaseNotes(both), releaseNotes('- Antigo')], ['- New', '- Antigo']);
 });
