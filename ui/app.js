@@ -2,8 +2,12 @@
 const DATA_VERSION = 5;
 const PAGES = {};
 const STORE = 'exileway';
+/* o que a pessoa faz no personagem de exemplo fica só na sessão da janela, longe do que é dela */
+const EXAMPLE_KEY = 'exileway-example';
+const IN_EXAMPLE = !!globalThis.sessionStorage?.getItem(EXAMPLE_KEY);
+const shelf = () => IN_EXAMPLE ? sessionStorage : localStorage;
 let D, T, A, R;
-function loadState() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }
+function loadState() { try { return JSON.parse(shelf().getItem(STORE)) || {}; } catch { return {}; } }
 const state = Object.assign({ slim: false, stage: '', treeStage: '', lens: 'CombinedDPS', wset: 1, atlasTree: 'Generic' }, loadState());
 state.atlasPlans = { ...state.atlasPlans };
 state.atlasDone = state.atlasDone || [];
@@ -20,7 +24,7 @@ state.convert = { n: '1', from: 'Divine Orb', to: 'Exalted Orb', ...state.conver
 state.models = { claude: 'sonnet', ...state.models };
 let unsaved = false;
 const save = () => {
-  try { localStorage.setItem(STORE, browserCopy()); unsaved = false; } catch {
+  try { shelf().setItem(STORE, browserCopy()); unsaved = false; } catch {
     // uma vez só, porque cada tecla também guarda; são as conversas que enchem, e quem escolhe qual apagar é a pessoa
     if (!unsaved) say({ icon: glyph('warn'), text: tr('app.storage_full'), value: tr('app.see_talks'), run: async () => { await openChat(); $('#chat-log')?.click(); } });
     unsaved = true;
@@ -98,6 +102,7 @@ const api = {
   exportLedger: text => call('export_ledger', { text }),
   gameClaim: name => call('game_claim', { name }),
   useBuild: name => call('use_build', { name }),
+  useExample: name => call('use_example', { name }),
   stop: () => call('stop_answer'),
   systemNotice: (kind, text) => call('system_notice', { kind, text }),
   updateCheck: () => call('update_check'),

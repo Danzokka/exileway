@@ -356,7 +356,7 @@ pub fn check(root: &Root, guide: Guide) -> Result<Guide> {
 pub fn open(root: &Root, change: Option<Change>) -> Result<Vec<Guide>> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = root.as_path().join(FILE);
+    let file = root.data().join(FILE);
     let mut guides: Vec<Guide> = read_or_default(&file)?;
     match change {
         None => return Ok(guides),

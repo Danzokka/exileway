@@ -226,7 +226,7 @@ pub fn open(root: &Root, items: &[Piece], change: Option<Change>) -> Result<View
     // Duas mudanças ao mesmo tempo não podem apagar uma à outra.
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = root.as_path().join(FILE);
+    let file = root.data().join(FILE);
     let mut kept: Kept = read_or_default(&file)?;
     if let Some(change) = change {
         kept.apply(change)?;

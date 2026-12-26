@@ -62,7 +62,7 @@ struct History {
 impl History {
     fn of(root: &Root, build: &Path) -> Self {
         let build = build.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        History { dir: root.as_path().join(FOLDER).join(folder_name(&build)), build }
+        History { dir: root.data().join(FOLDER).join(folder_name(&build)), build }
     }
 
     fn save(&self, at: u64) -> PathBuf {

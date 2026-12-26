@@ -49,7 +49,7 @@ pub struct Stash {
 pub fn open(root: &Root, new: Option<Stash>) -> Result<Stash> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = root.as_path().join(FILE);
+    let file = root.data().join(FILE);
     let kept: Stash = read_or_default(&file)?;
     let Some(new) = new else { return Ok(kept) };
     let bytes = json!(new).to_string().into_bytes();

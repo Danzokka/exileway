@@ -151,7 +151,7 @@ pub fn open(root: &Root, change: Option<Change>) -> Result<Ledger> {
     // Duas mudanças ao mesmo tempo não podem apagar uma à outra.
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = root.as_path().join(FILE);
+    let file = root.data().join(FILE);
     let mut ledger: Ledger = read_or_default(&file)?;
     if let Some(change) = change {
         ledger.apply(change);

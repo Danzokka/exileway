@@ -265,7 +265,7 @@ fn runes(xml: &str) -> Option<Vec<String>> {
 }
 
 fn guides(root: &Root) -> PathBuf {
-    root.as_path().join(GUIDES)
+    root.data().join(GUIDES)
 }
 
 fn folder(root: &Root, id: &str) -> PathBuf {

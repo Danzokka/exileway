@@ -344,6 +344,19 @@ fn an_item_is_rated_on_another_character_without_switching() {
 
 #[test]
 #[ignore = "needs vendor/"]
+fn the_example_character_has_a_number_and_something_to_improve() {
+    let example = root("example").open_example("Example").unwrap();
+    let base = Tools::new(example.clone()).calc(&[json!({ "name": "base" })]).unwrap().remove(0);
+    // Sem dano ou com tudo no limite, o guia da primeira abertura não teria o que mostrar.
+    assert_eq!((base["skill"].as_str(), base["measure"].as_str()), (Some("Ice Strike"), Some("hit")));
+    assert!(base["CombinedDPS"].as_f64().unwrap() > 1.0);
+    assert!((0.0..75.0).contains(&base["FireResist"].as_f64().unwrap()), "{}", base["FireResist"]);
+    assert!(!example.as_path().join("history").exists());
+    fs::remove_dir_all(example.as_path()).unwrap();
+}
+
+#[test]
+#[ignore = "needs vendor/"]
 fn the_player_picks_the_main_skill_without_touching_the_build() {
     let root = root("main");
     let build = root.as_path().join("builds/monk.xml");

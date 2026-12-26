@@ -6,7 +6,7 @@
 - [ ] 2.1 Levantar opções e custo e decidir
 
 ## 3. Primeira abertura
-- [ ] 3.1 Roteiro com personagem de exemplo
+- [x] 3.1 Roteiro com personagem de exemplo
 - [ ] 3.2 Testar com três pessoas que nunca viram o app
 
 ## 4. Comunidade

@@ -184,7 +184,7 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
     let data = json!({
         "version": DATA_VERSION,
         "char": {
-            "class": character.class, "asc": character.ascendancy, "level": character.level, "league": league,
+            "class": character.class, "asc": if character.ascendancy == "None" { "" } else { &character.ascendancy }, "level": character.level, "league": league,
             "portrait": portrait(&tree, &character.ascendancy),
         },
         "build": build.file_stem().map(|n| n.to_string_lossy()),
@@ -219,7 +219,7 @@ pub fn collect(root: &Root, build: &Path, progress: Progress<'_>) -> Result<f64>
             "mainGem": lookup["gems"][main[0].name.as_str()],
         },
     });
-    write_atomic(&ui.join("data.json"), data.to_string().as_bytes())?;
+    write_atomic(&root.measurements(), data.to_string().as_bytes())?;
     // A medição já vale sem o histórico; a tela dele tenta de novo e mostra o erro.
     let _ = history::record(root, build, modified, base);
     Ok(number(base, "CombinedDPS"))

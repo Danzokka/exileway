@@ -116,7 +116,7 @@ pub(crate) fn fit_overlay(window: WebviewWindow, anchor: State<'_, Anchor>, lab:
     }
     let Some(at) = *anchor.0.lock().unwrap_or_else(PoisonError::into_inner) else { return height };
     let Ok(Some(screen)) = window.monitor_from_point(at.x, at.y) else { return height };
-    let (scale, area) = (screen.scale_factor() * look::zoom(&Settings::load(lab.root())), screen.work_area());
+    let (scale, area) = (screen.scale_factor() * look::zoom(&Settings::load(&lab.root())), screen.work_area());
     let fitted = fit_height(height, f64::from(area.size.height) / scale);
     let (width, height) = (WIDTH * scale, fitted * scale);
     let (left, top) = (f64::from(area.position.x), f64::from(area.position.y));

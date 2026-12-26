@@ -15,6 +15,7 @@ function wireImport() {
     try { name = await api.importBuild(field.value); await needChoices(); } catch (e) { $('#imp-note').textContent = errorText(e); field.focus(); }
     b.innerHTML = `${glyph('import')}<span>${tr('settings.import_go')}</span>`; b.disabled = !!name; if (!name) return;
     delete PICKED.build; say({ icon: glyph('check'), text: tr('settings.imported', { name }) });
+    if (IN_EXAMPLE) return leaveExample(name);
     if (field.closest('#side')) closeSide();
     if (ROUTE.id === 'settings' && D) go('settings'); else if ($('#wait')) $('#wait').innerHTML = `${tr('settings.measuring')}${meter(0)}`;
     recollect();
@@ -61,6 +62,7 @@ PAGES.settings = {
       ${section_('compare', tr('settings.others'), tr('settings.others_note'), othersBox())}
       ${section_('computer', tr('settings.log'), LOG_READS(), '<div class="stack" style="gap:8px" id="game-box"></div>')}
       ${lookSection()}
+      ${section_('k_node', tr('tour.title'), tr('tour.settings_note'), `<div class="acts">${button(tr('tour.open'), { icon: 'right', id: 'tour-open' })}</div>`)}
       ${noticeSection()}
       ${presenceSection()}
       ${section_('spark', tr('shell.assistant'), tr('settings.assistant_note'), c.agents.length ? `<div id="agents" role="radiogroup" aria-label="${tr('settings.agent')}">${c.agents.map(a => agentRow(a, a.agent === used)).join('')}</div>${modelField(c.agents.find(a => a.agent === used))}` : `<p>${tr('settings.no_agent', { claude: extLink('https://code.claude.com/docs', 'Claude Code'), codex: extLink('https://developers.openai.com/codex', 'Codex') })}</p>`) + section_('lock', tr('settings.shared'), tr('settings.shared_note'), '<div id="shared-data"></div>')}
@@ -80,7 +82,7 @@ PAGES.settings = {
     $('#agents')?.addEventListener('click', e => { const b = e.target.closest('[data-agent]'); if (!b) return; state.agent = b.dataset.agent; save(); if ($('#ask')) pickAgent(b.dataset.agent); go('settings'); });
     $('#agents')?.addEventListener('keydown', e => { const by = { ArrowDown: 1, ArrowUp: -1 }[e.key], all = $$('#agents button'); if (!by) return; e.preventDefault(); const next = all[(all.indexOf(e.target.closest('button')) + by + all.length) % all.length].dataset.agent; $(`#agents [data-agent="${next}"]`).click(); setTimeout(() => $(`#agents [data-agent="${next}"]`)?.focus(), 60); });
     if ($('#set-model')) { const used = state.agent && CHOICES.agents.find(a => a.agent === state.agent) || CHOICES.agents[0]; onSelect('set-model', modelOptions(used), k => { setModel(used.agent, k); }); }
-    paintPresence(); paintNotices(); wireLook();
+    paintPresence(); paintNotices(); wireLook(); $('#tour-open').onclick = startTour;
     $('#others').onclick = e => { const b = e.target.closest('[data-other]'); if (b) saveOthers(otherBuilds().filter(name => name !== b.dataset.other)); };
     $('#add-other')?.addEventListener('click', e => openMenu(e.currentTarget, freeBuilds(), { width: 340, pick: name => saveOthers([...otherBuilds(), name]) }));
     paintGameBox(); $('#game-box').onclick = onGame;

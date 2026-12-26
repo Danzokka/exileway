@@ -113,7 +113,7 @@ pub struct GameLog {
 impl GameLog {
     /// What was kept from the last time; the log itself is not touched.
     pub fn open(root: &Root) -> Self {
-        let file = root.as_path().join(FILE);
+        let file = root.data().join(FILE);
         let saved = read_or_default(&file);
         GameLog {
             broken: saved.is_err(),

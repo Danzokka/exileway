@@ -139,6 +139,44 @@ const PT = {
     measuring_again_note: 'Esta versão mostra mais coisas, e os dados salvos são da anterior. Leva um ou dois minutos.'
   },
 
+  // ui/first-minutes.js: o personagem de exemplo
+  example: {
+    name: 'Personagem de exemplo',
+    note: 'Inventado para você conhecer o app. Nada do que fizer aqui fica guardado.',
+    see: 'Ver com um personagem de exemplo',
+    leave: 'Trazer o meu personagem',
+    measuring: 'Medindo o personagem de exemplo',
+    measuring_note: 'Ele é inventado, mas a conta é a de verdade, no motor do Path of Building.',
+    failed: 'Não deu para medir o exemplo',
+    failed_note: 'O motivo está nos avisos, no alto da janela.',
+    again: 'Tentar de novo'
+  },
+
+  // ui/first-minutes.js: o guia da primeira abertura
+  tour: {
+    title: 'Primeiros passos',
+    settings_note: 'Um guia curto, do que segura o personagem até a primeira melhoria medida.',
+    open: 'Abrir o guia',
+    step: 'Passo {n} de {of}',
+    next: 'Próximo',
+    skip: 'Pular o guia',
+    finish: 'Concluir',
+    stay: 'Continuar no exemplo',
+    go: 'Voltar para {page}',
+    limits: 'Veja o que segura o personagem',
+    limits_note: 'O painel “{panel}”, com contorno, traz as mudanças em ordem e quanto cada uma dá.',
+    defence: 'Veja as defesas do personagem',
+    defence_note: 'O painel “{panel}”, com contorno, mostra as resistências e o maior golpe que ele aguenta.',
+    change: 'Ligue uma mudança',
+    change_note: 'Cada chave de “{panel}”, com contorno, testa uma mudança sem mexer no personagem. Ligue uma, ou use o botão.',
+    turn_on: 'Ligar uma por mim',
+    result: 'Este é o seu primeiro resultado',
+    result_note: '{stat} foi de {from} para {to} ({by}). O painel “{panel}”, com contorno, mostra o resto.',
+    result_same: 'Esta mudança não mexe no DPS nem na vida efetiva. O painel “{panel}”, com contorno, mostra o resto.',
+    own: 'Agora com o seu personagem',
+    own_note: 'Traga o seu pelo Path of Building ou por um link, e as mesmas telas mostram os números dele.'
+  },
+
   // ui/strings.js: espaços do personagem
   slots: {
     'Weapon 1': 'Arma principal',
@@ -298,6 +336,7 @@ const PT = {
     support_not_socketed: '{name} não está na skill principal.',
     invalid_argument: 'Pedido inválido. Confira os campos e tente de novo.',
     too_many_jobs: 'Envie de 1 a {max} cenários.',
+    example_only: 'Isso não funciona com o personagem de exemplo. Traga o seu para usar.',
     already_collecting: 'Já estou recalculando.',
     agent_not_installed: 'Não achei o {agent} nesta máquina.',
     agent_start_failed: 'Não consegui iniciar o {agent}.',

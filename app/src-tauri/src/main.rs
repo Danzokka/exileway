@@ -38,7 +38,7 @@ fn main() -> anyhow::Result<()> {
     craft_video::forget(&root);
     let lab = Arc::new(Lab::new(root));
     if !settings.craft_key().is_empty() {
-        let root = lab.root().clone();
+        let root = lab.root();
         // Without a build or network, the craft shortcut tries again.
         thread::spawn(move || prices::warm(&root));
     }
@@ -99,6 +99,7 @@ fn main() -> anyhow::Result<()> {
             commands::send_to_pob,
             commands::open_pob,
             commands::use_build,
+            commands::use_example,
             commands::game_check,
             commands::game_allow,
             commands::game_forget,

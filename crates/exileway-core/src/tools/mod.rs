@@ -612,7 +612,7 @@ impl Tools {
     }
 
     fn next_steps(&self) -> Result<Value> {
-        let path = self.root.ui().join("data.json");
+        let path = self.root.measurements();
         if !path.exists() {
             return Err(Error::NotCollected);
         }

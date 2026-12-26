@@ -36,7 +36,7 @@ pub(crate) fn plugin() -> TauriPlugin<Wry> {
             ShortcutState::Pressed if !held.swap(true, SeqCst) && !measuring.swap(true, SeqCst) => {
                 let (app, measuring, shortcut) = (app.clone(), measuring.clone(), *shortcut);
                 thread::spawn(move || {
-                    let settings = Settings::load(app.state::<Arc<Lab>>().root());
+                    let settings = Settings::load(&app.state::<Arc<Lab>>().root());
                     let is = |key| parse(key).ok().flatten() == Some(shortcut);
                     if is(settings.tab_key()) {
                         read_tab(&app);
@@ -92,7 +92,7 @@ fn read_tab(app: &AppHandle) {
     };
     overlay::show(app, Measurement::Reading);
     let started = Instant::now();
-    match stash_tab::read(app.state::<Arc<Lab>>().root(), &picture) {
+    match stash_tab::read(&app.state::<Arc<Lab>>().root(), &picture) {
         Ok(tab) => {
             let squares = tab["squares"].as_array().map(Vec::as_slice).unwrap_or_default();
             let known = squares.iter().filter(|s| s["names"].as_array().is_some_and(|n| !n.is_empty()));

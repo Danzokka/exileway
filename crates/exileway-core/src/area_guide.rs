@@ -69,7 +69,7 @@ pub fn open(root: &Root, change: Option<Change>) -> Result<Saved> {
     // O cartão e a tela podem mudar o arquivo ao mesmo tempo.
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = root.as_path().join(FILE);
+    let file = root.data().join(FILE);
     let mut saved: Saved = read_or_default(&file)?;
     match change {
         None => return Ok(saved),

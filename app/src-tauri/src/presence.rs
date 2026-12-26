@@ -129,7 +129,7 @@ fn watch(app: &AppHandle) {
             open = now;
             if now == Some(false) {
                 let _ = app.emit_to(MAIN_WINDOW, "game-closed", ());
-            } else if Settings::load(app.state::<Arc<Lab>>().root()).on_game == OnGame::Window {
+            } else if Settings::load(&app.state::<Arc<Lab>>().root()).on_game == OnGame::Window {
                 show_window(&app);
             }
         }

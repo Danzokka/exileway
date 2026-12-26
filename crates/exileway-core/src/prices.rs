@@ -113,7 +113,7 @@ fn keep(root: &Root, prices: &Prices, day: &str, names: &[String]) -> Result<His
     // Duas telas podem pedir ao mesmo tempo, e a segunda não pode apagar o que a primeira gravou.
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = root.as_path().join(HISTORY);
+    let file = root.data().join(HISTORY);
     // Um arquivo ilegível para aqui: começar outro por cima perderia as ligas antigas.
     let mut history: History = read_or_default(&file)?;
     let mut changed = false;

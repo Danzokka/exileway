@@ -140,6 +140,7 @@ PAGES.lab = {
       $('#lab-by').innerHTML = Math.abs(dps - D.base.CombinedDPS) >= 1 ? tr('lab.versus', { change: signed(pct(dps, D.base.CombinedDPS), 1, '%'), now: D.base.CombinedDPS }) : tr('lab.same_dps');
       $('#lab-best').innerHTML = modsHtml();
       const held = document.activeElement?.dataset.test; $('#lab-tests').innerHTML = testsHtml(); if (held) $(`[data-test="${held}"]`)?.focus({ preventScroll: true });
+      syncTour();
     };
     const measure = () => {
       save(); clearTimeout(LAB.timer); paintCards(); $$('#lab-acts .li').forEach(b => b.setAttribute('aria-checked', actionOn(+b.dataset.a)));

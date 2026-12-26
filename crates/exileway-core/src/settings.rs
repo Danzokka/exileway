@@ -124,7 +124,7 @@ impl Settings {
     /// As escolhas salvas, ou o padrão quando não há nenhuma. Um arquivo ilegível esconde tudo do assistente,
     /// porque pode haver um dado desligado nele.
     pub fn load(root: &Root) -> Self {
-        let file = root.as_path().join(FILE);
+        let file = root.data().join(FILE);
         read_json(&file).unwrap_or_else(|_| {
             let hidden = if matches!(file.try_exists(), Ok(false)) { &[][..] } else { &SHARED_KINDS[..] };
             Settings { hidden_from_assistant: hidden.iter().map(ToString::to_string).collect(), ..Settings::default() }
@@ -155,9 +155,9 @@ impl Settings {
     ///
     /// Falha quando um dos arquivos não pode ser gravado.
     pub fn save(&self, root: &Root) -> Result<()> {
-        let file = root.as_path().join(FILE);
+        let file = root.data().join(FILE);
         if read_or_default::<Settings>(&file).is_err() {
-            let copy = root.as_path().join(DAMAGED);
+            let copy = root.data().join(DAMAGED);
             fs::copy(&file, &copy).map_err(Error::file(&copy))?;
         }
         write_atomic(&file, format!("{:#}\n", json!(self)).as_bytes())

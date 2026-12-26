@@ -139,6 +139,44 @@ const EN = {
     measuring_again_note: 'This version shows more, and the saved data is from the previous one. It takes a minute or two.'
   },
 
+  // ui/first-minutes.js: o personagem de exemplo
+  example: {
+    name: 'Example character',
+    note: 'Made up so you can explore the app. Nothing you do here is kept.',
+    see: 'See it with an example character',
+    leave: 'Bring my character',
+    measuring: 'Measuring the example character',
+    measuring_note: 'It is made up, but the numbers are real, from the Path of Building engine.',
+    failed: 'The example could not be measured',
+    failed_note: 'The reason is in the notices, at the top of the window.',
+    again: 'Try again'
+  },
+
+  // ui/first-minutes.js: o guia da primeira abertura
+  tour: {
+    title: 'First steps',
+    settings_note: 'A short guide, from what holds the character back to the first measured improvement.',
+    open: 'Open the guide',
+    step: 'Step {n} of {of}',
+    next: 'Next',
+    skip: 'Skip the guide',
+    finish: 'Finish',
+    stay: 'Stay with the example',
+    go: 'Back to {page}',
+    limits: 'See what holds the character back',
+    limits_note: 'The outlined “{panel}” panel lists the changes in order and what each one gives.',
+    defence: 'See the defences of the character',
+    defence_note: 'The outlined “{panel}” panel shows the resistances and the biggest hit the character survives.',
+    change: 'Turn on a change',
+    change_note: 'Each switch in the outlined “{panel}” panel tests a change without touching the character. Turn one on, or use the button.',
+    turn_on: 'Turn one on for me',
+    result: 'This is your first result',
+    result_note: '{stat} went from {from} to {to} ({by}). The outlined “{panel}” panel shows the rest.',
+    result_same: 'This change does not affect DPS or effective HP. The outlined “{panel}” panel shows the rest.',
+    own: 'Now with your own character',
+    own_note: 'Bring yours from Path of Building or with a link, and the same screens show its numbers.'
+  },
+
   // ui/strings.js: espaços do personagem
   slots: {
     'Weapon 1': 'Main hand',
@@ -298,6 +336,7 @@ const EN = {
     support_not_socketed: '{name} is not in the main skill.',
     invalid_argument: 'Invalid request. Check the fields and try again.',
     too_many_jobs: 'Send 1 to {max} scenarios.',
+    example_only: 'This does not work with the example character. Bring yours to use it.',
     already_collecting: 'Already recalculating.',
     agent_not_installed: '{agent} was not found on this computer.',
     agent_start_failed: 'Could not start {agent}.',

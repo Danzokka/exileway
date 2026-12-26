@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Personagem inventado para quem ainda não trouxe o seu: nomes, itens e árvore foram escritos para este app. -->
+<PathOfBuilding2>
+	<Build level="40" targetVersion="0_1" characterLevelAutoMode="false" className="Monk" ascendClassName="None" mainSocketGroup="1" viewMode="TREE"/>
+	<Skills activeSkillSet="1">
+		<SkillSet id="1">
+			<Skill enabled="true" mainActiveSkill="1">
+				<Gem nameSpec="Ice Strike" level="10" quality="0" enabled="true" count="1"/>
+				<Gem nameSpec="Rapid Attacks I" level="1" quality="0" enabled="true" count="1"/>
+				<Gem nameSpec="Innervate" level="1" quality="0" enabled="true" count="1"/>
+			</Skill>
+			<Skill enabled="true" mainActiveSkill="1">
+				<Gem nameSpec="Tempest Bell" level="8" quality="0" enabled="true" count="1"/>
+			</Skill>
+		</SkillSet>
+	</Skills>
+	<Tree activeSpec="1">
+		<Spec title="Default" treeVersion="1_0" classId="10" ascendClassId="0" nodes="52980,44683,10364,55342,17248,53960,49220,21336,62984,15975,48198,40068,32683,13411,34136,29479,24825,16460,28992,14725,34233">
+			<Overrides>
+				<AttributeOverride strNodes="" dexNodes="55342,17248,53960,13411,34136" intNodes="29479,24825,16460"/>
+			</Overrides>
+		</Spec>
+	</Tree>
+	<Items activeItemSet="1">
+		<Item id="1">
+Rarity: RARE
+Training Staff
+Steelpoint Quarterstaff
+Item Level: 40
+Implicits: 0
+62% increased Physical Damage
+Adds 6 to 11 Physical Damage
+9% increased Attack Speed
++14 to Dexterity
+		</Item>
+		<Item id="2">
+Rarity: RARE
+Training Mask
+Tribal Mask
+Item Level: 40
+Implicits: 0
++38 to maximum Life
++32% to Cold Resistance
+		</Item>
+		<Item id="3">
+Rarity: RARE
+Training Garb
+Anchorite Garb
+Item Level: 40
+Implicits: 0
++52 to maximum Life
++35% to Fire Resistance
+28% increased Evasion and Energy Shield
+		</Item>
+		<Item id="4">
+Rarity: RARE
+Training Wraps
+Spiral Wraps
+Item Level: 40
+Implicits: 0
++24 to maximum Life
++30% to Lightning Resistance
+		</Item>
+		<Item id="5">
+Rarity: RARE
+Training Shoes
+Hunting Shoes
+Item Level: 40
+Implicits: 0
+15% increased Movement Speed
++27 to maximum Life
++33% to Fire Resistance
+		</Item>
+		<Item id="6">
+Rarity: RARE
+Training Belt
+Rawhide Belt
+Item Level: 40
+Implicits: 0
++31 to maximum Life
++15 to Strength
+		</Item>
+		<Item id="7">
+Rarity: RARE
+Training Pendant
+Azure Amulet
+Item Level: 40
+Implicits: 0
++18 to Intelligence
++22 to maximum Life
+		</Item>
+		<Item id="8">
+Rarity: RARE
+Training Loop
+Iron Ring
+Item Level: 40
+Implicits: 0
++28% to Cold Resistance
++35 to maximum Mana
+		</Item>
+		<Item id="9">
+Rarity: RARE
+Training Band
+Sapphire Ring
+Item Level: 40
+Implicits: 0
+Adds 3 to 6 Cold damage to Attacks
++29% to Lightning Resistance
+		</Item>
+		<ItemSet id="1">
+			<Slot name="Weapon 1" itemId="1"/>
+			<Slot name="Helmet" itemId="2"/>
+			<Slot name="Body Armour" itemId="3"/>
+			<Slot name="Gloves" itemId="4"/>
+			<Slot name="Boots" itemId="5"/>
+			<Slot name="Belt" itemId="6"/>
+			<Slot name="Amulet" itemId="7"/>
+			<Slot name="Ring 1" itemId="8"/>
+			<Slot name="Ring 2" itemId="9"/>
+		</ItemSet>
+	</Items>
+</PathOfBuilding2>

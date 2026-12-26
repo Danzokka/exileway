@@ -70,7 +70,8 @@ pub(crate) struct Found {
 /// Todos os guias do planner do jogo e do app, do mais novo para o mais antigo.
 pub fn plans(root: &Root) -> Vec<Plan> {
     let game = windows_homes().into_iter().flat_map(|home| read_folder(&home.join(PLANNER), None));
-    group(game.chain(library::files(root)))
+    // Os guias da pessoa não valem para o personagem de exemplo.
+    group(game.filter(|_| !root.is_example()).chain(library::files(root)))
 }
 
 /// Os arquivos de guia de uma pasta; sem `id`, cada arquivo diz de que guia é.

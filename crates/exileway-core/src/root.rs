@@ -1,8 +1,10 @@
+use crate::share::file_safe;
 use crate::{Error, Result, Settings};
 use exileway_pob::{read_build, Character};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::cmp::Reverse;
+use std::collections::BTreeMap;
 #[cfg(target_os = "linux")]
 use std::ffi::OsString;
 use std::fs::File;
@@ -13,6 +15,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use std::{env, fs, process};
 
 const MARKER: &str = "vendor/pob/src/HeadlessWrapper.lua";
+/// Onde fica tudo o que o personagem de exemplo gera, longe dos dados da pessoa.
+const EXAMPLE_FOLDER: &str = "cache/example";
+/// Inventado para o app; ninguém joga com ele.
+const EXAMPLE: &str = include_str!("example.xml");
 const SAVED_BUILDS: &str = "Documents/Path of Building (PoE2)/Builds";
 /// Onde o Path of Building nativo do Linux salva, dentro da pasta de dados da pessoa.
 #[cfg(target_os = "linux")]
@@ -29,12 +35,15 @@ pub struct Build {
 
 /// Folder where the engine, the builds and the settings live.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Root(PathBuf);
+pub struct Root {
+    path: PathBuf,
+    example: bool,
+}
 
 impl Root {
     /// Uses this folder without checking its content.
     pub fn new(path: impl Into<PathBuf>) -> Self {
-        Root(path.into())
+        Root { path: path.into(), example: false }
     }
 
     /// Finds the folder: `EXILEWAY_ROOT`, or the closest one around the executable.
@@ -44,32 +53,78 @@ impl Root {
     /// Fails when there is no Path of Building around the executable.
     pub fn discover() -> Result<Self> {
         if let Some(dir) = env::var_os("EXILEWAY_ROOT") {
-            return Ok(Root(dir.into()));
+            return Ok(Root::new(dir));
         }
         // The folder has the engine that gets executed, so the current directory is not trusted.
         let executable = env::current_exe().map_err(|_| Error::RootNotFound)?;
-        let found = executable.ancestors().find(|dir| dir.join(MARKER).exists()).map(|dir| Root(dir.into()));
+        let found = executable.ancestors().find(|dir| dir.join(MARKER).exists()).map(Root::new);
         found.ok_or(Error::RootNotFound)
     }
 
-    /// The folder itself.
-    pub fn as_path(&self) -> &Path {
-        &self.0
+    /// O mesmo app com só o personagem de exemplo, em uma pasta nova: nada daqui lê ou grava os dados da pessoa.
+    ///
+    /// # Errors
+    ///
+    /// Falha quando a pasta não pode ser gravada.
+    pub fn open_example(&self, name: &str) -> Result<Self> {
+        let example = Root { example: true, ..self.clone() };
+        let folder = example.data();
+        if folder.exists() {
+            fs::remove_dir_all(&folder).map_err(Error::file(&folder))?;
+        }
+        for dir in [example.local_builds(), folder.join("ui")] {
+            fs::create_dir_all(&dir).map_err(Error::file(&dir))?;
+        }
+        write_atomic(&example.local_builds().join(format!("{}.xml", file_safe(name))), EXAMPLE.as_bytes())?;
+        // As preferências valem no exemplo; o que é de um personagem, não.
+        Settings { build: None, plan: None, main_skills: BTreeMap::new(), other_builds: Vec::new(), ..Settings::load(self) }
+            .save(&example)?;
+        Ok(example)
     }
 
-    /// Folder with the screens, the tree and the collected data.
+    /// Se é a pasta do personagem de exemplo.
+    pub fn is_example(&self) -> bool {
+        self.example
+    }
+
+    /// Pasta do programa: motor, dados do jogo e o que não é de ninguém. O que é da pessoa fica em [`Root::data`].
+    pub fn as_path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Pasta dos dados da pessoa, ou do exemplo enquanto ele está em uso.
+    pub fn data(&self) -> PathBuf {
+        if self.example {
+            self.path.join(EXAMPLE_FOLDER)
+        } else {
+            self.path.clone()
+        }
+    }
+
+    /// As medições do personagem em uso, que as telas leem.
+    pub fn measurements(&self) -> PathBuf {
+        self.data().join("ui/data.json")
+    }
+
+    /// Folder with the screens and the tree.
     pub fn ui(&self) -> PathBuf {
-        self.0.join("ui")
+        self.path.join("ui")
     }
 
     pub(crate) fn local_builds(&self) -> PathBuf {
-        self.0.join("builds")
+        self.data().join("builds")
+    }
+
+    /// Pastas dos builds; o exemplo não vê os do Path of Building.
+    fn build_folders(&self) -> impl Iterator<Item = PathBuf> {
+        let saved = (!self.example).then(saved_builds);
+        saved.into_iter().flatten().chain([self.local_builds()])
     }
 
     /// Local builds and the ones saved by Path of Building, newest first.
     pub fn builds(&self) -> Vec<Build> {
         let mut found: Vec<Build> = Vec::new();
-        for dir in saved_builds().chain([self.local_builds()]) {
+        for dir in self.build_folders() {
             for file in fs::read_dir(dir).into_iter().flatten().flatten() {
                 let Some(build) = build_at(&file.path()) else { continue };
                 match found.iter_mut().find(|b| b.name == build.name) {
@@ -88,7 +143,7 @@ impl Root {
     }
 
     fn newest_copy(&self, name: &str) -> Option<PathBuf> {
-        let copies = saved_builds().chain([self.local_builds()]).map(|dir| dir.join(format!("{name}.xml")));
+        let copies = self.build_folders().map(|dir| dir.join(format!("{name}.xml")));
         copies.max_by_key(|file| modified_at(file))
     }
 
@@ -140,7 +195,7 @@ impl Root {
         }
         let dir = self.local_builds();
         let local = dir.join(format!("{name}.xml"));
-        for saved in saved_builds().map(|d| d.join(format!("{name}.xml"))) {
+        for saved in self.build_folders().map(|d| d.join(format!("{name}.xml"))) {
             bring(&saved, &local)?;
         }
         if local.exists() {
@@ -153,7 +208,7 @@ impl Root {
 
 impl AsRef<Path> for Root {
     fn as_ref(&self) -> &Path {
-        &self.0
+        &self.path
     }
 }
 
@@ -346,6 +401,39 @@ mod tests {
         assert_eq!(at(None), Path::new("/home/me/.local/share").join(LINUX_SAVED_BUILDS));
         assert_eq!(at(Some("/data")), Path::new("/data").join(LINUX_SAVED_BUILDS));
         assert_eq!(at(Some("")), at(None));
+    }
+
+    #[test]
+    fn the_example_never_touches_what_is_of_the_person() {
+        use crate::{ledger, wishlist};
+        let folder = env::temp_dir().join(format!("exileway-example-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(folder.join("builds")).unwrap();
+        let mine = Root::new(&folder);
+        fs::write(folder.join("builds/Mine.xml"), EXAMPLE).unwrap();
+        Settings { build: Some("Mine".into()), craft_key: Some("Alt+KeyQ".into()), ..Settings::default() }.save(&mine).unwrap();
+        fs::write(folder.join("ledger.json"), "{ half").unwrap();
+        let files = || {
+            let found = fs::read_dir(&folder).unwrap().flatten().filter(|f| f.path().is_file());
+            found.map(|f| (f.file_name(), fs::read(f.path()).unwrap())).collect::<BTreeMap<_, _>>()
+        };
+        let before = files();
+
+        let example = mine.open_example("../Personagem de exemplo").unwrap();
+        assert_eq!(example.builds().into_iter().map(|b| b.name).collect::<Vec<_>>(), ["Personagem de exemplo"]);
+        assert_eq!(example.active_build().unwrap(), folder.join("cache/example/builds/Personagem de exemplo.xml"));
+        assert_eq!(example.who("Personagem de exemplo"), Some(("Monk".into(), 40)));
+        assert!(mine.builds().iter().all(|b| b.name != "Personagem de exemplo"));
+        assert_eq!((Settings::load(&example).build, Settings::load(&example).craft_key()), (None, "Alt+KeyQ"));
+        assert!(matches!(example.find_build("Mine"), Err(Error::BuildNotFound(_))));
+        // O livro-caixa com defeito da pessoa nem é lido.
+        assert!(ledger::open(&mine, None).is_err() && ledger::open(&example, None).is_ok());
+        assert!(wishlist::open(&example, None).is_ok());
+        assert_eq!(files(), before);
+
+        fs::write(example.data().join("ledger.json"), "old").unwrap();
+        assert!(!mine.open_example("Example").unwrap().data().join("ledger.json").exists());
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

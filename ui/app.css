@@ -53,12 +53,13 @@ nav small{height:28px;padding:9px 9px 0;font-size:12px;line-height:16px;color:va
 nav span,nav small i{font-style:normal;transition:opacity .15s}
 nav em{margin-left:auto;font-style:normal;color:var(--ink3)}
 .slim nav{overflow:hidden}.slim nav span,.slim nav small i{opacity:0}.slim nav em{display:none}
-.main{container:main/inline-size;margin:0 8px 0 0;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.main{container:main/inline-size;margin:0 8px 0 0;display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden}
 .top{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 0 4px 4px;white-space:nowrap}
 .top h1{font:600 16px/22px var(--display);margin-right:4px}
 .body{position:relative;display:flex;overflow:hidden}
 .page{container:page/inline-size;flex:1;overflow:hidden auto;padding:0 0 var(--g);scrollbar-gutter:stable;display:flex;flex-direction:column;gap:var(--g);outline:none}
 .stack{display:flex;flex-direction:column;gap:var(--g)}
+.firsts{grid-row:2;display:grid;gap:8px}.firsts>:not([hidden]):last-of-type,.firsts:has(>#tour[hidden])>#example-bar{margin-bottom:8px}.firsts .gnote{flex-wrap:wrap;gap:4px 12px;min-height:44px;padding:6px 14px}.firsts .gnote>span{flex:1 1 280px}.firsts #example-bar>span{flex-basis:200px}.firsts .acts>.m{align-self:center}.main>.body{grid-row:3}#example-bar{box-shadow:inset 0 0 0 1px var(--ln2)}#tour{background:var(--acbg)}.aim{outline:2px solid var(--ac);outline-offset:-2px}
 .void{margin:auto;padding:24px 16px;text-align:center;max-width:380px;display:grid;gap:10px;justify-items:center;color:var(--ink2)}
 .void b{color:var(--ink);font-weight:600}
 

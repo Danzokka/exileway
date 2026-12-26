@@ -127,7 +127,7 @@ pub struct View {
 pub fn open(root: &Root, new: Option<Source>) -> Result<Option<View>> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = root.as_path().join(FILE);
+    let file = root.data().join(FILE);
     let kept: Option<Notes> = read_or_default(&file)?;
     let notes = match new {
         Some(source) => {

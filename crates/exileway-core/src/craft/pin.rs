@@ -197,7 +197,7 @@ pub fn open(root: &Root, text: &str, advice: &Value, change: Option<Change>) -> 
     // Um aperto e um clique ao mesmo tempo não podem apagar um ao outro.
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = root.as_path().join(FILE);
+    let file = root.data().join(FILE);
     let mut pinned: Option<Pinned> = read_or_default(&file)?;
     let now = Measured::deserialize(advice).map_err(|e| invalid("item", &e.to_string()))?;
     let base = advice["base"].as_str().unwrap_or_default().to_string();

@@ -18,7 +18,7 @@ pub(crate) fn zoom(settings: &Settings) -> f64 {
 /// A aparência escolhida. Cada página pede a dela ao abrir, e é aí que a janela ganha o tamanho.
 #[tauri::command]
 pub(crate) fn look(window: WebviewWindow, lab: State<'_, Arc<Lab>>) -> Value {
-    let settings = Settings::load(lab.root());
+    let settings = Settings::load(&lab.root());
     let _ = window.set_zoom(zoom(&settings));
     for_page(&settings)
 }

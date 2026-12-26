@@ -476,7 +476,7 @@ pub fn open(
     // Um aperto e um clique ao mesmo tempo não podem apagar um ao outro.
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let file = root.as_path().join(FILE);
+    let file = root.data().join(FILE);
     let mut kept: Kept = read_or_default(&file)?;
     let read = read.map(|(text, advice)| Ok::<_, crate::Error>((State::read(text, advice)?, advice))).transpose()?;
 

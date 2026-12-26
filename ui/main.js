@@ -26,7 +26,7 @@ async function route() {
   dropCharts(); hideTip(); closeMenu(); closePopover(); if (!(same && $('#side:not(.shut) :is(#paste,#tag-editor)'))) closeSide();
   $('#top').innerHTML = `<h1>${tr(`nav.${id}`)}</h1>${page.top()}`; box.innerHTML = page.html();
   box.scrollTop = same ? at : 0; document.title = `${tr(`nav.${id}`)} · ExileWay`;
-  await page.run(part); held?.(); contextChanged();
+  await page.run(part); held?.(); contextChanged(); syncTour();
   if (part) history.replaceState(null, '', `#${id}`);
 }
 /* a screen painted again gives the focus back to the same control */
@@ -102,7 +102,7 @@ if (TAURI && window.__TAURI__.window) {
 
 /* escreve de novo, no idioma escolhido, o que está na tela; o que a pessoa digitou fica, e os avisos já dados ficam como foram ditos */
 async function repaint() {
-  paintNav(); paintWindow(); if (!D) return;
+  paintNav(); paintWindow(); paintExample(); if (!D) return;
   const typed = $$('#page :is(input,textarea)[id]').map(field => [`#${field.id}`, field.value]), ask = $('#ask')?.value;
   respellNumbers(); paintWho(); setIdle(idleMessage()); paintLog(); paintUnseen();
   if (CHAT.agents) { drawChat(); if (ask) $('#ask').value = ask; paintBusy(); }
@@ -112,12 +112,13 @@ async function repaint() {
 
 /* data */
 const LIVE_ENGINE = { on: false, awaiting: false, modified: null, main: null, collecting: false };
-const idleMessage = () => ({ icon: `<i class="dot${LIVE_ENGINE.on ? '' : ' off'}"></i>`, text: tr('common.class_level', { name: D.char.asc || D.char.class, level: D.char.level }), value: tr('common.of_dps', { amount: fmt(D.base.CombinedDPS) }) });
+const idleMessage = () => ({ icon: `<i class="dot${LIVE_ENGINE.on ? '' : ' off'}"></i>`, text: IN_EXAMPLE ? D.build : tr('common.class_level', { name: D.char.asc || D.char.class, level: D.char.level }), value: tr('common.of_dps', { amount: fmt(D.base.CombinedDPS) }) });
 function adopt(data) {
   useCharacter(data); $('#app').classList.remove('blank');
+  const due = tourDue();
   if (state.labOf !== labKey() || !state.lab?.swaps) { state.labOf = labKey(); state.lab = freshLab(); }
   if (!stageAt(state.stage)) state.stage = ''; if (!stageAt(state.treeStage)) state.treeStage = '';
-  LIVE_ENGINE.modified = D.modified; LIVE_ENGINE.main = D.main; paintWho(); save(); route().then(watchPrices); setIdle(idleMessage());
+  LIVE_ENGINE.modified = D.modified; LIVE_ENGINE.main = D.main; paintWho(); save(); paintExample(); setIdle(idleMessage()); route().then(() => { watchPrices(); if (due) startTour(); });
 }
 function progressText({ step, done, total }) { return step === 'engine' ? [tr('shell.engine_loading'), 0] : done < total ? [tr('shell.recalculating'), done / total] : [tr('shell.finishing'), 1]; }
 async function recollect() {
@@ -157,7 +158,7 @@ async function refreshCharacter() {
   openRefresh(tr('shell.update_character'));
 }
 function openRefresh(title) {
-  if (ROUTE.id === 'settings') return go('settings', 'import');
+  if (IN_EXAMPLE || ROUTE.id === 'settings') return go('settings', 'import');
   openSide(title, `<section class="sec"><p>${tr('shell.last_save', { build: esc(D.build), level: D.char.level, date: new Date(D.modified).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}${GAME.state === 'behind' ? ` ${tr('shell.game_ahead', GAME)}` : ''}</p></section>
     <section class="sec"><h3>${tr('shell.by_pob')}</h3><ol class="how2"><li>${tr('shell.pob_step_open', { build: esc(D.build) })}</li><li>${tr('shell.pob_step_login')}</li><li>${tr('shell.pob_step_import', { name: GAME.name ? `<b>${esc(GAME.name)}</b>` : tr('shell.the_character') })}</li><li>${tr('shell.pob_step_save', { keys: keyCaps('Ctrl+S') })}</li></ol><div id="pob-step">${button(tr('shell.open_pob'), { icon: 'ext', kind: 'pri', data: 'id="open-pob"' })}</div></section>
     <section class="sec"><h3>${tr('shell.by_link')}</h3>${importForm()}</section>
@@ -194,14 +195,14 @@ setInterval(watchPrices, 600e3);
 /* first use */
 async function welcome(again) {
   $('#app').classList.add('blank'); $('#top').innerHTML = `<h1>${tr('shell.welcome')}</h1>`;
-  const page = $('#page');
+  const page = $('#page'); TOUR.welcomed = true;
   if (!TAURI) { page.innerHTML = empty(tr('common.open_app'), tr('shell.needs_engine')); return; }
   try { await needChoices(); } catch (e) { return complain(e); }
   if (again && !CHOICES.builds.length) say({ icon: glyph('search'), text: tr('shell.still_no_build') });
   page.innerHTML = CHOICES.builds.length
-    ? `<div class="void first" style="max-width:520px"><h2>${tr('shell.choose_character')}</h2><p>${tr('shell.choose_note')}</p><div id="builds" class="stack" style="gap:4px">${CHOICES.builds.map(b => `<button type="button" class="acct" data-name="${esc(b.name)}" style="background:var(--bg1);min-height:60px">${navIcon('character')}<span><b>${esc(b.name)}</b><small>${b.level ? `${whoIs(b)}, ` : ''}${tr('settings.saved', { ago: ago(b.modified) })}</small></span><span class="go">${glyph('right')}</span></button>`).join('')}</div><p id="wait" role="status"></p><p class="m">${tr('shell.or_bring')}</p>${importForm()}</div>`
-    : `<div class="void first"><h2>${tr('shell.no_character')}</h2><p>${tr('shell.no_character_note')}</p><ol><li><i>1</i><span>${tr('shell.first_install', { link: extLink('https://pathofbuilding.community', 'Path of Building Community') })}</span></li><li><i>2</i><span>${tr('shell.first_import')}</span></li><li><i>3</i><span>${tr('shell.first_save', { keys: keyCaps('Ctrl+S') })}</span></li></ol>${button(tr('shell.look_again'), { icon: 'refresh', kind: 'pri', data: 'id="again"' })}<p class="m">${tr('shell.have_link')}</p>${importForm()}<p id="wait" role="status"></p></div>`;
-  wireImport();
+    ? `<div class="void first" style="max-width:520px"><h2>${tr('shell.choose_character')}</h2><p>${tr('shell.choose_note')}</p><div id="builds" class="stack" style="gap:4px">${CHOICES.builds.map(b => `<button type="button" class="acct" data-name="${esc(b.name)}" style="background:var(--bg1);min-height:60px">${navIcon('character')}<span><b>${esc(b.name)}</b><small>${b.level ? `${whoIs(b)}, ` : ''}${tr('settings.saved', { ago: ago(b.modified) })}</small></span><span class="go">${glyph('right')}</span></button>`).join('')}</div><p id="wait" role="status"></p><p class="m">${tr('shell.or_bring')}</p>${importForm()}${exampleOffer()}</div>`
+    : `<div class="void first"><h2>${tr('shell.no_character')}</h2><p>${tr('shell.no_character_note')}</p><ol><li><i>1</i><span>${tr('shell.first_install', { link: extLink('https://pathofbuilding.community', 'Path of Building Community') })}</span></li><li><i>2</i><span>${tr('shell.first_import')}</span></li><li><i>3</i><span>${tr('shell.first_save', { keys: keyCaps('Ctrl+S') })}</span></li></ol><div class="acts" style="justify-content:center">${button(tr('shell.look_again'), { icon: 'refresh', kind: 'pri', data: 'id="again"' })}${exampleOffer()}</div><p class="m">${tr('shell.have_link')}</p>${importForm()}<p id="wait" role="status"></p></div>`;
+  wireImport(); $('#see-example').onclick = enterExample;
   $('#again')?.addEventListener('click', () => welcome(true));
   $('#builds')?.addEventListener('click', async e => {
     const b = e.target.closest('.acct'); if (!b || LIVE_ENGINE.collecting) return;
@@ -209,9 +210,12 @@ async function welcome(again) {
     b.lastElementChild.innerHTML = busyMark; $('#wait').innerHTML = `${tr('settings.measuring')}${meter(0)}`;
     recollect();
   });
+  measureOwn();
 }
 
 async function start() {
+  // a página e o Rust precisam concordar sobre o exemplo antes de ler qualquer dado
+  if (TAURI) try { await api.useExample(IN_EXAMPLE ? tr('example.name') : null); } catch (e) { complain(e); if (IN_EXAMPLE) return leaveExample(); }
   await lookReady; await loadStash(); respellNumbers();
   if (state.slim) fold(true);
   const data = await api.data().catch(() => null);
@@ -222,6 +226,6 @@ async function start() {
     $('#app').classList.add('blank'); $('#top').innerHTML = `<h1>${tr('shell.updating')}</h1>`;
     $('#page').innerHTML = empty(tr('shell.measuring_again'), tr('shell.measuring_again_note'));
     await recollect(); if (!D) welcome();
-  } else welcome();
+  } else if (IN_EXAMPLE) openExample(); else welcome();
 }
 start();
