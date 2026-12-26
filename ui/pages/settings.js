@@ -114,10 +114,12 @@ function recordKey(b) {
   };
   b.addEventListener('keydown', press); b.addEventListener('keyup', caps); b.addEventListener('blur', cancel);
 }
+/* scripts/sign.sh publica o português e, depois deste título, o inglês */
+function notesOf(text) { const [pt, en] = text.split(/^## English$/m); return (language === 'en' && en || pt).trim(); }
 function paintUpdate() {
   const box = $('#update-box'), u = UPDATE.state; if (!box) return;
   const loaded = +(UPDATE.busy.match(/\d+/)?.[0] ?? (UPDATE.busy ? 100 : 0));
-  box.innerHTML = `<div class="acts"><b class="b">${u ? tr('settings.app_version', { version: esc(u.current) }) : 'ExileWay'}</b>${u && !(UPDATE.error && !u.version) ? u.version ? tag('down', tr('settings.version_ready', { version: esc(u.version) })) : tag('check', tr('settings.version_newest'), 'ok') : UPDATE.error ? tag('warn', esc(UPDATE.error), 'wa') : tag('', tr('settings.looking'))}<span class="sp"></span>${u?.version ? button(esc(UPDATE.busy || tr('settings.install')), { icon: UPDATE.busy ? '' : 'down', kind: 'pri', data: `id="update-go" ${UPDATE.busy ? 'disabled' : ''}` }) : button(tr('settings.look_now'), { icon: 'refresh', data: 'id="update-check"' })}</div>${UPDATE.busy ? meter(loaded / 100) : ''}${u?.notes ? `<div class="md">${markdown(u.notes)}</div>` : ''}`;
+  box.innerHTML = `<div class="acts"><b class="b">${u ? tr('settings.app_version', { version: esc(u.current) }) : 'ExileWay'}</b>${u && !(UPDATE.error && !u.version) ? u.version ? tag('down', tr('settings.version_ready', { version: esc(u.version) })) : tag('check', tr('settings.version_newest'), 'ok') : UPDATE.error ? tag('warn', esc(UPDATE.error), 'wa') : tag('', tr('settings.looking'))}<span class="sp"></span>${u?.version ? button(esc(UPDATE.busy || tr('settings.install')), { icon: UPDATE.busy ? '' : 'down', kind: 'pri', data: `id="update-go" ${UPDATE.busy ? 'disabled' : ''}` }) : button(tr('settings.look_now'), { icon: 'refresh', data: 'id="update-check"' })}</div>${UPDATE.busy ? meter(loaded / 100) : ''}${u?.notes ? `<div class="md">${markdown(notesOf(u.notes))}</div>` : ''}`;
   $('#update-go')?.addEventListener('click', installUpdate); $('#update-check')?.addEventListener('click', checkUpdate);
 }
 async function checkUpdate() {

@@ -99,7 +99,7 @@ Instalador: `scripts/package.sh`, com `cargo-xwin`, `mingw-w64`, `nsis` e `rsync
 
 ### Publicar
 
-Suba a versão em `Cargo.toml`, descreva em `CHANGELOG.md` e envie o tag `vX.Y.Z`. O GitHub Actions gera, assina e publica; os apps instalados atualizam a partir daí.
+Suba a versão em `Cargo.toml`, descreva em `CHANGELOG.md` e `CHANGELOG.en.md` e envie o tag `vX.Y.Z`. O GitHub Actions gera, assina e publica; os apps instalados atualizam a partir daí.
 
 ## Roteiro
 

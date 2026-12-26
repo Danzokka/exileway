@@ -76,7 +76,7 @@ The same tools in any agent:
 
 ## Development
 
-Linux or WSL, with Rust, gcc, make, `libwebkit2gtk-4.1-dev` and `libgtk-3-dev`. The changelog, the roadmap and the code comments are in Portuguese.
+Linux or WSL, with Rust, gcc, make, `libwebkit2gtk-4.1-dev` and `libgtk-3-dev`. The roadmap and the code comments are in Portuguese.
 
     scripts/vendor.sh                             # Path of Building, LuaJIT and luautf8
     cargo run --release -p exileway-app
@@ -99,7 +99,7 @@ Installer: `scripts/package.sh`, with `cargo-xwin`, `mingw-w64`, `nsis` and `rsy
 
 ### Publishing
 
-Raise the version in `Cargo.toml`, describe it in `CHANGELOG.md` and push the tag `vX.Y.Z`. GitHub Actions builds, signs and publishes; installed apps update from there.
+Raise the version in `Cargo.toml`, describe it in `CHANGELOG.md` and `CHANGELOG.en.md` and push the tag `vX.Y.Z`. GitHub Actions builds, signs and publishes; installed apps update from there.
 
 ## Roadmap
 

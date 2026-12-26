@@ -80,6 +80,8 @@ Frases curtas, só a primeira letra maiúscula, `’` e `“ ”`, sem “please
 | `engine/calc.lua` | códigos e textos em inglês | Nada. |
 | Arquivo exportado (`ledger.rs`) | `exileway-livro-caixa.csv` | Um nome só para os dois idiomas, `exileway-ledger.csv`. O conteúdo já segue o idioma: em português, `;` e vírgula; em inglês, `,` e ponto. |
 | Instalador (`installer.nsi`) | duas mensagens de erro | `LoadLanguageFile` de inglês e português e um `LangString` para cada mensagem. |
+| Novidades da versão | `CHANGELOG.md` | `CHANGELOG.en.md`, com os mesmos itens. `scripts/sign.sh` publica os dois, separados pelo título `## English`, e o app mostra o do seu idioma. O teste recusa uma versão com número de itens diferente. |
+| `THIRD_PARTY.md` | em português | Só em inglês: vai com o app para todo mundo, e as licenças já são em inglês. |
 | `README.md` | todo em português | `README.md` em inglês e o texto de hoje em `README.pt-BR.md`, com um link em cada um. |
 
 ### O jogo em outro idioma

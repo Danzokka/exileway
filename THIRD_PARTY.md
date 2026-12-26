@@ -1,18 +1,18 @@
-# Terceiros
+# Third-party components
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-| O quê | Licença | Onde entra |
+| What | License | Where it is used |
 |---|---|---|
-| [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | MIT | motor de cálculo e dados, no instalador, sem alteração |
-| [LuaJIT](https://luajit.org) | MIT | roda o motor |
-| [luautf8](https://github.com/starwing/luautf8) | MIT | biblioteca do motor |
-| [Lucide](https://lucide.dev) | ISC (abaixo) | base de parte dos ícones, modificados |
-| [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT (abaixo) | marcas do Claude Code e do Codex no assistente |
-| [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | SIL OFL 1.1 ([texto](ui/fonts/atkinson-hyperlegible-next-OFL.txt)) | fonte de leitura mais fácil, sem alteração |
-| Crates Rust | ver `Cargo.lock` | app e CLI |
+| [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | MIT | calculation engine and data, in the installer, unmodified |
+| [LuaJIT](https://luajit.org) | MIT | runs the engine |
+| [luautf8](https://github.com/starwing/luautf8) | MIT | engine library |
+| [Lucide](https://lucide.dev) | ISC (below) | basis of some of the icons, modified |
+| [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT (below) | Claude Code and Codex marks in the assistant |
+| [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | SIL OFL 1.1 ([text](ui/fonts/atkinson-hyperlegible-next-OFL.txt)) | easier-to-read font, unmodified |
+| Rust crates | see `Cargo.lock` | app and CLI |
 
-Nomes, textos e arte de Path of Exile 2 são da Grinding Gear Games e não estão sob a licença MIT deste repositório. A arte da árvore vem do Path of Building; os ícones de gemas e itens são baixados do poe2db quando o app precisa deles.
+Names, texts and art of Path of Exile 2 belong to Grinding Gear Games and are not covered by this repository's MIT license. The passive tree art comes from Path of Building; gem and item icons are downloaded from poe2db when the app needs them.
 
 ## Lucide
 

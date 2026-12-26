@@ -2,7 +2,7 @@
 
 ## Próxima versão
 
-- Idioma: em Configurações, escolha português, inglês ou seguir o sistema. Vale na hora no app e no cartão sobre o jogo, com números e datas no formato do idioma, sem perder o que você estava digitando. O inglês já cobre o menu, a busca, Configurações, os avisos e o Livro-caixa; as outras telas ainda estão em português. Se o jogo copiar um item em outro idioma, o app explica que precisa do texto em inglês.
+- Idioma: em Configurações, escolha português, inglês ou seguir o sistema. Vale na hora em todas as telas, no painel do assistente e no cartão sobre o jogo, com números e datas no formato do idioma, sem perder o que você estava digitando. Se o jogo copiar um item em outro idioma, o app explica que precisa do texto em inglês.
 - O ícone da bandeja e o instalador falam português ou inglês. A bandeja segue a escolha de Configurações, na hora, e o instalador segue o Windows. O Livro-caixa agora exporta como `exileway-ledger.csv`, e o README ganhou uma versão em inglês.
 - Telas cheias: o E se guarda os testes da sessão e volta a qualquer um com um clique, a busca da Fila mostra a peça que você usa hoje, Mapas compara uma sessão com a outra e o Livro-caixa mostra o saldo dia a dia. Gemas e Troca de build não deixam mais um buraco no meio da tela.
 - Leitura: em Configurações, ligue o alto contraste (ou deixe seguir o Windows), aumente o texto até 150% e troque para uma fonte mais fácil de ler. Vale no app e no cartão sobre o jogo. A Árvore e o Atlas agora funcionam pelo teclado: busque uma passiva e aperte Enter, ou ande com as setas, e o leitor de tela recebe o nome e o efeito. O Atlas ganhou a busca.
