@@ -29,7 +29,7 @@ function changeProblem(change, build, gems) {
 }
 /* o número do grupo muda quando a pessoa mexe nas gemas; o nome, não */
 const currentChange = change => change.disable ? { ...change, disable: [D.groups.findIndex(g => g.gems[0].name === change.gem) + 1] } : change;
-const lacking = (now, before) => Object.fromEntries(ATTR.map(([k]) => { const by = x => Math.max(0, (x[`Req${k}`] || 0) - (x[k] || 0)); return [k, by(now) > by(before) ? by(now) : 0]; }));
+const lacking = (now, before) => Object.fromEntries(ATTR().map(([k]) => { const by = x => Math.max(0, (x[`Req${k}`] || 0) - (x[k] || 0)); return [k, by(now) > by(before) ? by(now) : 0]; }));
 const gainOver = (now, before) => ({ dps: pct(now.CombinedDPS, before.CombinedDPS), ehp: pct(now.TotalEHP, before.TotalEHP), spirit: Math.round((now.SpiritUnreserved || 0) - (before.SpiritUnreserved || 0)) });
 
 /* o ganho de cada desejo sozinho, por cima do que já foi comprado (`bought`) e ainda não está no save */
@@ -162,7 +162,7 @@ function openWish(id) {
   const gain = live?.dps != null ? `<p class="m">Agora, com ${esc(D.build)}${live.slot ? `, em ${esc(slotName(live.slot))}` : ''}</p><div class="vals" style="border:0;padding:6px 0"><span style="--k:var(--ac)">${glyph('k_dps')}DPS <b>${gainText(live.dps)}</b></span><span style="--k:var(--plain)">${glyph('k_ehp')}Vida efetiva <b>${gainText(live.ehp)}</b></span></div>${lackTags(live.lack)}`
     : live?.error ? tag('warn', esc(errorText(live.error)), 'wa') : live?.unmeasured ? '<p class="m">O guia só diz o nome, e o app não inventa um ganho. Copie o item no jogo e meça em Comparar.</p>' : '';
   const body = `<section class="sec">${gain}${w.gain ? `<p class="m" style="margin-top:8px">${savedGain(w)}.</p>` : ''}${w.thing.change?.mods ? `<p class="Mexplicit" style="margin-top:8px;white-space:pre-line">${esc(w.thing.change.mods)}</p>` : ''}<p class="m" style="margin-top:8px">Veio de: ${WISH_ORIGINS[w.origin]}, em ${savedOn(w.at)}.</p></section>
-    <section class="sec"><div class="field"><span class="m">Preço que você viu</span>${amount('wish-price', { value: w.price ? String(w.price).replace('.', ',') : '', placeholder: quote ? 'usar o da bolsa' : 'sem preço', label: 'Preço', end: coinPic('exalted'), data: 'aria-describedby="wish-price-note"' })}<span class="no" id="wish-price-note" role="status"></span></div>${quote ? `<p class="acts m">Na bolsa: ${priceHtml(quote.divine)}</p>` : ''}
+    <section class="sec"><div class="field"><span class="m">Preço que você viu</span>${amount('wish-price', { value: w.price ? plainNumber(w.price) : '', placeholder: quote ? 'usar o da bolsa' : 'sem preço', label: 'Preço', end: coinPic('exalted'), data: 'aria-describedby="wish-price-note"' })}<span class="no" id="wish-price-note" role="status"></span></div>${quote ? `<p class="acts m">Na bolsa: ${priceHtml(quote.divine)}</p>` : ''}
     <div class="field" style="margin-top:12px"><span class="m">Motivo</span>${area('wish-reason', { value: w.reason, placeholder: 'Por que você quer', label: 'Motivo' })}</div>
     <div class="acts">${w.bought ? button('Voltar para a lista', { icon: 'refresh', data: 'data-back' }) : button(w.thing.change ? 'Já fiz' : 'Já comprei', { icon: 'check', kind: 'pri', data: 'data-buy' })}${button('Remover', { icon: 'trash', kind: 'gh', data: 'data-remove' })}</div></section>`;
   openSide('Desejo', piece ? itemSheet({ name: w.name, base: piece.base, rarity: RARITIES[piece.rarity] || 'Rare', detail: piece.detail, quality: piece.detail?.quality, ilvl: piece.detail?.level }, { extra: body }) : `<div class="it"><div class="pic">${wishPic(w)}</div><div><h2 class="${RARITIES[w.rarity] || ''}">${esc(w.name)}</h2></div></div>${body}`);
@@ -174,7 +174,7 @@ function openWish(id) {
 }
 
 PAGES.wishlist = {
-  title: 'Lista de desejos', need: () => Promise.all([loadStash(), needMarket(), needWishes().then(needWishGains)]),
+  need: () => Promise.all([loadStash(), needMarket(), needWishes().then(needWishGains)]),
   top: () => `<span class="m t2">${WISHES.list.length ? `Medido em ${esc(D.build)}, ${esc(mainGem().name)}` : ''}</span><span class="sp"></span><span class="m" id="wish-busy" role="status"></span>`,
   html() {
     if (WISHES.error) return empty('Não deu para abrir a lista de desejos', `${esc(WISHES.error)} O app não troca o que está guardado.`);

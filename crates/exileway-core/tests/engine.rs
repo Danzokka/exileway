@@ -50,10 +50,12 @@ fn tools_answer_from_the_engine() {
     assert_ne!(fire_resist("You count as on Low Life"), fire_resist("+1 to maximum Life"));
 
     let boots = |life: u32| format!("Rarity: RARE\nTest\nWrapped Sandals\nImplicits: 0\n+{life} to maximum Life");
-    let rated = tools.call("rate_items", &json!({ "items": [boots(10), boots(90), "junk"] })).unwrap();
+    let rated =
+        tools.call("rate_items", &json!({ "items": [boots(10), boots(90), "junk", "Raridade: Raro\nTeste\n--------\nBotas"] })).unwrap();
     assert_eq!(rated["items"][0]["index"], 1);
     assert_eq!(rated["items"][0]["slot"], "Boots");
     assert_eq!(rated["items"][2]["error"]["code"], "unknown_item");
+    assert_eq!(rated["items"][3]["error"]["code"], "not_in_english");
     assert!(rated["dps"].is_number());
     let ring = "Rarity: RARE\nTest\nSapphire Ring\nImplicits: 0\n+1 to maximum Life";
     let rated = tools.call("rate_items", &json!({ "items": [ring] })).unwrap();

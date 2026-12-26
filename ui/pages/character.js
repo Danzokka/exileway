@@ -40,7 +40,7 @@ const skillFacts = () => {
 const measureLine = () => measureText() ? `<p class="m">${esc(measureText())}</p>` : '';
 const noDamage = (action = '') => D.base.measure === 'none' ? `<div class="gnote">${glyph('warn')}<span><b>${esc(mainGem().name)} não causa dano no Path of Building</b><small>${esc(noDamageReason(D.base.disabled))} Por isso o DPS é 0 e nada aqui mede dano.${D.groups.length > 1 ? ' Escolha outra skill como principal.' : ''}</small></span>${D.groups.length > 1 ? action : ''}</div>` : '';
 const damageShare = () => {
-  const parts = DAMAGES.map(([k, l, c]) => ({ value: D.base.damage?.[k] || 0, color: color(c), label: l })).filter(p => p.value > 0).sort((a, b) => b.value - a.value), all = parts.reduce((n, p) => n + p.value, 0);
+  const parts = DAMAGES().map(([k, l, c]) => ({ value: D.base.damage?.[k] || 0, color: color(c), label: l })).filter(p => p.value > 0).sort((a, b) => b.value - a.value), all = parts.reduce((n, p) => n + p.value, 0);
   return parts.length ? share(parts) + legend(parts.map(p => ({ ...p, text: `${fmt(p.value / all * 100, p.value / all < .1 ? 1 : 0)}%` }))) : '';
 };
 const gemLevelColumns = () => columns(D.gemLevels.map(g => ({ label: g.level, value: g.dps, text: fmt(g.dps), tone: g.level === mainGem().level ? 'on' : '', tip: tip(`Nível ${g.level}`, `${fmt(g.dps)} de DPS`, `${sgn(pct(g.dps, D.base.CombinedDPS), 1)}%`) })));
@@ -56,7 +56,6 @@ const alertTags = list => list.map(a => tag(a.icon, a.text, 'wa')).join('');
 
 const STAT_IDS = ['CombinedDPS', 'TotalEHP', 'Life', 'EnergyShield', 'SpiritUnreserved'];
 PAGES.character = {
-  title: 'Personagem',
   top: () => `<span class="m t2">${esc(D.char.asc || D.char.class)}, nível ${D.char.level}, salvo ${ago(D.modified)}</span><span class="sp"></span>${button('Atualizar', { icon: 'refresh', kind: 'gh', data: 'data-recalc' })}`,
   html: () => `<section id="game-note" class="gnote" role="status" hidden></section><section class="vit"><div class="vdps"><span class="lab">${tinted('k_dps', 'ac')}<span class="t2">${measureName()} com ${esc(mainGem().name)}</span></span><b id="st-CombinedDPS"></b><span id="st-by"></span>${fightLine()}</div>
       ${D.path.length ? '<div class="plot" id="path"></div>' : '<span></span>'}
@@ -95,7 +94,7 @@ PAGES.character = {
 
     const points = [{ ...D.base, title: 'Hoje' }, ...D.path.map(p => ({ ...p, ...actionText(D.actions[p.action]) }))];
     let shown = Object.fromEntries(STAT_IDS.map(k => [k, 0])), step = -1, chart;
-    $('#resists').innerHTML = DAMAGES.map(([k, l, c]) => `<div class="dfr">${tinted(`m_${c}`, c)}<span>${l}</span>${k === 'Physical' ? '<span class="m t2">armadura</span><span></span>' : `${meter(0, { color: color(c), mark: RESIST_CAP / 80 })}<b></b>`}<small data-tip="${esc(tip(`Maior golpe de ${l.toLowerCase()}`, 'o maior que você aguenta com a vida cheia'))}">golpe <b data-hit="${k}"></b></small></div>`).join('');
+    $('#resists').innerHTML = DAMAGES().map(([k, l, c]) => `<div class="dfr">${tinted(`m_${c}`, c)}<span>${l}</span>${k === 'Physical' ? '<span class="m t2">armadura</span><span></span>' : `${meter(0, { color: color(c), mark: RESIST_CAP / 80 })}<b></b>`}<small data-tip="${esc(tip(`Maior golpe de ${l.toLowerCase()}`, 'o maior que você aguenta com a vida cheia'))}">golpe <b data-hit="${k}"></b></small></div>`).join('');
     /* the path does not carry the biggest hits, so each step asks the engine once */
     const hits = [D.maxhit[D.char.level] || D.base];
     const paintHits = async i => {
@@ -117,13 +116,13 @@ PAGES.character = {
       $('#st-spirit-bar').innerHTML = meter(reserved / Math.max(reserved, all, 1), { color: reserved > all ? 'var(--no)' : 'var(--spirit)', mark: reserved > all ? all / reserved : null });
       $('#st-pool').innerHTML = `<i style="--w:${now.Life};--c:var(--life)"></i>${now.EnergyShield ? `<i style="--w:${now.EnergyShield};--c:var(--es)"></i>` : ''}`;
       $('#st-by').innerHTML = i ? `${signed(pct(now.CombinedDPS, D.base.CombinedDPS), 1, '%')} <span class="m">sobre hoje</span>` : '';
-      $$('#worn-pan,#skill-pan').forEach(p => p.classList.toggle('past', i > 0));
+      $$('#worn-pan,#skill-pan').forEach(p => { p.classList.toggle('past', i > 0); p.style.setProperty('--note', JSON.stringify(tr('character.today_values'))); });
       const wrong = alertTags(alerts(now));
       $('#alerts').innerHTML = `${i ? `${tag('k_clock', `Simulando até “${esc(now.title)}”`, '')}${button('Voltar para hoje', { kind: 'gh', data: 'data-today' })}` : ''}${wrong || tag('k_check', 'Resistências, Spirit e atributos no lugar', 'ok')}`;
       $('#alerts [data-today]')?.addEventListener('click', () => { walk(0); $('#steps .li')?.focus(); });
       $$('#steps .li').forEach((b, j) => { b.setAttribute('aria-pressed', j === i); $('.stepn', b)?.classList.toggle('on', j <= i); });
-      $$('#resists .meter').forEach((bar, j) => { const v = now[`${ELEMENTS[j][0]}Resist`], b = bar.nextElementSibling; bar.style.setProperty('--f', Math.max(0, Math.min(1, v / 80))); b.textContent = `${fmt(v)}%`; b.className = v < RESIST_CAP ? 'no' : ''; });
-      $('#attrs').innerHTML = ATTR.map(([k, l, c, icon]) => { const have = now[k], need = now[`Req${k}`]; return `<div data-tip="${esc(tip(l, `você tem ${fmt(have)}`, `gemas e itens pedem ${fmt(need)}`))}">${tinted(icon, c)}<b class="${have < need ? 'no' : ''}">${fmt(have)}</b><small>${l.length > 9 ? 'Intel.' : l}, pede ${fmt(need)}</small></div>`; }).join('');
+      $$('#resists .meter').forEach((bar, j) => { const v = now[`${ELEMENTS()[j][0]}Resist`], b = bar.nextElementSibling; bar.style.setProperty('--f', Math.max(0, Math.min(1, v / 80))); b.textContent = `${fmt(v)}%`; b.className = v < RESIST_CAP ? 'no' : ''; });
+      $('#attrs').innerHTML = ATTR().map(([k, l, c, icon]) => { const have = now[k], need = now[`Req${k}`]; return `<div data-tip="${esc(tip(l, `você tem ${fmt(have)}`, `gemas e itens pedem ${fmt(need)}`))}">${tinted(icon, c)}<b class="${have < need ? 'no' : ''}">${fmt(have)}</b><small>${l.length > 9 ? 'Intel.' : l}, pede ${fmt(need)}</small></div>`; }).join('');
     };
     if (D.path.length) {
       $('#steps').innerHTML = points.map((p, i) => {

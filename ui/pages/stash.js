@@ -21,7 +21,7 @@ function paintStash() {
   const all = piles(), total = stashWorth(), box = $('#stash-worth'); if (!box) return;
   const days = state.stashLog, [value, unit] = priceParts(total, MARKET.data.exalted);
   logStash(); keepPrices(); paintPaidWishes(); box.innerHTML = `${coinPic(unit)}${value}`;
-  $('#stash-note').innerHTML = days.length > 1 ? `${signed(pct(total, days[0].worth), 1, '%')} <span class="m">desde ${new Date(`${days[0].day}T12:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}</span>` : `<span class="m">${fmt(total * MARKET.data.exalted)} ex em ${plural(all.length, 'item', 'itens')}</span>`;
+  $('#stash-note').innerHTML = days.length > 1 ? `${signed(pct(total, days[0].worth), 1, '%')} <span class="m">desde ${new Date(`${days[0].day}T12:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</span>` : `<span class="m">${fmt(total * MARKET.data.exalted)} ex em ${plural(all.length, 'item', 'itens')}</span>`;
   all.forEach(p => { const cell = $(`[data-worth-of="${CSS.escape(p.name)}"]`); if (cell) cell.innerHTML = priceHtml(p.worth); });
   const parts = all.slice(0, 5);
   paintSell();
@@ -29,7 +29,7 @@ function paintStash() {
 }
 
 PAGES.stash = {
-  title: 'Stash', need: () => Promise.all([loadStash(), needMarket(), needItemTags(), needWishes(), CHOICES || needChoices()]),
+  need: () => Promise.all([loadStash(), needMarket(), needItemTags(), needWishes(), CHOICES || needChoices()]),
   top: () => STASH_FILE.error ? '<span class="sp"></span>' : TAB.rows ? '<span class="m t2">Confira a leitura antes de guardar</span><span class="sp"></span>' : MARKET.data ? `<span class="m t2">preços do poe.ninja ${readAt()}</span>${tagFilter('stash', piles().map(p => pileMark(p.name)))}<span class="sp"></span>${Object.keys(state.stash).length ? button('Esvaziar', { icon: 'trash', kind: 'gh', data: 'id="stash-clear"' }) : ''}${button('Somar um item', { icon: 'plus', data: 'id="stash-add" aria-haspopup="listbox"' })}${Object.keys(state.stash).length ? button('Ler uma aba', { icon: 'import', kind: 'pri', data: 'data-tab-help' }) : ''}` : '<span class="sp"></span>',
   html() {
     if (STASH_FILE.error) return empty('Não deu para abrir o stash', `${esc(STASH_FILE.error)} O app não troca o que está guardado.`);

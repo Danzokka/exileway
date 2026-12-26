@@ -1,4 +1,4 @@
-const COMPARED = [['CombinedDPS', 'DPS', 'k_dps', 'ac'], ...LAB_ROWS.filter(([k]) => k !== 'SpiritUnreserved')];
+const COMPARED = () => [['CombinedDPS', 'DPS', 'k_dps', 'ac'], ...LAB_ROWS().filter(([k]) => k !== 'SpiritUnreserved')];
 const RARITIES = { RARE: 'Rare', UNIQUE: 'Unique', MAGIC: 'Magic', NORMAL: 'Normal' };
 
 function openItem(item) {
@@ -34,7 +34,7 @@ const comparedSlots = () => [...new Set(taggedItems().flatMap(i => [i.slot, ...(
 const comparedSlot = () => { const slots = comparedSlots(); return slots.includes(state.compareSlot) ? state.compareSlot : slots[0]; };
 
 PAGES.compare = {
-  title: 'Comparar', need: () => Promise.all([rateItems().then(needItemTags), CHOICES || needChoices()]),
+  need: () => Promise.all([rateItems().then(needItemTags), CHOICES || needChoices()]),
   top() {
     const slots = comparedSlots();
     return `${slots.length ? select('compare-slot', slotOptions(slots), comparedSlot(), { label: 'Espaço' }) : ''}${tagFilter('compare', measured().map(itemMark))}<span class="sp"></span>${state.items.length ? button('Limpar lista', { icon: 'trash', kind: 'gh', data: 'id="compare-clear"' }) : ''}${button('Medir um item', { icon: 'paste', data: 'id="compare-add"' })}`;
@@ -43,7 +43,7 @@ PAGES.compare = {
     const slot = comparedSlot(), broken = RATED.items.filter(i => i.error).length, note = RATED.error || (broken ? `${plural(broken, 'texto não é um item', 'textos não são itens')} que o Path of Building conhece.` : '');
     if (!slot) return empty('Nenhum item para comparar', `Copie um item no jogo${CHOICES?.captureKey ? ` com ${keyCaps(CHOICES.captureKey)}` : ''} ou cole o texto dele. O app mede cada um no seu personagem.${note ? `<br><span class="no">${esc(note)}</span>` : ''}`, button('Medir um item', { icon: 'paste', kind: 'pri', data: 'id="compare-first"' }));
     const all = measured().map(i => inSlot(i, slot)).filter(Boolean).sort((a, b) => b.score - a.score), items = byTag('compare', all, itemMark), worn = D.gear[slot], now = items[0].now, cols = [null, ...items];
-    const value = (c, k) => now[k] + (c ? c.delta[k] : 0), useful = (c, k) => k.endsWith('Resist') ? Math.min(RESIST_CAP, value(c, k)) : value(c, k), same = ([k]) => items.every(i => Math.abs(i.delta[k]) < .5), equal = COMPARED.filter(same);
+    const value = (c, k) => now[k] + (c ? c.delta[k] : 0), useful = (c, k) => k.endsWith('Resist') ? Math.min(RESIST_CAP, value(c, k)) : value(c, k), same = ([k]) => items.every(i => Math.abs(i.delta[k]) < .5), equal = COMPARED().filter(same);
     const best = all.find(i => i.score > 0), lit = c => (c || null) === (best || null) ? 'wn' : '';
     const cell = (c, k) => { const v = value(c, k), resist = k.endsWith('Resist'), top = cols.every(o => useful(o, k) <= useful(c, k) + .5), by = c ? Math.round(c.delta[k]) : 0; return `<span class="cv ${lit(c)}"><b class="${resist && v < RESIST_CAP ? 'no' : top ? '' : 'nb'}">${fmt(v)}${resist ? '%' : ''}</b> ${by ? resist && v > RESIST_CAP && now[k] >= RESIST_CAP ? '<span class="d">acima do teto</span>' : signed(by) : ''}</span>`; };
     const mods = item => { const d = item ? detailOf(item) : null; return d ? [...d.implicits.map(line => modRow({ line }, 'implicit')), ...d.mods.map(m => modRow(m))].join('') || '<p class="m">Sem mods.</p>' : '<p class="m">Nada equipado.</p>'; };
@@ -52,7 +52,7 @@ PAGES.compare = {
     const score = i => { const dps = gainOf(i), ehp = pct(i.now.TotalEHP + i.delta.TotalEHP, i.now.TotalEHP), part = (v, l) => `<span><b class="${v > .05 ? 'ok' : v < -.05 ? 'no' : 'm'}">${Math.abs(v) < .05 ? 'igual' : `${sgn(v, 1)}%`}</b> <small>${l}</small></span>`; return part(dps, 'DPS') + part(ehp, 'vida efetiva'); };
     return `<section class="pan"><div class="cmp" style="--n:${cols.length}"><span class="hd0"></span><div class="cmh hd0 ${lit(null)}">${itemPic(worn?.name, worn?.base)}<b class="t2 b ${esc(worn?.rarity || '')}">${esc(worn?.name || 'Vazio')}</b><span></span><span class="m">em uso, ${esc(slotName(slot).toLowerCase())}</span>${best ? '' : `<div class="tags">${tag('check', 'continua sendo a melhor', 'ok')}</div>`}</div>
       ${items.map(i => `<div class="cmh hd0 ${lit(i)}">${itemPic(i.title, i.base)}<b class="t2 b ${RARITIES[i.rarity] || ''}">${esc(i.title)}</b>${button('', { icon: 'x', kind: 'gh', name: `Tirar ${esc(i.title)}`, data: `data-drop="${i.index}"` })}<span class="t2 m">${esc(i.base)}</span><div class="score">${score(i)}</div><div class="tags">${i === best ? tag('check', 'melhor opção', 'ok') : ''}${lackTags(i.missing)}${i.skipped ? `<span data-tip="${esc(tip('O Path of Building não entende', ...i.skipped))}">${tag('warn', ignoredText(i), 'wa')}</span>` : ''}</div></div>`).join('')}
-      ${COMPARED.filter(r => !same(r)).map(([k, l, icon, c]) => label(l, icon, c) + cols.map(o => cell(o, k)).join('')).join('')}
+      ${COMPARED().filter(r => !same(r)).map(([k, l, icon, c]) => label(l, icon, c) + cols.map(o => cell(o, k)).join('')).join('')}
       ${label('Qualidade e runas', 'm_dot', 'rare')}${cols.map((c, i) => `<span class="${lit(c)}">${extras(i ? c : worn)}</span>`).join('')}
       ${label('Preço', 'm_rar', 'gold')}<span class="cv m ${lit(null)}">é a sua</span>${items.map(i => `<span class="cv ${lit(i)}">${priceField(i)}<span data-worth="${i.index}">${worthText(i)}</span>${wishButton(`data-wish-item="${i.index}"`)}${button('Pôr à venda', { icon: 'tag', kind: 'gh', data: `data-go="sales/item-${i.index}"` })}</span>`).join('')}
       ${ITEM_TAGS.error ? '' : `${label('Etiquetas', 'tag', 'ink2')}<span class="cv ${lit(null)}"></span>${items.map(i => `<div class="cv ${lit(i)}">${itemTags(i)}</div>`).join('')}`}

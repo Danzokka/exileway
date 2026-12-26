@@ -93,7 +93,7 @@ function openUpgrade(row) {
 /* o que a busca vai trocar: a peça de hoje e os mods dela */
 function wornHere() {
   const { slot } = state.search, item = D.gear[slot]; if (!item) return `<h3>Hoje em ${esc(slotName(slot))}</h3><p class="m">Nada neste espaço.</p>`;
-  const lost = ['CombinedDPS', 'TotalEHP'].map(k => [STAT_LOOKS[k][2], pct(D.base[k] + (item.drop?.[k] || 0), D.base[k])]).filter(([, by]) => Math.abs(by) >= .05).map(([name, by]) => `${name} ${gainText(by)}`).join(', ');
+  const lost = ['CombinedDPS', 'TotalEHP'].map(k => [STAT_LOOKS()[k][2], pct(D.base[k] + (item.drop?.[k] || 0), D.base[k])]).filter(([, by]) => Math.abs(by) >= .05).map(([name, by]) => `${name} ${gainText(by)}`).join(', ');
   return `<h3>Hoje em ${esc(slotName(slot))}</h3><p><b class="${esc(item.rarity)}">${esc(item.name)}</b> <span class="m">${lost ? `sem ela: ${lost}` : 'sem ela, DPS e vida efetiva não mudam'}</span></p>${detailOf(item).mods.map(m => modRow(m)).join('')}`;
 }
 /* os que mais rendem e, nas botas, sempre a velocidade, que não muda o dano */
@@ -110,7 +110,7 @@ function paintFound() {
 }
 
 PAGES.upgrades = {
-  title: 'Fila de upgrades', need: rateItems,
+  need: rateItems,
   top: () => `<span class="sp"></span>${button('Medir um item', { icon: 'paste', data: 'data-paste' })}`,
   html() {
     const s = state.search;

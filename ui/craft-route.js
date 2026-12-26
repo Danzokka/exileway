@@ -71,13 +71,14 @@ function keypad({ field, text, unit }) {
   const key = k => `<button type="button" class="btn" data-do="key" data-v="${k}">${k === 'back' ? 'Apagar' : k}</button>`;
   return `<section class="pad"><p>${field === 'price' ? 'Preço do item pronto, que você viu no trade' : 'Quantas tentativas você quer pagar'}</p><output>${text || '0'}${field === 'price' ? ` ${UNITS[unit]}` : ''}</output>
     ${field === 'price' ? `<div class="units" role="group" aria-label="Moeda">${Object.entries(UNITS).map(([k, l]) => doButton('unit', l, { value: k, on: k === unit })).join('')}</div>` : ''}
-    <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, field === 'price' ? ',' : '', 0, 'back'].map(k => k === '' ? '<span></span>' : key(k)).join('')}</div>
+    <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, field === 'price' ? decimalMark() : '', 0, 'back'].map(k => k === '' ? '<span></span>' : key(k)).join('')}</div>
     <div class="acts">${doButton('done', 'Pronto', { icon: 'check' })}${doButton('cancel', 'Cancelar')}</div></section>`;
 }
 function typed(text, key) {
+  const mark = decimalMark();
   if (key === 'back') return text.slice(0, -1);
-  if (text.length >= PAD_LENGTH || key === ',' && text.includes(',')) return text;
-  return key === ',' ? `${text || '0'},` : text === '0' ? key : text + key;
+  if (text.length >= PAD_LENGTH || key === mark && text.includes(mark)) return text;
+  return key === mark ? `${text || '0'}${mark}` : text === '0' ? key : text + key;
 }
 
 async function changePin(change, undo = null) {

@@ -4,7 +4,7 @@ const { load } = require('./load.js');
 
 const pct = (a, b) => b ? (a / b - 1) * 100 : 0;
 const { deepestDrops, respecBlocks } = load(['util.js', 'pages/respec.js'], ['deepestDrops', 'respecBlocks'], {
-  PAGES: {}, D: { char: { level: 30 } }, ATTR: [['Str', 'Força', '', ''], ['Dex', 'Destreza', '', ''], ['Int', 'Inteligência', '', '']],
+  PAGES: {}, D: { char: { level: 30 } }, ATTR: () => [['Str', 'Força', '', ''], ['Dex', 'Destreza', '', ''], ['Int', 'Inteligência', '', '']],
   plural: (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`
 });
 /* o resultado vem de outro contexto do vm, com outros protótipos */

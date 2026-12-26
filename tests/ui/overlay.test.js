@@ -39,14 +39,14 @@ function overlay(kept = {}) {
   const card = { matches: () => false, querySelector: s => part(s), getBoundingClientRect: () => ({ height: 0 }) };
   const calls = [], answers = {}, invoke = (name, args) => { calls.push([name, args]); return answers[name]; };
   const window = { __TAURI__: { core: { invoke, convertFileSrc: s => s }, event: { listen: (name, f) => { events[name] = f; } } } };
-  const { needRecipeCard: reload } = load(['util.js', 'strings.js', 'icons.js', 'item.js', 'craft-route.js', 'craft-steps.js', 'craft-diff.js', 'recipe-follow.js', 'recipe-card.js', 'overlay.js'], ['needRecipeCard'], {
+  const { needRecipeCard: reload, useLanguage, repaint } = load(['util.js', 'strings.js', 'icons.js', 'item.js', 'craft-route.js', 'craft-steps.js', 'craft-diff.js', 'recipe-follow.js', 'recipe-card.js', 'overlay.js'], ['needRecipeCard', 'useLanguage', 'repaint'], {
     addEventListener: NOTHING, fetch: async () => ({ json: async () => ({ crafts: [RECIPE] }) }),
     localStorage: { getItem: k => kept[k] ?? null, setItem: (k, v) => { if (kept.full) throw new Error('full'); kept[k] = v; }, removeItem: k => { delete kept[k]; } },
     window, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ marginTop: '0' }), setTimeout: NOTHING,
     document: { querySelector: s => s === '#card' ? card : part(s) }
   });
   const press = (what, v = '') => card.onclick({ target: { closest: () => ({ dataset: { do: what, v: String(v) } }) } });
-  return { card, press, calls, answers, reload, rows: part('#others'), send: (name, payload) => events[name]({ payload }) };
+  return { card, press, calls, answers, reload, speak: language => { useLanguage(language); repaint(); }, rows: part('#others'), send: (name, payload) => events[name]({ payload }) };
 }
 const stats = value => Object.fromEntries(['CombinedDPS', 'TotalEHP', 'Life', 'EnergyShield', 'FireResist', 'ColdResist', 'LightningResist', 'ChaosResist'].map(k => [k, value]));
 const measured = dps => ({ title: 'Test', slot: 'Boots', dps: 100, now: stats(100), delta: { ...stats(0), CombinedDPS: dps }, missing: {} });
@@ -60,6 +60,12 @@ test('the card shows the active character first and the others as they arrive', 
   assert.equal(o.rows.innerHTML, undefined);
   o.send('other', { text: 'one', name: '<b>Ana', item: measured(12) });
   assert.match(o.rows.innerHTML, /\+12,0%<\/span> DPS/);
+});
+
+test('an open card changes with the language, and a card that was never shown stays empty', () => {
+  const o = overlay(); o.speak('en'); assert.equal(o.card.innerHTML, undefined); o.speak('pt');
+  o.send('measurement', { status: 'failed', item: null, error: { code: 'no_item' }, icons: {}, text: 'one', others: [] });
+  assert.match(o.card.innerHTML, /O jogo não copiou nada/); o.speak('en'); assert.match(o.card.innerHTML, /The game copied nothing/);
 });
 
 test('an item that does not fit the active character still shows the others', () => {

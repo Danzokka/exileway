@@ -17,7 +17,7 @@ function page(answers = {}) {
     ['MY_GUIDES', 'GUIDE_MAKER', 'CARDS', 'CARD_ACTIONS', 'CARD_OF', 'CHAT', 'mergeGuides', 'dropGuide', 'renameIn', 'usedNames', 'guideProblem', 'approveGuide', 'askForGuide', 'recipesFor', 'makerHtml', 'readCaptions', 'sourceAt', 'readFollow', 'writeFollow'], {
       document: { querySelector: part, querySelectorAll: () => [], addEventListener: NOTHING, createElement: () => ({ ...part('new'), append: NOTHING }) }, matchMedia: () => ({ matches: true }), addEventListener: NOTHING, requestAnimationFrame: NOTHING,
       localStorage: { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: k => { delete kept[k]; } },
-      TAURI: {}, LOOK: { textSize: 100 }, PAGES: {}, ROUTE: { id: 'stash' }, api, save: NOTHING, paintCards: NOTHING, contextChanged: NOTHING, openChat: async () => {}, showTalk: NOTHING, newTalk: () => ({ msgs: [] }), TALK: {}, ELEMENTS: [], ATTR: [], draftOf: text => ({ text, chips: [], talk: {} })
+      TAURI: {}, LOOK: { textSize: 100 }, PAGES: {}, ROUTE: { id: 'stash' }, api, save: NOTHING, paintCards: NOTHING, contextChanged: NOTHING, openChat: async () => {}, showTalk: NOTHING, newTalk: () => ({ msgs: [] }), TALK: {}, ELEMENTS: () => [], ATTR: () => [], draftOf: text => ({ text, chips: [], talk: {} })
     });
   // a base pública já aberta
   return { ...got, calls, said, parts };

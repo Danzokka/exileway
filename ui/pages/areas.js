@@ -79,7 +79,7 @@ function openNote(known) {
 }
 
 PAGES.areas = {
-  title: 'Áreas e notas', need: needAreas,
+  need: needAreas,
   top: () => TAURI && !GUIDE.error ? `<span class="sp"></span><div class="srch">${glyph('search')}<input class="inp" id="area-q" placeholder="Procurar área ou nota" aria-label="Procurar área ou nota" autocomplete="off"></div>${button('Nova nota', { icon: 'plus', data: 'id="note-new"' })}` : '<span class="sp"></span>',
   html: () => !TAURI ? empty('Abra pelo aplicativo', 'As áreas e as notas só existem no app instalado.')
     : GUIDE.error ? empty('Não deu para abrir as suas notas', `${esc(GUIDE.error)} O app não troca o que está guardado.`) : '<div id="areas" class="stack"></div>',

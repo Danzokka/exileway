@@ -36,6 +36,13 @@ impl Item {
         start.starts_with("Item Class:") || start.starts_with("Rarity:")
     }
 
+    /// Se é um item copiado com o jogo em outro idioma: a mesma forma, uma linha `nome: valor` e as seções separadas
+    /// por traços, sem as palavras em inglês.
+    pub fn is_translated(text: &str) -> bool {
+        let first = text.trim_start().lines().next().unwrap_or_default();
+        !Self::is_copied(text) && first.contains([':', '：']) && text.lines().any(|line| line.trim() == "--------")
+    }
+
     /// Reads the text that Path of Building saves for an item; unknown lines count as mods.
     pub fn parse(text: &str) -> Self {
         let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
@@ -112,5 +119,18 @@ mod tests {
     fn only_item_text_counts_as_copied() {
         assert!(Item::is_copied("Item Class: Boots\nRarity: Rare"));
         assert!(!Item::is_copied("a password"));
+    }
+
+    #[test]
+    fn an_item_in_another_language_is_told_apart() {
+        for text in [
+            "Classe do Item: Botas\r\nRaridade: Raro\r\nTeste\r\n--------\r\nNível do Item: 80",
+            "物品类别：鞋子\n稀有度：稀有\n--------\n80",
+        ] {
+            assert!(Item::is_translated(text) && !Item::is_copied(text));
+        }
+        for text in ["Item Class: Boots\nRarity: Rare\n--------", "https://example.com", "note: a\nb", "a\n--------\nb: c"] {
+            assert!(!Item::is_translated(text));
+        }
     }
 }

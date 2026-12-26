@@ -23,7 +23,7 @@ function respecBlocks(plan, base, end) {
   steps.forEach(s => { if (s.short) short[s.pool] = (short[s.pool] || 0) + s.short; });
   const reach = k => end ? `${fmt(base[k])} hoje e ${fmt(end[k])} com a árvore final` : `${fmt(base[k])} hoje`;
   return [
-    ...ATTR.filter(([k]) => needs.attributes[k].need > after[k]).map(([k, l, , icon]) => [icon, `${l}: faltam ${fmt(needs.attributes[k].need - after[k])}`, `${needs.attributes[k].what ? esc(needs.attributes[k].what) : 'A soma dos suportes'} pede ${fmt(needs.attributes[k].need)}. Com o seu equipamento, você tem ${reach(k)}.`]),
+    ...ATTR().filter(([k]) => needs.attributes[k].need > after[k]).map(([k, l, , icon]) => [icon, `${l}: faltam ${fmt(needs.attributes[k].need - after[k])}`, `${needs.attributes[k].what ? esc(needs.attributes[k].what) : 'A soma dos suportes'} pede ${fmt(needs.attributes[k].need)}. Com o seu equipamento, você tem ${reach(k)}.`]),
     ...needs.levels.map(n => ['lock', `${esc(n.what)} pede nível ${fmt(n.level)}`, `Você está no ${D.char.level}.`]),
     needs.spirit > after.Spirit && ['k_spirit', `Spirit: faltam ${fmt(needs.spirit - after.Spirit)}`, `As skills do build reservam ao menos ${fmt(needs.spirit)}, sem contar os suportes. Você tem ${reach('Spirit')}.`],
     ...Object.entries(short).map(([pool, n]) => ['k_node', `${poolName(pool)}: ${n === 1 ? 'falta 1 ponto' : `faltam ${fmt(n)} pontos`}`, 'O build usa mais pontos do que a sua árvore. Confira no jogo se você tem pontos livres.']),
@@ -93,7 +93,7 @@ const respecNode = ({ id }) => { const n = T.nodes[id]; return `<div class="vch"
 function openRespecStep(key) {
   const i = +key, s = RESPEC.plan.steps[i], r = RESPEC.now[i + 1], base = RESPEC.now[0];
   const row = ([k, l, icon, c, unit]) => `<div class="ba">${tinted(icon, c)}<span class="t2">${l}</span><span class="v"><span class="d">${fmt(base[k])}${unit || ''} →</span> <b class="b">${fmt(r[k])}${unit || ''}</b></span><span>${Math.round(r[k]) === Math.round(base[k]) ? '<span class="d">igual</span>' : unit == null ? signed(pct(r[k], base[k]), 1, '%') : signed(r[k] - base[k])}</span></div>`;
-  openSide(`Etapa ${i + 1}, ${poolName(s.pool).toLowerCase()}`, `${r ? `<section class="sec"><h3>De hoje até aqui</h3>${COMPARED.concat([LAB_ROWS.find(([k]) => k === 'SpiritUnreserved')]).map(row).join('')}</section>` : ''}${section('Tirar primeiro, nesta ordem', s.remove.map(respecNode), s.remove.length)}${section('Depois pôr, nesta ordem', s.add.map(respecNode), s.add.length)}`);
+  openSide(`Etapa ${i + 1}, ${poolName(s.pool).toLowerCase()}`, `${r ? `<section class="sec"><h3>De hoje até aqui</h3>${COMPARED().concat([LAB_ROWS().find(([k]) => k === 'SpiritUnreserved')]).map(row).join('')}</section>` : ''}${section('Tirar primeiro, nesta ordem', s.remove.map(respecNode), s.remove.length)}${section('Depois pôr, nesta ordem', s.add.map(respecNode), s.add.length)}`);
   paintNodeArt($('#side'));
 }
 
@@ -105,7 +105,6 @@ function respecCost({ points, steps }) {
 }
 
 PAGES.respec = {
-  title: 'Troca de build',
   async need() {
     await needTree(); await needChoices();
     if (!RESPEC.id || !TAURI) return;

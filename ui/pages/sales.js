@@ -106,7 +106,7 @@ function saleRow(s) {
 }
 const SALES_LIMIT = `<section class="gnote">${navIcon('sales')}<span><b>Aqui está só o que você marcou</b><small>O app não sabe o que foi vendido com o jogo fechado, porque ainda não há uma fonte autorizada, e nunca consulta os anúncios do trade.</small></span></section>`;
 PAGES.sales = {
-  title: 'Vendas', need: () => Promise.all([needLedger(), needMarket()]),
+  need: () => Promise.all([needLedger(), needMarket()]),
   top: () => `<span class="m t2">${LEDGER.data?.sales_at ? `Última mudança: ${saleWhen(LEDGER.data.sales_at)}` : ''}</span><span class="sp"></span>${LEDGER.data?.sales.length ? button('Pôr à venda', { icon: 'plus', data: 'data-new-sale' }) : ''}`,
   html() {
     if (!TAURI) return empty('Abra pelo aplicativo', 'As vendas só existem no app instalado.');

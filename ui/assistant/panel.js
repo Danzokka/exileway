@@ -7,7 +7,7 @@ const chatOpen = () => !$('#chat').classList.contains('shut');
 const setChatWidth = px => { $('#app').style.setProperty('--chat', `${px}px`); };
 
 function starters() {
-  const spirit = D.base.SpiritUnreserved, low = ELEMENTS.map(([k, l]) => [l, D.base[`${k}Resist`]]).filter(([, v]) => v < RESIST_CAP).sort((a, b) => a[1] - b[1])[0];
+  const spirit = D.base.SpiritUnreserved, low = ELEMENTS().map(([k, l]) => [l, D.base[`${k}Resist`]]).filter(([, v]) => v < RESIST_CAP).sort((a, b) => a[1] - b[1])[0];
   const here = {
     leveling: ['k_node', 'O que falta para a próxima etapa', 'Em ordem de ganho', 'O que falta para eu chegar na próxima etapa da build que eu sigo? Em ordem de ganho.'],
     gear: ['m_arm', 'Qual peça trocar primeiro', 'Mede cada espaço', 'Qual peça eu troco primeiro? Meça os espaços e diga onde está o maior ganho.'],
@@ -95,7 +95,7 @@ async function onTalkClick(e) {
 
 /* header */
 function openHistory(owner) {
-  const rows = () => state.talks.length ? state.talks.map((t, i, all) => `${i && ago(all[i - 1].at) === ago(t.at) ? '' : `<small class="ph">${capital(ago(t.at))}</small>`}<div class="hrow"><button type="button" data-talk="${t.id}" ${t === TALK.current ? 'aria-current="true"' : ''}>${agentMark(t.agent)}<span class="t2">${esc(t.title || 'Conversa')}</span><small>${CHAT.run?.talk === t ? 'trabalhando' : new Date(t.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></button>${button('', { icon: 'trash', kind: 'gh', name: `Apagar ${esc(t.title)}`, data: `data-drop="${t.id}"${CHAT.run?.talk === t ? ' disabled' : ''}` })}</div>`).join('') : '<p class="d">As conversas ficam guardadas aqui, só neste computador.</p>';
+  const rows = () => state.talks.length ? state.talks.map((t, i, all) => `${i && ago(all[i - 1].at) === ago(t.at) ? '' : `<small class="ph">${capital(ago(t.at))}</small>`}<div class="hrow"><button type="button" data-talk="${t.id}" ${t === TALK.current ? 'aria-current="true"' : ''}>${agentMark(t.agent)}<span class="t2">${esc(t.title || 'Conversa')}</span><small>${CHAT.run?.talk === t ? 'trabalhando' : new Date(t.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}</small></button>${button('', { icon: 'trash', kind: 'gh', name: `Apagar ${esc(t.title)}`, data: `data-drop="${t.id}"${CHAT.run?.talk === t ? ' disabled' : ''}` })}</div>`).join('') : '<p class="d">As conversas ficam guardadas aqui, só neste computador.</p>';
   const box = popover(owner, rows(), { width: 340 });
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;

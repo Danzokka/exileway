@@ -7,10 +7,10 @@ const weekText = q => { const by = weekOf(q); return Math.abs(by) < .5 ? '<span 
 /* price of each day, from the change since the first one */
 const pastPrices = q => [0, ...q.trend].map(by => q.divine * (1 + by / 100) / (1 + weekOf(q) / 100));
 /* sem rede os preços podem ser de outro dia, e só a hora enganaria */
-const readAt = () => { const at = new Date(MARKET.data.at * 1000), old = at.toDateString() !== new Date().toDateString(); return `${old ? `de ${at.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })} ` : ''}às ${at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`; };
+const readAt = () => { const at = new Date(MARKET.data.at * 1000), old = at.toDateString() !== new Date().toDateString(); return `${old ? `de ${at.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })} ` : ''}às ${at.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`; };
 const priceNote = q => priceParts(q.divine, MARKET.data.exalted).join(' ');
 /* três algarismos que contam, porque uma gema pode valer 0,0006 divine */
-const exact = n => n >= 100 ? fmt(n) : n.toLocaleString('pt-BR', { maximumSignificantDigits: 3 });
+const exact = n => n >= 100 ? fmt(n) : n.toLocaleString(locale(), { maximumSignificantDigits: 3 });
 
 /* Divine negociados por dia. Medido em 25/12/2026 em 663 itens da liga Conquerors of Wraeclast: abaixo de 2 o preço salta
    de 10% a 18% de um dia para o outro sem ser tendência; daí para cima o salto para de cair e fica perto de 9%.
@@ -76,7 +76,7 @@ function putPile(name, count) {
 
 function openQuote(name) {
   const q = MARKET.byName.get(name), { exalted, chaos } = MARKET.data, past = pastPrices(q), big = Math.max(...past) >= 1, unit = big ? 1 : exalted, days = past.map((_, i) => i === past.length - 1 ? 'Hoje' : `−${past.length - 1 - i}d`);
-  openSide(KIND_NAMES[q.kind] || q.kind, `<div class="it"><div class="pic">${quotePic(q)}</div><div><h2>${esc(q.name)}</h2><p>${priceHtml(q.divine)}</p><p>${weekText(q)} em 7 dias</p></div></div>
+  openSide(KIND_NAMES()[q.kind] || q.kind, `<div class="it"><div class="pic">${quotePic(q)}</div><div><h2>${esc(q.name)}</h2><p>${priceHtml(q.divine)}</p><p>${weekText(q)} em 7 dias</p></div></div>
     <section class="sec"><div class="acts" style="margin:0">${favoriteButton(q.name)}${thinTag(q)}</div>${thin(q) ? `<p class="m" style="margin-top:8px">Menos de ${MIN_VOLUME} divine negociados no dia. O preço pode estar longe do que alguém paga.</p>` : ''}</section>
     <section class="sec" id="quote-target" data-name="${esc(q.name)}" hidden></section>
     <section class="sec"><h3>Preço em 7 dias<span>em ${big ? 'divine' : 'exalted'}</span></h3><div class="plot" id="quote-plot" style="height:170px;flex:none"></div></section>
@@ -104,14 +104,14 @@ function onConvert() {
 }
 
 PAGES.market = {
-  title: 'Mercado', need: needMarket,
+  need: needMarket,
   top: () => MARKET.data ? `<span class="m t2">${esc(MARKET.data.league)}, poe.ninja ${readAt()}</span><span class="sp"></span><div class="srch">${glyph('search')}<input class="inp" id="market-q" placeholder="Procurar no mercado" aria-label="Procurar no mercado" autocomplete="off"></div>` : '<span class="sp"></span>',
   html() {
     if (!MARKET.data) return marketDown();
-    const { exalted, chaos, items } = MARKET.data, faces = Object.keys(KIND_NAMES).map(kind => [kind, items.filter(q => q.kind === kind)]).filter(([, l]) => l.length), best = movers(items);
+    const { exalted, chaos, items } = MARKET.data, faces = Object.keys(KIND_NAMES()).map(kind => [kind, items.filter(q => q.kind === kind)]).filter(([, l]) => l.length), best = movers(items);
     return `<section class="rates"><span class="eq">${coinPic('divine')}1<span>=</span>${fmt(exalted)}${coinPic('exalted')}<span>=</span>${fmt(chaos, 1)}${coinPic('chaos')}</span><span class="sp"></span>${['Divine Orb', 'Exalted Orb'].map(name => MARKET.byName.get(name)).filter(Boolean).map(q => `<span class="acts">${sparkline([0, ...q.trend])}<span><b class="b">${esc(q.name)}</b><br>${weekText(q)} <span class="m">em 7 dias</span></span></span>`).join('')}</section>
       <div class="row deals">${panel('Converter', `<div class="conv">${amount('conv-n', { value: state.convert.n, label: 'Quantidade' })}${convSelect('from', 'Item que você tem')}${button('', { icon: 'swap', kind: 'gh', name: 'Inverter os itens', data: 'id="conv-swap"' })}${convSelect('to', 'Item que você quer')}</div><div id="conv-out" role="status"></div>`)}${panel('Maiores altas em 7 dias', moverRows(best.up))}${panel('Maiores quedas em 7 dias', moverRows(best.down))}</div>
-      <div class="row mkt"><section class="pan kinds" id="kinds" role="group" aria-label="Categoria"><button type="button" data-kind="" aria-pressed="${!state.marketKind}"><span class="big">${glyph('m_all')}</span>Tudo<small>${items.length}</small></button><button type="button" data-kind="${FAVORITES}" aria-pressed="${state.marketKind === FAVORITES}"><span class="big">${glyph('star')}</span>Favoritos<small id="fav-count"></small></button>${faces.map(([kind, list]) => `<button type="button" data-kind="${kind}" aria-pressed="${state.marketKind === kind}">${quotePic(list[0])}<span class="t2">${KIND_NAMES[kind]}</span><small>${list.length}</small></button>`).join('')}</section>
+      <div class="row mkt"><section class="pan kinds" id="kinds" role="group" aria-label="Categoria"><button type="button" data-kind="" aria-pressed="${!state.marketKind}"><span class="big">${glyph('m_all')}</span>Tudo<small>${items.length}</small></button><button type="button" data-kind="${FAVORITES}" aria-pressed="${state.marketKind === FAVORITES}"><span class="big">${glyph('star')}</span>Favoritos<small id="fav-count"></small></button>${faces.map(([kind, list]) => `<button type="button" data-kind="${kind}" aria-pressed="${state.marketKind === kind}">${quotePic(list[0])}<span class="t2">${KIND_NAMES()[kind]}</span><small>${list.length}</small></button>`).join('')}</section>
       <section class="pan"><div class="qt qhead"><span></span><span></span><span></span>${Object.entries(MARKET_SORTS).map(([k, [l]]) => `<button type="button" data-sort="${k}" aria-pressed="${(state.marketSort || 'volume') === k}">${l}</button>`).join('')}</div><div id="quotes"></div></section></div>`;
   },
   run(part) {

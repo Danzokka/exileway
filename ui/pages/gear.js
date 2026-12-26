@@ -20,7 +20,7 @@ function gearMatrix() {
 const SOURCE_TONES = [1, .72, .5, .34, .24];
 function attributeSources() {
   const { current, required, sources } = D.attributes;
-  return ATTR.map(([k, l, c, icon]) => {
+  return ATTR().map(([k, l, c, icon]) => {
     const plus = sources.filter(s => s[k] > 0).sort((a, b) => b[k] - a[k]), minus = sources.filter(s => s[k] < 0), top = Math.max(current[k], required[k], 1);
     const parts = plus.map((s, i) => ({ value: s[k], color: `color-mix(in srgb, var(--${c}) ${SOURCE_TONES[Math.min(i, 4)] * 100}%, var(--bg3))`, label: esc(sourceName(s.source)) }));
     return `<div class="atr"><div>${tinted(icon, c)}<span>${l}</span><span class="sp"></span><span><b class="b ${current[k] < required[k] ? 'no' : ''}">${fmt(current[k])}</b> <span class="m">de ${fmt(required[k])}</span></span></div><div class="need" style="--at:${required[k] / top * 100}%"><div style="width:${Math.max(0, current[k]) / top * 100}%">${share(parts)}</div><u></u></div>${legend([...parts, ...minus.map(s => ({ value: s[k], color: 'var(--no)', label: esc(sourceName(s.source)), text: sgn(s[k]) }))])}</div>`;
@@ -28,7 +28,6 @@ function attributeSources() {
 }
 
 PAGES.gear = {
-  title: 'Equipamento',
   top: () => `<span class="m">${plural(Object.keys(D.gear).length, 'peça')}</span><span class="sp"></span>${button('Medir um item', { icon: 'paste', data: 'data-paste' })}`,
   html() {
     const worn = wornSlots().map(s => detailOf(D.gear[s])), tiers = worn.flatMap(d => d.mods).filter(m => m.tier && m.of > 1), last = Math.max(5, ...tiers.map(m => m.tier));

@@ -5,8 +5,8 @@ const { load } = require('./load.js');
 const list = value => JSON.parse(JSON.stringify(value));
 
 function look(asked) {
-  const page = { dataset: {} }, window = {};
-  return { page, ...load(['look.js'], ['applyLook', 'highContrast'], { window, document: { documentElement: page }, matchMedia: () => ({ matches: asked, addEventListener() {} }) }) };
+  const page = { dataset: {} }, window = {}, document = { documentElement: page, querySelectorAll: () => [] };
+  return { page, ...load(['util.js', 'look.js'], ['applyLook', 'highContrast', 'tr'], { window, document, matchMedia: () => ({ matches: asked, addEventListener() {} }) }) };
 }
 
 test('contrast follows the system until the person chooses', () => {

@@ -14,7 +14,7 @@ const COMMANDS_CHAT = [
   ['guia', 'Comparar com a build que sigo', 'Compare o meu personagem com a build que eu sigo e diga o que falta, em ordem de ganho.', 'k_node'],
   ['spirit', 'Arrumar o Spirit', 'Organize as minhas reservas de Spirit: o que manter ligado, o que desligar e quanto isso muda.', 'k_spirit']
 ];
-const screenContext = () => { const part = $('#side:not(.shut) h2')?.textContent; return PAGES[ROUTE.id] && { page: PAGES[ROUTE.id].title, part }; };
+const screenContext = () => { const part = $('#side:not(.shut) h2')?.textContent; return PAGES[ROUTE.id] && { page: tr(`nav.${ROUTE.id}`), part }; };
 const MENTIONS = () => [
   ...Object.entries(D.gear).map(([slot, i]) => ({ kind: 'gear', group: 'Equipados', label: i.name, note: slotName(slot), icon: itemPic(i.name, i.base), body: `"${i.name}", equipped in ${slot}` })),
   ...RATED.items.filter(i => !i.error).map(i => ({ kind: 'item', group: 'Copiados', label: i.title, note: slotName(i.slot), icon: itemPic(i.title, i.base), body: `"${i.title}", an item the player copied and may buy:\n${state.items[i.index]?.text}` })),
@@ -60,7 +60,7 @@ function paintBusy() {
 }
 function paintNote() {
   const box = $('#cpr-note'), other = CHAT.agents.find(a => a.agent !== CHAT.limit?.agent); if (!box) return;
-  const at = CHAT.limit?.at && new Date(CHAT.limit.at * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const at = CHAT.limit?.at && new Date(CHAT.limit.at * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
   box.innerHTML = CHAT.limit ? `<span>${esc(CHAT.agents.find(a => a.agent === CHAT.limit.agent)?.name || 'O agente')} chegou no limite de uso${at ? `. Volta às ${at}` : ''}.</span>${other ? button(`Usar o ${esc(other.name)}`, { data: `data-use="${other.agent}"` }) : ''}` : '';
 }
 function paintAgent() {

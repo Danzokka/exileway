@@ -10,10 +10,10 @@ const panel = (title, body, { action = '', flush, fill, id, icon } = {}) => `<se
 const keyCaps = key => `<span class="keys">${keyLabel(key).split(' + ').map(k => `<kbd>${esc(k)}</kbd>`).join('')}</span>`;
 /* small fact with its icon: a requirement, a gain, a state */
 const tag = (icon, text, tone = '') => `<span class="tag ${tone}">${icon ? glyph(icon) : ''}${text}</span>`;
-const STAT_LOOKS = { CombinedDPS: ['k_dps', 'ac', 'DPS'], TotalEHP: ['k_ehp', 'plain', 'Vida efetiva'], SpiritUnreserved: ['k_spirit', 'spirit', 'Spirit'], Life: ['k_life', 'life', 'Vida'], EnergyShield: ['k_es', 'es', 'Escudo'] };
+const STAT_LOOKS = () => ({ CombinedDPS: ['k_dps', 'ac', 'DPS'], TotalEHP: ['k_ehp', 'plain', tr('common.ehp')], SpiritUnreserved: ['k_spirit', 'spirit', 'Spirit'], Life: ['k_life', 'life', tr('common.life')], EnergyShield: ['k_es', 'es', tr('common.es')] });
 /* change of a stat: icon, value and, with `top`, a bar on the scale of the column */
 function gainCell(stat, by, { top, text } = {}) {
-  const [icon, color, name] = STAT_LOOKS[stat];
+  const [icon, color, name] = STAT_LOOKS()[stat];
   if (!by) return '<span class="gain"></span>';
   return `<span class="gain ${by > 0 ? 'ok' : 'no'}" aria-label="${name} ${sgn(by)}"><b>${tinted(icon, color)}${text ?? sgn(by)}</b>${top ? `<i style="--f:${Math.min(1, Math.abs(by) / top)}"></i>` : ''}</span>`;
 }
@@ -66,7 +66,7 @@ function openMenu(owner, options, { value, pick, width = 0, head = '' }) {
     list.setAttribute('aria-activedescendant', `${id}-o${at}`);
   };
   const fill = () => {
-    list.innerHTML = options.map(([key, name, { icon = '', end = '', note = '', group } = {}], i) => `${group && group !== options[i - 1]?.[2]?.group ? `<li class="mgrp" role="presentation">${group}</li>` : ''}<li role="option" id="${id}-o${i}" data-i="${i}" aria-selected="${key === value}">${icon}<span class="mt"><span class="t2">${esc(name)}</span>${note ? `<small>${note}</small>` : ''}</span>${key === value && !end ? '<span class="end d">atual</span>' : end ? `<span class="end">${end}</span>` : ''}</li>`).join('');
+    list.innerHTML = options.map(([key, name, { icon = '', end = '', note = '', group } = {}], i) => `${group && group !== options[i - 1]?.[2]?.group ? `<li class="mgrp" role="presentation">${group}</li>` : ''}<li role="option" id="${id}-o${i}" data-i="${i}" aria-selected="${key === value}">${icon}<span class="mt"><span class="t2">${esc(name)}</span>${note ? `<small>${note}</small>` : ''}</span>${key === value && !end ? `<span class="end d">${tr('ui.current')}</span>` : end ? `<span class="end">${end}</span>` : ''}</li>`).join('');
   };
   const settleBox = () => {
     box.style.minWidth = `${Math.max(place.width, width)}px`;
@@ -150,7 +150,7 @@ function onArea(id, change = () => {}) {
 
 /* number with what it counts next to it: a price and its currency, an amount */
 const amount = (id, { value = '', placeholder = '', label, end = '', data = '' }) => `<div class="amt"><input class="inp" id="${id}" inputmode="decimal" autocomplete="off" placeholder="${placeholder}" aria-label="${label}" value="${esc(value)}" ${data}>${end}</div>`;
-const stepper = (key, value, label) => `<div class="stepr" data-step="${esc(key)}" role="group" aria-label="${esc(label)}"><button type="button" data-by="-1" aria-label="Menos um">${glyph('minus')}</button><input class="inp" inputmode="numeric" autocomplete="off" aria-label="${esc(label)}" value="${fmt(value)}"><button type="button" data-by="1" aria-label="Mais um">${glyph('plus')}</button></div>`;
+const stepper = (key, value, label) => `<div class="stepr" data-step="${esc(key)}" role="group" aria-label="${esc(label)}"><button type="button" data-by="-1" aria-label="${tr('ui.one_less')}">${glyph('minus')}</button><input class="inp" inputmode="numeric" autocomplete="off" aria-label="${esc(label)}" value="${fmt(value)}"><button type="button" data-by="1" aria-label="${tr('ui.one_more')}">${glyph('plus')}</button></div>`;
 /* calls `change(key, value)` when a stepper inside the box gets another whole number */
 function onSteps(box, change) {
   const put = (owner, n) => { const field = $('input', owner), value = Math.max(0, Math.min(999999, Math.round(n))); field.value = fmt(value); field.dataset.was = value; change(owner.dataset.step, value); };
@@ -174,7 +174,7 @@ function onPick(id, open, first) {
   if (first != null && $('.main').clientWidth > 960) go(first);
 }
 
-const sideHead = title => `<div class="hd"><h3>${esc(title)}</h3><span class="sp"></span>${button('', { icon: 'x', kind: 'gh', name: 'Fechar', data: 'data-close' })}</div>`;
+const sideHead = title => `<div class="hd"><h3>${esc(title)}</h3><span class="sp"></span>${button('', { icon: 'x', kind: 'gh', name: tr('common.close'), data: 'data-close' })}</div>`;
 let sideOwner = null;
 function closeSide() {
   const held = $('#side').contains(document.activeElement);
@@ -238,7 +238,7 @@ function setIdle(msg) { const quiet = !ISLAND.now || ISLAND.now === ISLAND.idle;
 function keepLog(msg) { ISLAND.log = [{ ...msg, at: new Date() }, ...ISLAND.log].filter((m, i) => i < 20 || m.unseen); paintLog(); paintUnseen(); }
 function paintUnseen() {
   const n = ISLAND.log.reduce((sum, m) => sum + (m.unseen ? m.count : 0), 0), mark = $('#unseen');
-  mark.hidden = !n; mark.textContent = n > 99 ? '99+' : n; $('#isl').setAttribute('aria-label', n ? `Avisos, ${plural(n, 'não visto', 'não vistos')}` : 'Avisos');
+  mark.hidden = !n; mark.textContent = n > 99 ? '99+' : n; $('#isl').setAttribute('aria-label', n ? tr('ui.unseen', { n }) : tr('shell.notices'));
 }
 function say(msg, { keep, log = true } = {}) {
   paintIsland(msg);
@@ -251,8 +251,8 @@ function say(msg, { keep, log = true } = {}) {
 const complain = error => say({ icon: '<i class="dot" style="background:var(--no)"></i>', text: typeof error === 'string' ? error : errorText(error) });
 function paintLog() {
   const live = typeof LIVE_ENGINE === 'object' ? LIVE_ENGINE : {}, known = typeof D === 'object' && D;
-  const head = known ? `<div class="lh">${navIcon('character')}<span><b>${esc(D.char.asc || D.char.class)}, nível ${D.char.level}</b><small>${esc(D.build)}, salvo ${ago(D.modified)}</small></span>${button('Atualizar', { icon: 'refresh', data: 'data-recalc' })}</div><p class="lm"><i class="dot${live.on ? '' : ' off'}"></i>${live.on ? 'Motor do Path of Building ligado' : 'Motor do Path of Building parado'}</p>` : '';
-  $('#log').innerHTML = head + ISLAND.log.map((m, i) => `<div class="li"><span>${m.icon || ''}</span><span>${esc(m.text)}${m.unseen ? ` ${tag('', 'novo')}` : ''}</span><span class="r">${m.run ? button(m.value, { data: `data-log="${i}"` }) : m.value ? `<b class="b">${m.value}</b> ` : ''}<span class="d">${m.at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></span></div>`).join('');
+  const head = known ? `<div class="lh">${navIcon('character')}<span><b>${tr('common.class_level', { name: esc(D.char.asc || D.char.class), level: D.char.level })}</b><small>${tr('ui.save_info', { build: esc(D.build), ago: ago(D.modified) })}</small></span>${button(tr('common.update'), { icon: 'refresh', data: 'data-recalc' })}</div><p class="lm"><i class="dot${live.on ? '' : ' off'}"></i>${tr(live.on ? 'ui.engine_on' : 'ui.engine_off')}</p>` : '';
+  $('#log').innerHTML = head + ISLAND.log.map((m, i) => `<div class="li"><span>${m.icon || ''}</span><span>${esc(m.text)}${m.unseen ? ` ${tag('', tr('ui.new'))}` : ''}</span><span class="r">${m.run ? button(m.value, { data: `data-log="${i}"` }) : m.value ? `<b class="b">${m.value}</b> ` : ''}<span class="d">${m.at.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}</span></span></div>`).join('');
 }
 function openLog(on) { if (on) { paintLog(); ISLAND.log.forEach(m => { m.unseen = false; }); paintUnseen(); } $('#log').classList.toggle('shut', !on); $('#isl').setAttribute('aria-expanded', on); }
 /* an offer of the island works once, there or in the history */

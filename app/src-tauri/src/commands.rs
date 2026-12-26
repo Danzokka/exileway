@@ -429,7 +429,8 @@ pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) 
     if old.plan != settings.plan {
         lab.forget_snapshots();
     }
-    let restyled = (old.contrast, old.easy_font, old.text_size()) != (settings.contrast, settings.easy_font, settings.text_size());
+    let looks = |s: &Settings| (s.language, s.contrast, s.easy_font, s.text_size());
+    let restyled = looks(&old) != looks(&settings);
     blocking(move || {
         settings.save(lab.root())?;
         if restyled {

@@ -33,7 +33,7 @@ async function dropTag(target, name) {
 }
 /* o que a pessoa digitou, ou a etiqueta que já existe com esse nome */
 function tagFrom(text) {
-  const typed = text.trim(), same = [...Object.keys(TAG_NAMES), ...ITEM_TAGS.used].find(t => [t, tagName(t)].some(n => n.toLowerCase() === typed.toLowerCase()));
+  const typed = text.trim(), same = [...Object.keys(TAG_NAMES()), ...ITEM_TAGS.used].find(t => [t, tagName(t)].some(n => n.toLowerCase() === typed.toLowerCase()));
   return same || typed;
 }
 
@@ -60,7 +60,7 @@ let tagging = null;
 function paintTagList() {
   const box = $('#tag-list'); if (!box) return;
   const held = box.contains(document.activeElement) && document.activeElement.dataset.tag, { tags } = markOf(tagging);
-  box.innerHTML = [...new Set([...Object.keys(TAG_NAMES), ...ITEM_TAGS.used])].map(t => `<button type="button" class="btn" data-tag="${esc(t)}" aria-pressed="${tags.includes(t)}">${glyph(tags.includes(t) ? 'check' : 'plus')}<span>${esc(tagName(t))}</span></button>`).join('');
+  box.innerHTML = [...new Set([...Object.keys(TAG_NAMES()), ...ITEM_TAGS.used])].map(t => `<button type="button" class="btn" data-tag="${esc(t)}" aria-pressed="${tags.includes(t)}">${glyph(tags.includes(t) ? 'check' : 'plus')}<span>${esc(tagName(t))}</span></button>`).join('');
   if (held) ($(`[data-tag="${CSS.escape(held)}"]`, box) || $('#tag-new')).focus();
   // a tela pode ter sido pintada de novo, e fechar devolve o foco ao botão que abriu
   if (!sideOwner?.isConnected) sideOwner = $(tagging.item ? `[data-tag-item="${state.items.findIndex(i => i.text === tagging.item.text)}"]` : `[data-tag-pile="${CSS.escape(tagging.pile)}"]`);

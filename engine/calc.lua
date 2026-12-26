@@ -44,6 +44,7 @@ local function item_from(text, slot)
   -- the detailed copy writes 35(31-35), and Path of Building would keep only the range
   text = text:gsub("(%d)%(%-?[%d%.]+%-%-?[%d%.]+%)", "%1")
   local item = new("Item"):Item(text)
+  if not item.base and text:find("\n%-%-%-%-%-%-%-%-") and not text:find("Rarity:") then refuse("not_in_english", "the item is not in English") end
   if not item.base then refuse("unknown_item", "this text is not an item that Path of Building knows", { slot = slot }) end
   return item
 end

@@ -65,7 +65,6 @@ function paintRecipes() {
   $('#recipes').innerHTML = (MY_GUIDES.error ? panel('Meus guias', `<p class="wa">${esc(MY_GUIDES.error)} O app não troca o que está guardado.</p>`) : mine.length ? panel('Meus guias', mine.map(recipeRow).join(''), { flush: true, action: '<span class="m">só neste computador</span>' }) : '') + panel(`${plural(list.length, 'craft')} da liga`, list.map(recipeRow).join('') || '<p class="m" style="padding:14px">Nenhum craft com este filtro.</p>', { flush: true });
 }
 PAGES.recipes = {
-  title: 'Crafts da liga',
   async need() { RECIPES ??= await readJson('crafts.json'); await Promise.all([needGuidesOfMine(), needMarket(), CHOICES || needChoices()]); },
   top: () => `${select('recipe-group', Object.entries(RECIPE_GROUPS), RECIPE_VIEW.group, { label: 'Tipo de item' })}<span class="sp"></span>${TAURI ? button('Guia de um vídeo', { icon: 'plus', id: 'guide-new' }) : ''}${seg('recipe-only', [['all', 'Todos'], ['profit', 'Com relato de venda']], RECIPE_VIEW.only)}`,
   html: () => `<p class="m">${esc(RECIPES.league)}, patch ${esc(RECIPES.patch)}. Lidos de vídeos e guias em ${dayText(RECIPES.checked)}, com o crédito em cada passo. Ninguém do app testou no jogo.</p><div id="recipes" class="stack"></div>

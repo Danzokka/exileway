@@ -11,7 +11,7 @@ function page(lists = {}) {
   const WISHES = { list: lists.wishes || [], error: '' };
   const got = load(['util.js', 'icons.js', 'ui.js', 'assistant/run.js', 'assistant/cards.js', 'pages/patch.js'], ['PATCH', 'PAGES', 'CARDS', 'CARD_ACTIONS', 'CARD_OF', 'CHAT', 'onAnswer', 'engineNote'], {
     document: { querySelector: part, querySelectorAll: () => [], addEventListener: NOTHING }, matchMedia: () => ({ matches: true }), addEventListener: NOTHING, requestAnimationFrame: NOTHING,
-    TAURI: {}, PAGES: {}, D: { plan: { title: 'Guia Antigo' }, gear: {} }, state: { lab: { mods: '', swaps: {} }, items: [] }, WISHES, CHOICES: { settings: {} }, ELEMENTS: [], ATTR: [], ATTRIBUTE_NAMES: {}, RARITIES: {},
+    TAURI: {}, PAGES: {}, D: { plan: { title: 'Guia Antigo' }, gear: {} }, state: { lab: { mods: '', swaps: {} }, items: [] }, WISHES, CHOICES: { settings: {} }, ELEMENTS: () => [], ATTR: () => [], ATTRIBUTE_NAMES: () => ({}), RARITIES: {},
     gemPic: NOTHING, itemPic: NOTHING, slotName: s => s, savedOn: () => 'hoje', paintRun: NOTHING, wishButton: () => '', needWishes: async () => {}, needChoices: async () => {},
     wishById: id => WISHES.list.find(w => w.id === id), dropWish: async id => { calls.push(['drop', id]); WISHES.list = WISHES.list.filter(w => w.id !== id); }, followReference: async id => { calls.push(['follow', id]); }
   });

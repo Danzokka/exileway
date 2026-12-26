@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./load.js');
 
-const DAMAGES = [['Physical', 'Físico', 'phys'], ['Fire', 'Fogo', 'fire'], ['Chaos', 'Caos', 'chaos']];
+const DAMAGES = () => [['Physical', 'Físico', 'phys'], ['Fire', 'Fogo', 'fire'], ['Chaos', 'Caos', 'chaos']];
 const readNumber = t => t ? +String(t).replace(/\./g, '') : 0;
 const death = load(['util.js', 'pages/death.js'], ['hitArgs', 'hitSteps', 'changesHtml'], { DAMAGES, readNumber, PAGES: {}, state: {} });
 const plain = value => JSON.parse(JSON.stringify(value));

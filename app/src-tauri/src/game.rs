@@ -17,6 +17,8 @@ pub(crate) enum CopyError {
     NoItem,
     /// The clipboard has something else.
     NotAnItem,
+    /// O jogo está em outro idioma.
+    NotInEnglish,
     /// Another program held the clipboard the whole time.
     ClipboardBusy,
 }
@@ -52,6 +54,7 @@ pub(crate) fn is_in_front() -> bool {
 fn read_item() -> Result<String, CopyError> {
     match clipboard::retry(arboard::Clipboard::get_text) {
         Ok(text) if Item::is_copied(&text) => Ok(text),
+        Ok(text) if Item::is_translated(&text) => Err(CopyError::NotInEnglish),
         Err(arboard::Error::ClipboardOccupied) => Err(CopyError::ClipboardBusy),
         _ => Err(CopyError::NotAnItem),
     }

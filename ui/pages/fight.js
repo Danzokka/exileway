@@ -7,7 +7,7 @@ const FIGHT = { now: null, busy: false, measuring: false, error: '', turn: 0, ti
 const freshFight = () => ({ key: labKey(), enemy: 'pinnacle', distance: 20, uptime: 100, hits: 1, active: null, options: null, average: null, timing: {}, seconds: 20, life: '', took: '', rate: '' });
 function fightState() { if (state.fight?.key !== labKey()) { state.fight = freshFight(); FIGHT.now = null; } else if (!state.fight.timing) state.fight = { ...freshFight(), ...state.fight }; return state.fight; }
 const conditions = () => (state.fight.options || []).filter(o => !NOT_CONDITIONS.includes(o.id));
-const conditionName = o => CONDITION_NAMES[o.id] || o.label.replace(/\?$/, '');
+const conditionName = o => CONDITION_NAMES()[o.id] || o.label.replace(/\?$/, '');
 const metres = units => fmt(units / 10, units % 10 ? 1 : 0);
 
 async function runFight() {
@@ -53,7 +53,6 @@ function paintFight() {
 }
 
 PAGES.fight = {
-  title: 'Dano real',
   top: () => `<span class="m t2">${esc(mainGem().name)}</span><span class="sp"></span>${button('Voltar ao padrão do PoB', { icon: 'refresh', kind: 'gh', data: 'id="fight-reset"' })}`,
   html() {
     const f = fightState(), several = SEVERAL[D.base.measure], shots = several ? MOST_HITS : Math.min(MOST_HITS, Math.max(FIGHT.now?.projectiles || 1, f.hits)), hitsName = several || 'Acertos por uso no mesmo alvo';

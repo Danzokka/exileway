@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('./load.js');
 
 const { pastNumbers, pastPoints } = load(['util.js', 'pages/history.js'], ['pastNumbers', 'pastPoints'], {
-  PAGES: {}, DAMAGES: [], ELEMENTS: [['Fire', 'Fogo']], TAURI: null, tag: (icon, text) => `<i>${text}</i>`, signed: (n, d, unit = '') => `[${n.toFixed(d)}${unit}]`
+  PAGES: {}, DAMAGES: () => [], ELEMENTS: () => [['Fire', 'Fogo']], TAURI: null, tag: (icon, text) => `<i>${text}</i>`, signed: (n, d, unit = '') => `[${n.toFixed(d)}${unit}]`
 });
 const version = (at, dps, comparable) => ({ at, level: 80 + at, comparable, stats: { CombinedDPS: dps, FireResist: 70 + at } });
 

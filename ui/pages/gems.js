@@ -8,7 +8,7 @@ function openSkill(i) {
   const row = s => { const by = supportWorth(s.name), note = !main ? `Nível ${s.level}` : by ? `${by > 0 ? 'soma' : 'tira'} ${fmt(Math.abs(by))} de DPS` : 'não muda o DPS no Path of Building'; return `<div class="mod" style="grid-template-columns:30px 1fr auto;align-items:center">${gemRing(s, 's')}<div><p>${esc(s.name)}</p><small>${note}</small></div><span class="t">${COLOR_NAMES[s.color] || ''}</span></div>`; };
   openSide('Skill', `<div class="it"><div class="pic">${gemPic(skill.name)}</div><div><h2>${esc(skill.name)}</h2><p>Nível ${skill.level}${skill.quality ? `, qualidade ${skill.quality}%` : ''}</p><p>${esc(skill.tags)}</p></div></div>
     <div class="vals"><span style="--k:var(--ac)">${glyph('k_dps')}${measureName(measure)} <b>${dps > 0 ? fmt(dps) : 'não causa dano'}</b></span>${spirit ? `<span style="--k:var(--spirit)">${glyph('k_spirit')}Reserva <b>${fmt(spirit)}</b></span>` : ''}</div>
-    ${MEASURES[measure] ? `<section class="sec"><p class="m">${MEASURES[measure]}</p></section>` : ''}${main ? '' : `<section class="sec">${button('Usar como principal', { icon: 'k_dps', data: 'data-main' })}<p class="m" style="margin-top:8px">Vale só no app: o build do Path of Building não muda.</p></section>`}
+    ${MEASURES()[measure] ? `<section class="sec"><p class="m">${MEASURES()[measure]}</p></section>` : ''}${main ? '' : `<section class="sec">${button('Usar como principal', { icon: 'k_dps', data: 'data-main' })}<p class="m" style="margin-top:8px">Vale só no app: o build do Path of Building não muda.</p></section>`}
     ${section('Suportes', supports.map(row), supports.length ? `${supports.length} de 5` : '') || '<div class="vals">Sem suportes ligados.</div>'}`);
   const use = $('#side [data-main]'); if (use) use.onclick = () => useAsMain(+i + 1);
 }
@@ -31,7 +31,6 @@ const notesPanel = () => D.notes.length ? panel('Anotações do jogo', `<p class
 const skillRow = g => { const i = D.groups.indexOf(g), [skill, ...supports] = g.gems; return `<button type="button" class="li skl" data-i="${i}" aria-pressed="false">${gemPic(skill.name)}<span class="t2"><span class="b">${esc(skill.name)}</span> <span class="m">nível ${skill.level}</span></span><span class="sup">${supports.map(supportDot).join('')}</span><span class="r">${g.spirit > 0 ? `<span class="b">${fmt(g.spirit)}</span> <span style="display:inline-block;vertical-align:-3px">${tinted('k_spirit', 'spirit')}</span>` : g.dps > 1 ? `<span class="b">${fmt(g.dps)}</span> <span style="display:inline-block;vertical-align:-3px">${tinted('k_dps', 'ac')}</span>` : ''}</span></button>`; };
 
 PAGES.gems = {
-  title: 'Gemas',
   top: () => `<span class="m">${plural(D.groups.length, 'skill')}</span><span class="sp"></span>${button('Testar trocas', { icon: 'swap', data: 'data-go="lab"' })}`,
   html() {
     const { base } = D, others = D.groups.filter((g, i) => i !== mainSpot()), reserving = others.filter(g => g.spirit > 0).sort((a, b) => b.spirit - a.spirit), weapon = others.filter(fromWeapon), rest = others.filter(g => !(g.spirit > 0) && !fromWeapon(g)).sort((a, b) => b.dps - a.dps);

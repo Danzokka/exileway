@@ -34,5 +34,5 @@ pub use craft::{pin, sequence};
 pub use error::{Error, Result};
 pub use exileway_vision::image;
 pub use root::{Build, Root};
-pub use settings::{Contrast, MainSkill, OnGame, Settings, DEFAULT_CAPTURE_KEY, DEFAULT_CRAFT_KEY};
+pub use settings::{Contrast, Language, MainSkill, OnGame, Settings, DEFAULT_CAPTURE_KEY, DEFAULT_CRAFT_KEY};
 pub use tools::{market_prices, Tools};

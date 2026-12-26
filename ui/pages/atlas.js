@@ -3,7 +3,7 @@ const atlasTrees = () => [...new Set(A.map(n => n.t))].sort((a, b) => (b === 'Ge
 const atlasPlan = () => state.atlasPlans[state.atlasTree] || (state.atlasTree === 'Generic' ? variantRoute(R.variants.find(v => v.id === 'currency'), A).order : []);
 
 PAGES.atlas = {
-  title: 'Atlas', need: needAtlas,
+  need: needAtlas,
   top: () => `${select('atlas-tree', atlasTrees(), state.atlasTree, { label: 'Árvore do atlas' })}<span class="m t2">${state.atlasTree === 'Generic' && !state.atlasPlans.Generic ? 'Sugestão para juntar moeda' : 'Seu plano'}</span>${treeSearch('atlas-canvas')}<span class="sp"></span>${button('Recomendações', { icon: 'book', kind: 'gh', data: 'id="atlas-guide"' })}${button('Notas', { icon: 'edit', kind: 'gh', data: 'data-go="areas"' })}${button('Lista', { icon: 'check', kind: 'gh', data: 'id="atlas-list"' })}${button('Limpar', { icon: 'trash', kind: 'gh', data: 'id="atlas-clear"' })}`,
   html: () => treeBox('atlas-canvas', 'Árvore do atlas', { legend: legendDot('on', 'feito') + legendDot('next', 'próximo') + legendDot('plan', 'depois'), act: 'põe ou tira do plano' }),
   async run(part) {

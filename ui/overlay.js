@@ -17,7 +17,7 @@ const changes = ({ delta, now }) => RATED_ROWS.filter(([k]) => Math.abs(delta[k]
 const big = (part, label, id = '') => `<div><b class="${Math.abs(part) < .05 ? 'd' : tone(part)}" ${id && `id="${id}" data-to="${part}"`}>${Math.abs(part) < .05 ? 'igual' : `${sgn(part, 1)}%`}</b><span>${label}</span></div>`;
 /* better only when nothing gets clearly worse */
 const verdictOf = (dps, ehp) => dps > .5 && ehp < -.5 ? ['mid', 'Mais dano, menos defesa'] : dps < -.5 && ehp > .5 ? ['mid', 'Mais defesa, menos dano'] : dps + ehp > .5 ? ['up', 'Melhor que a sua'] : dps + ehp < -.5 ? ['down', 'Pior que a sua'] : ['', 'Dá no mesmo'];
-const lacking = item => { const short = Object.entries(ATTRIBUTE_NAMES).filter(([k]) => item.missing[k] > 0).map(([k, l]) => `${fmt(item.missing[k])} de ${l}`); return short.length ? `Falta ${LIST.format(short)} para equipar` : ''; };
+const lacking = item => { const short = Object.entries(ATTRIBUTE_NAMES()).filter(([k]) => item.missing[k] > 0).map(([k, l]) => `${fmt(item.missing[k])} de ${l}`); return short.length ? `Falta ${LIST.format(short)} para equipar` : ''; };
 const partsOf = item => ({ dps: item.dps ? item.delta.CombinedDPS / item.dps * 100 : 0, ehp: item.now.TotalEHP ? item.delta.TotalEHP / item.now.TotalEHP * 100 : 0 });
 const otherText = item => !item ? '<span class="d">Medindo…</span>' : item.error ? `<span class="d">${esc(errorText(item.error))}</span>` : `<b>${gains(partsOf(item)) || '<span class="d">Não muda</span>'}</b>${lacking(item) && `<small>${lacking(item)}</small>`}`;
 const otherRows = ({ others, results }) => others.map(name => `<li><span class="t2">${esc(name)}</span><span>${otherText(results[name])}</span></li>`).join('');
@@ -129,6 +129,8 @@ function paint() {
   $('#buy')?.addEventListener('click', () => buy(shown.slot));
   $('#ask')?.addEventListener('click', ask);
 }
+/* o cartão aberto muda junto com o idioma */
+function repaint() { if (seen.status) { paint(); fit(true); } }
 event.listen('measurement', async ({ payload }) => {
   if (payload.status === 'area') await needAreaData();
   shown = payload.item ?? null; seen = { ...payload, results: {}, marked: [] };

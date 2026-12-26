@@ -1,7 +1,7 @@
 /* versões do personagem em uso: os números ao longo do tempo e o que mudou entre duas datas */
 const PAST = { list: null, error: '', from: 0, to: 0, failed: new Set(), busy: false };
 const PAST_LENSES = [['CombinedDPS', 'DPS'], ['TotalEHP', 'Vida efetiva'], ['level', 'Nível']];
-const PAST_STATS = [['CombinedDPS', 'DPS'], ['TotalEHP', 'Vida efetiva'], ['Life', 'Vida'], ['EnergyShield', 'Escudo'], ['Armour', 'Armadura'], ['Evasion', 'Evasão'], ...ELEMENTS.map(([k, l]) => [`${k}Resist`, `Resistência a ${l.toLowerCase()}`, '%'])];
+const PAST_STATS = () => [['CombinedDPS', 'DPS'], ['TotalEHP', 'Vida efetiva'], ['Life', 'Vida'], ['EnergyShield', 'Escudo'], ['Armour', 'Armadura'], ['Evasion', 'Evasão'], ...ELEMENTS().map(([k, l]) => [`${k}Resist`, `Resistência a ${l.toLowerCase()}`, '%'])];
 const ENGINE_NOTE = 'Medidos por versões diferentes do motor do Path of Building ou com outra skill principal. A diferença não é só do personagem, por isso não aparece.';
 const pastAt = at => PAST.list?.find(v => v.at === at);
 const hasStats = v => Object.keys(v.stats).length > 0;
@@ -13,7 +13,7 @@ const pastPoints = (list, lens) => list.filter(v => lens === 'level' || v.compar
 function pastNumbers({ from, to }) {
   const same = from.comparable && to.comparable, value = (v, k, unit = '') => v.stats[k] == null ? '—' : `${fmt(v.stats[k])}${unit}`;
   const change = (k, unit) => { const a = from.stats[k], b = to.stats[k]; return a == null || b == null ? '' : Math.round(a) === Math.round(b) ? '<span class="d">igual</span>' : unit || !a ? signed(b - a, 0, unit) : signed(pct(b, a), 1, '%'); };
-  const rows = PAST_STATS.filter(([k]) => from.stats[k] || to.stats[k]).map(([k, l, unit]) => `<tr><th scope="row">${l}</th><td>${value(from, k, unit)}</td><td>${value(to, k, unit)}</td>${same ? `<td>${change(k, unit)}</td>` : ''}</tr>`).join('');
+  const rows = PAST_STATS().filter(([k]) => from.stats[k] || to.stats[k]).map(([k, l, unit]) => `<tr><th scope="row">${l}</th><td>${value(from, k, unit)}</td><td>${value(to, k, unit)}</td>${same ? `<td>${change(k, unit)}</td>` : ''}</tr>`).join('');
   return `${same ? '' : `<div class="note">${tag('warn', ENGINE_NOTE, 'wa')}</div>`}<table class="pastn"><thead><tr><th scope="col">Número</th><th scope="col">Antes</th><th scope="col">Depois</th>${same ? '<th scope="col">Diferença</th>' : ''}</tr></thead><tbody><tr><th scope="row">Nível</th><td>${from.level}</td><td>${to.level}</td>${same ? `<td>${from.level === to.level ? '<span class="d">igual</span>' : signed(to.level - from.level)}</td>` : ''}</tr>${rows}</tbody></table>`;
 }
 
@@ -54,7 +54,7 @@ function paintPastList() {
   $('#past-note').textContent = away ? `${plural(away, 'versão', 'versões')} fora do gráfico, sem número atual.` : '';
   if (pastChart) { dropCharts(); pastChart = null; }
   const plot = $('#past-plot'); plot.innerHTML = ''; plot.setAttribute('aria-label', `${name} em ${plural(points.length, 'versão', 'versões')}`);
-  if (points.length) pastChart = lineChart('past-plot', { labels: points.map(p => new Date(p.at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })), values: points.map(p => p.value), on: points.length - 1, pick: i => $(`#past-list [data-i="${points[i].at}"]`)?.click(), tip: i => [savedAt(points[i].at), [lens === 'level' ? `nível ${points[i].level}` : `${fmt(points[i].value)} de ${lens === 'TotalEHP' ? 'vida efetiva' : 'DPS'}`, ...(lens === 'level' ? [] : [`nível ${points[i].level}`])]] });
+  if (points.length) pastChart = lineChart('past-plot', { labels: points.map(p => new Date(p.at).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' })), values: points.map(p => p.value), on: points.length - 1, pick: i => $(`#past-list [data-i="${points[i].at}"]`)?.click(), tip: i => [savedAt(points[i].at), [lens === 'level' ? `nível ${points[i].level}` : `${fmt(points[i].value)} de ${lens === 'TotalEHP' ? 'vida efetiva' : 'DPS'}`, ...(lens === 'level' ? [] : [`nível ${points[i].level}`])]] });
 }
 
 /* uma por vez, só com esta tela aberta e sem outra medição em andamento, para não ocupar o motor de quem está usando o app */
@@ -69,7 +69,7 @@ async function measurePast() {
   } finally { PAST.busy = false; }
 }
 
-const PAST_HITS = DAMAGES.map(([k, l]) => [`${k}MaximumHitTaken`, `Maior golpe de ${l.toLowerCase()}`]);
+const PAST_HITS = DAMAGES().map(([k, l]) => [`${k}MaximumHitTaken`, `Maior golpe de ${l.toLowerCase()}`]);
 let openedPast = 0;
 async function openPast(key) {
   const at = +key, v = pastAt(at), title = `Versão de ${savedAt(at)}`; if (!v) return; openedPast = at;
@@ -78,14 +78,13 @@ async function openPast(key) {
   Object.assign(pastAt(at) || {}, seen.version); if (openedPast !== at || ROUTE.id !== 'history' || $('#side').classList.contains('shut')) return;
   const { now } = seen, fact = (l, n, unit = '') => n == null ? '' : `<div class="mrow" style="grid-template-columns:1fr auto"><span class="m">${l}</span><b>${fmt(n)}${unit}</b></div>`;
   openSide(title, `<section class="sec"><p>${esc(seen.ascendancy && seen.ascendancy !== 'None' ? seen.ascendancy : seen.class)}, nível ${seen.version.level}, ${plural(seen.passives, 'passiva')}</p>${seen.main ? `<p class="m">Skill principal: ${esc(seen.main)}</p>` : ''}</section>
-    <section class="sec"><h3>Números</h3>${PAST_STATS.map(([k, l, unit]) => fact(l, now[k], unit)).join('')}${fact('Spirit livre', now.SpiritUnreserved)}${PAST_HITS.map(([k, l]) => fact(l, now[k])).join('')}</section>
+    <section class="sec"><h3>Números</h3>${PAST_STATS().map(([k, l, unit]) => fact(l, now[k], unit)).join('')}${fact('Spirit livre', now.SpiritUnreserved)}${PAST_HITS.map(([k, l]) => fact(l, now[k])).join('')}</section>
     ${section('Equipamento', seen.gear.map(({ slot, item }) => `<div class="vch">${itemPic(item.name, item.base)}<span><p class="${esc(item.rarity)}">${esc(item.name)}</p><small>${esc([slotName(slot), ...item.implicits, ...item.mods].join(', '))}</small></span></div>`))}
     ${section('Gemas', seen.groups.filter(g => g.gems.length).map(({ gems: [skill, ...supports] }) => `<div class="vch">${gemPic(skill.name)}<span><p>${esc(skill.name)}</p><small>nível ${gemPower([skill.level, skill.quality])}${supports.length ? `, com ${esc(LIST.format(supports.map(s => s.name)))}` : ''}</small></span></div>`))}`);
   paintPastList();
 }
 
 PAGES.history = {
-  title: 'Histórico',
   async need() {
     PAST.list = null; PAST.error = ''; PAST.failed.clear(); if (!TAURI) return;
     try { PAST.list = await api.historyList(); } catch (e) { PAST.error = errorText(e); return; }

@@ -75,7 +75,7 @@ CARD_ACTIONS.approve = async c => {
 };
 
 PAGES.patch = {
-  title: 'Notas de patch', need: needPatch, top: () => '<span class="m t2">O que um patch muda no que é seu</span><span class="sp"></span>',
+  need: needPatch, top: () => '<span class="m t2">O que um patch muda no que é seu</span><span class="sp"></span>',
   html() {
     if (!TAURI) return empty('Abra pelo aplicativo', 'As notas de patch só funcionam no app instalado.');
     if (PATCH.error) return empty('Não deu para abrir as notas guardadas', `${esc(PATCH.error)} O app não troca o que está guardado.`);

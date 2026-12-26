@@ -15,12 +15,12 @@ async function editCrafts(change) {
 const craftBack = ({ diffs, ...track }, from = null) => () => editCrafts({ restore: { track, from } });
 
 function coinHtml(coin, at) {
-  const day = coin.priced && !isSameDay(coin.priced * 1000, at) ? ` <span class="m">preço de ${new Date(coin.priced * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span>` : '';
+  const day = coin.priced && !isSameDay(coin.priced * 1000, at) ? ` <span class="m">preço de ${new Date(coin.priced * 1000).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' })}</span>` : '';
   return `<span class="acts" style="gap:6px">${coinPicOf(coin.name)}<b class="b">${esc(coin.name)}</b>${coin.count > 1 ? `× ${fmt(coin.count)}` : ''} ${coin.divine == null ? tag('warn', 'sem preço', 'wa') : craftMoney(coin.divine * coin.count)}${day}</span>`;
 }
 function craftStep(t, n) {
   const step = t.steps[n], key = `${t.id}|${step.at}`, { effect } = step;
-  const by = effect && [['CombinedDPS', effect.dps], ['TotalEHP', effect.ehp]].filter(([, v]) => Math.abs(v) >= .05).map(([k, v]) => `<span>${STAT_LOOKS[k][2]} ${signed(v, 1, '%')}</span>`).join('');
+  const by = effect && [['CombinedDPS', effect.dps], ['TotalEHP', effect.ehp]].filter(([, v]) => Math.abs(v) >= .05).map(([k, v]) => `<span>${STAT_LOOKS()[k][2]} ${signed(v, 1, '%')}</span>`).join('');
   const level = effect && (effect.level[0] === effect.level[1] ? `nível exigido ${effect.level[1]}` : `nível exigido ${effect.level.join(' → ')}`);
   const tones = { saiu: 'no', entrou: 'ok' }, lines = stepLines(t.diffs[n]).map(([icon, word, text]) => `<li>${tag(icon, word, tones[word])}<span>${text}</span></li>`).join('');
   const ask = step.options.length ? `<span>Qual moeda você usou?</span>${step.options.map((c, i) => button(esc(c.name), { data: `data-coin="${key}|${i}"` })).join('')}` : '<span>Nenhuma moeda sozinha explica esta mudança.</span>';
@@ -51,7 +51,6 @@ async function useCoins(track, step, coins) {
 }
 
 PAGES.crafting = {
-  title: 'Crafts',
   async need() {
     if (!TAURI) return;
     await Promise.all([needMarket(), CHOICES || needChoices()]);

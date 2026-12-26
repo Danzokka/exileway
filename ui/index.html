@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,24 +15,27 @@
 <div id="app">
   <div class="bar" data-tauri-drag-region>
     <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M32 3C46 11 55 23 55 37V60H9V37C9 23 18 11 32 3zM30 27C29.95 28.83 31.54 30.67 32.99 32.5C34.45 34.33 35.12 36.17 33.79 38C32.46 39.83 29.38 41.67 26.85 43.5C24.31 45.33 22.62 47.17 22.17 49C21.73 50.83 22.29 52.67 22.62 54.5C22.95 56.33 23.02 58.17 22.5 60L41.5 60C40.98 58.17 39.89 56.33 38.57 54.5C37.24 52.67 35.71 50.83 35.21 49C34.71 47.17 35.5 45.33 37.15 43.5C38.81 41.67 41.05 39.83 41.59 38C42.13 36.17 40.71 34.33 38.59 32.5C36.47 30.67 34.05 28.83 34 27z"/><path fill="var(--ac)" d="M32 12.3L36.6 18.5L32 24.7L27.4 18.5z"/></svg><span>ExileWay</span></div>
-    <div class="isl"><button id="isl" type="button" aria-label="Avisos" aria-expanded="false" aria-live="polite"></button><b id="unseen" aria-hidden="true" hidden></b><div id="log" class="shut"></div></div>
+    <div class="isl"><button id="isl" type="button" data-tr="aria-label=shell.notices" aria-expanded="false" aria-live="polite"></button><b id="unseen" aria-hidden="true" hidden></b><div id="log" class="shut"></div></div>
     <div class="tools">
-      <button type="button" id="chat-open" data-chat aria-label="Assistente" aria-pressed="false" aria-controls="chat" data-tip="Assistente|Ctrl J"></button>
+      <button type="button" id="chat-open" data-chat data-tr="aria-label=shell.assistant data-tip=shell.assistant_tip" aria-pressed="false" aria-controls="chat"></button>
       <div class="win" id="win" hidden></div>
     </div>
   </div>
-  <nav id="nav" aria-label="Telas"></nav>
+  <nav id="nav" data-tr="aria-label=shell.screens"></nav>
   <main class="main">
     <header class="top" id="top"></header>
     <div class="body">
       <div class="page" id="page" tabindex="-1"></div>
-      <aside class="side shut" id="side" aria-label="Detalhes"></aside>
+      <aside class="side shut" id="side" data-tr="aria-label=shell.details"></aside>
     </div>
   </main>
-  <aside class="chatbox"><div id="chat-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largura do assistente" aria-valuemin="360" aria-valuemax="640" aria-valuenow="420"></div><section class="chat shut" id="chat" aria-label="Assistente"></section></aside>
+  <aside class="chatbox"><div id="chat-grip" role="separator" tabindex="0" aria-orientation="vertical" data-tr="aria-label=shell.assistant_width" aria-valuemin="360" aria-valuemax="640" aria-valuenow="420"></div><section class="chat shut" id="chat" data-tr="aria-label=shell.assistant"></section></aside>
 </div>
-<div id="cmd" hidden role="dialog" aria-label="Ir para"><div><input id="q" role="combobox" aria-expanded="true" aria-controls="res" placeholder="Buscar tela, item, skill ou ação" aria-label="Buscar" autocomplete="off"><ul id="res" role="listbox" aria-label="Resultados"></ul></div></div>
+<div id="cmd" hidden role="dialog" data-tr="aria-label=shell.go_to"><div><input id="q" role="combobox" aria-expanded="true" aria-controls="res" data-tr="placeholder=shell.search_hint aria-label=common.search" autocomplete="off"><ul id="res" role="listbox" data-tr="aria-label=shell.results"></ul></div></div>
 <div id="tip" role="tooltip" hidden></div>
+<script src="lang/pt.js"></script>
+<script src="lang/en.js"></script>
+<script src="language.js"></script>
 <script src="util.js"></script>
 <script src="look.js"></script>
 <script src="strings.js"></script>

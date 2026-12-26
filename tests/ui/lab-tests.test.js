@@ -5,7 +5,7 @@ const { load } = require('./load.js');
 function lab() {
   const state = {}, D = { build: 'A', actions: [{ apply: { mods: '+1 to Strength' } }], char: { level: 80 }, gear: { 'Ring 1': {} }, base: {} };
   const app = load(['util.js', 'pages/lab.js'], ['triedTests', 'keepTest', 'testName', 'freshLab', 'TRIED_MAX'], {
-    PAGES: {}, state, D, structuredClone, ELEMENTS: [], rateItems: null, COINS: [], slotName: slot => slot, labKey: () => D.build,
+    PAGES: {}, state, D, structuredClone, ELEMENTS: () => [], rateItems: null, COINS: [], slotName: slot => slot, labKey: () => D.build,
     mainGem: () => ({ name: 'Skill', level: 19 }), actionText: () => ({ title: 'Ação' }), modLines: text => text.split('\n').filter(Boolean)
   });
   state.lab = app.freshLab();

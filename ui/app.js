@@ -20,9 +20,9 @@ state.convert = { n: '1', from: 'Divine Orb', to: 'Exalted Orb', ...state.conver
 state.models = { claude: 'sonnet', ...state.models };
 const save = () => { try { localStorage.setItem(STORE, browserCopy()); } catch {} keepStash(); };
 
-const ELEMENTS = [['Fire', 'Fogo', 'fire'], ['Cold', 'Frio', 'cold'], ['Lightning', 'Raio', 'light'], ['Chaos', 'Caos', 'chaos']];
-const DAMAGES = [['Physical', 'Físico', 'phys'], ...ELEMENTS];
-const ATTR = [['Str', 'Força', 'str', 'a_str'], ['Dex', 'Destreza', 'dex', 'a_dex'], ['Int', 'Inteligência', 'int', 'a_int']];
+const ELEMENTS = () => [['Fire', tr('elements.Fire'), 'fire'], ['Cold', tr('elements.Cold'), 'cold'], ['Lightning', tr('elements.Lightning'), 'light'], ['Chaos', tr('elements.Chaos'), 'chaos']];
+const DAMAGES = () => [['Physical', tr('elements.Physical'), 'phys'], ...ELEMENTS()];
+const ATTR = () => [['Str', tr('app.str'), 'str', 'a_str'], ['Dex', tr('app.dex'), 'dex', 'a_dex'], ['Int', tr('app.int'), 'int', 'a_int']];
 const RESIST_CAP = 75;
 const color = name => `var(--${name})`;
 const tip = (...parts) => parts.map(p => String(p).replace(/\|/g, '/')).join('|');
@@ -35,7 +35,7 @@ const INVENTORY = { Weapon1: 'Weapon 1', Offhand1: 'Weapon 2', Weapon2: 'Weapon 
 /* Tauri commands in the app; in a browser, only the data already collected */
 const TAURI = window.__TAURI__?.core;
 const listen = (name, f) => TAURI ? window.__TAURI__.event.listen(name, f) : Promise.resolve(() => {});
-const call = (name, args) => TAURI ? TAURI.invoke(name, args) : Promise.reject({ message: 'Abra pelo aplicativo.' });
+const call = (name, args) => TAURI ? TAURI.invoke(name, args) : Promise.reject({ message: tr('app.open_app') });
 const readJson = async file => (await fetch(file)).json();
 const api = {
   data: () => TAURI ? call('character') : readJson('data.json'),
@@ -180,15 +180,23 @@ async function addItems(text) {
 async function dropItems(gone, text) {
   const was = state.items, keep = async items => { state.items = items; save(); await rateItems(); if (['compare', 'upgrades'].includes(ROUTE.id)) route(); };
   await keep(was.filter((item, i) => !gone(i)));
-  say({ icon: glyph('trash'), text, value: 'Desfazer', run: () => keep([...was, ...state.items.filter(i => !was.includes(i))]) });
+  say({ icon: glyph('trash'), text, value: tr('common.undo'), run: () => keep([...was, ...state.items.filter(i => !was.includes(i))]) });
 }
-const dropItem = index => dropItems(i => i === index, `${RATED.items.find(i => i.index === index)?.title || 'Item'} saiu da lista`);
-/* number typed in Portuguese: 0 when empty, NaN when it is not a number */
-function readNumber(text) {
+const dropItem = index => dropItems(i => i === index, tr('app.left_list', { name: RATED.items.find(i => i.index === index)?.title || tr('app.item') }));
+/* número digitado no idioma `from`: 0 quando está vazio, NaN quando não é um número */
+function readNumber(text, from = language) {
   const t = String(text ?? '').trim();
   if (!t) return 0;
-  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return +t.replace(/\./g, '').replace(',', '.');
+  if ((from === 'pt' ? /^\d{1,3}(\.\d{3})+(,\d+)?$/ : /^\d{1,3}(,\d{3})+(\.\d+)?$/).test(t)) return +t.replace(from === 'pt' ? /\./g : /,/g, '').replace(',', '.');
   return /^\d+([.,]\d+)?$/.test(t) ? +t.replace(',', '.') : NaN;
+}
+/* "1.500" digitado em português seria 1,5 em inglês: o que está guardado como texto muda junto com o idioma */
+function respellNumbers() {
+  // o que é de antes de haver dois idiomas foi digitado em português
+  const was = state.typedIn || 'pt'; if (was === language) return;
+  const fields = [...state.items.map(i => [i, ['price']]), [state.budget, ['min', 'max']], [state.search, ['max']], [state.pieceSet, ['budget']], [state.convert, ['n']], [state.fight || {}, ['life', 'took', 'rate']], [state.death?.hit || {}, DAMAGES().map(([k]) => k)]];
+  fields.forEach(([owner, keys]) => keys.forEach(key => { const n = readNumber(owner[key], was); if (n) owner[key] = plainNumber(n); }));
+  state.typedIn = language; save();
 }
 const markNumber = box => { const bad = Number.isNaN(readNumber(box.value)); box.setAttribute('aria-invalid', bad); return !bad; };
 const priceOf = item => readNumber(item.price) || 0;
@@ -197,24 +205,24 @@ function announce(item) {
   if (!item) return;
   if (item.error) return complain(item.error);
   const gain = gainOf(item), { mark, like } = itemFound(item);
-  if (like && !mark) return say({ icon: itemPic(item.title, item.base), text: `${item.title} parece um item com etiqueta. É o mesmo?`, value: 'Ver', run: () => go('compare') });
-  say({ icon: itemPic(item.title, item.base), text: `${item.title} medido`, value: Math.abs(gain) < .05 ? 'mesmo DPS' : `<span class="${gain > 0 ? 'ok' : 'no'}">${sgn(gain, 1)}% de DPS</span>` });
+  if (like && !mark) return say({ icon: itemPic(item.title, item.base), text: tr('app.looks_tagged', { name: item.title }), value: tr('common.see'), run: () => go('compare') });
+  say({ icon: itemPic(item.title, item.base), text: tr('app.measured', { name: item.title }), value: Math.abs(gain) < .05 ? tr('app.same_dps') : `<span class="${gain > 0 ? 'ok' : 'no'}">${tr('common.of_dps', { amount: `${sgn(gain, 1)}%` })}</span>` });
 }
 
 /* what an action changes, as pictures: the piece alone or what leaves and what enters */
 const ACTION_ICONS = { quest_rewards: () => glyph('quest'), cap_resists: () => glyph('m_all'), note: () => glyph('k_node'), swap_support: a => swapPic(a.from, a.to), raise_gem: a => gemPic(a.gem), disable_skill: a => gemPic(a.gem) };
 const swapPic = (from, to) => `<span class="duo">${gemPic(from)}${gemPic(to)}</span>`;
 const actionIcon = a => { const icon = ACTION_ICONS[a.kind](a); return icon.startsWith('<svg') ? `<span class="big quest">${icon}</span>` : icon; };
-const lackTags = missing => ATTR.filter(([k]) => missing?.[k] > 0).map(([k, l, , icon]) => tag(icon, `falta ${fmt(missing[k])} de ${l.toLowerCase()}`, 'wa')).join('');
+const lackTags = missing => ATTR().filter(([k]) => missing?.[k] > 0).map(([k, , , icon]) => tag(icon, tr('app.lacks', { amount: missing[k], attribute: ATTRIBUTE_NAMES()[k] }), 'wa')).join('');
 /* requirements the character does not meet in a measured scenario */
-const reqTags = now => ATTR.filter(([k]) => now?.[k] < now?.[`Req${k}`]).map(([k, l, , icon]) => tag(icon, `falta ${fmt(now[`Req${k}`] - now[k])} de ${l.toLowerCase()}`, 'wa')).join('');
+const reqTags = now => ATTR().filter(([k]) => now?.[k] < now?.[`Req${k}`]).map(([k, , , icon]) => tag(icon, tr('app.lacks', { amount: now[`Req${k}`] - now[k], attribute: ATTRIBUTE_NAMES()[k] }), 'wa')).join('');
 /* a setting to check in Path of Building, not something to do in the game */
 const isCheck = a => a.kind === 'quest_rewards';
 /* what is out of place on the character, worst first */
 function alerts(now = D.base) {
-  const low = ELEMENTS.filter(([k]) => now[`${k}Resist`] < RESIST_CAP), name = ([k, l]) => `${l.toLowerCase()} ${fmt(now[`${k}Resist`])}%`;
-  return [low.length && { icon: 'm_all', short: 'Resistências', by: low.reduce((n, [k]) => n + RESIST_CAP - now[`${k}Resist`], 0), text: `Abaixo de ${RESIST_CAP}%: ${low.map(name).join(', ')}` },
-    now.SpiritUnreserved < 0 && { icon: 'k_spirit', short: 'Spirit', by: -now.SpiritUnreserved, text: `Spirit: faltam ${fmt(-now.SpiritUnreserved)}` },
-    ...ATTR.filter(([k]) => now[k] < now[`Req${k}`]).map(([k, l, , icon]) => ({ icon, short: l, by: now[`Req${k}`] - now[k], text: `${l}: faltam ${fmt(now[`Req${k}`] - now[k])}` }))].filter(Boolean);
+  const low = ELEMENTS().filter(([k]) => now[`${k}Resist`] < RESIST_CAP), name = ([k, l]) => `${l.toLowerCase()} ${fmt(now[`${k}Resist`])}%`;
+  return [low.length && { icon: 'm_all', short: tr('common.resists'), by: low.reduce((n, [k]) => n + RESIST_CAP - now[`${k}Resist`], 0), text: tr('app.below_cap', { cap: RESIST_CAP, list: low.map(name).join(', ') }) },
+    now.SpiritUnreserved < 0 && { icon: 'k_spirit', short: 'Spirit', by: -now.SpiritUnreserved, text: tr('app.needs', { name: 'Spirit', amount: -now.SpiritUnreserved }) },
+    ...ATTR().filter(([k]) => now[k] < now[`Req${k}`]).map(([k, l, , icon]) => ({ icon, short: l, by: now[`Req${k}`] - now[k], text: tr('app.needs', { name: l, amount: now[`Req${k}`] - now[k] }) }))].filter(Boolean);
 }
 const pathStep = i => { const at = D.path.findIndex(p => p.action === i); return at < 0 ? null : { now: D.path[at], before: at ? D.path[at - 1] : D.base }; };

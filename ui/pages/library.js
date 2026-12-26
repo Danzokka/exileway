@@ -12,8 +12,8 @@ function guidePage(text) {
 }
 const NO_ACCESS = ['unknown_build_link', 'download_failed'];
 const byAuthor = p => p.author ? `de ${esc(p.author)}` : 'autor não informado';
-const savedOn = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
-const savedAt = ms => new Date(ms).toLocaleString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const savedOn = ms => new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const savedAt = ms => new Date(ms).toLocaleString(locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 /* o guia escolhido ou o que o app pegou na última medição */
 const followedId = () => CHOICES?.plans.find(p => p.id === CHOICES.settings.plan)?.id || D.plan?.id;
 
@@ -96,7 +96,7 @@ function wireBring() {
 }
 
 PAGES.library = {
-  title: 'Builds guardados', need: needChoices,
+  need: needChoices,
   top: () => '<span class="m t2">Referências de outras pessoas, separadas dos seus personagens</span><span class="sp"></span>',
   html() {
     if (!CHOICES) return empty('Abra pelo aplicativo', 'Os builds guardados só existem no app instalado.');
@@ -129,7 +129,6 @@ function stageChanges(s, more = '') {
 const versionOptions = () => (CHOICES?.plans.find(p => p.id === CHANGED.id)?.versions || []).map(v => [String(v), savedAt(v)]);
 
 PAGES.changes = {
-  title: 'O que mudou',
   async need() { CHANGED.data = null; await needTree(); await needChoices(); if (CHANGED.id) CHANGED.data = await api.referenceChanges(CHANGED.id, CHANGED.version); },
   top: () => `${CHANGED.data ? `<span class="m t2">${esc(CHANGED.data.title)}</span>` : ''}<span class="sp"></span>${CHANGED.data ? `<span class="m xs">Comparar com a versão de</span>${select('chg-from', versionOptions(), String(CHANGED.data.from), { label: 'Versão anterior' })}` : ''}${button('Builds guardados', { icon: 'book', kind: 'gh', data: 'data-go="library"' })}`,
   html() {

@@ -93,10 +93,12 @@ module.exports = ({ empty, look }) => {
     explain_hit: () => ({ alive: false, margin: -700, changes: [{ id: 'life', amount: 420, limit: 700 }, { id: 'resistance', kind: 'Lightning', amount: 0, limit: 45, missing: 210 }], lost: { life: 2900, energyShield: 600, overkill: 700 }, chances: { evade: 48, block: 0, deflect: 0, deflected: 0 }, types: [{ type: 'Lightning', raw: 5300, taken: 4200, resist: 21, steps: { resistance: 1100, armour: 0, reduction: 0, taken: 0 }, becomes: {} }], effects: [] })
   };
   const settings = { build: null, plan: empty ? null : plan.id, onGame: 'off', startWithSystem: false, otherBuilds: empty ? [] : ['Outro build'], mainSkills: {}, hiddenFromAssistant: [], ...look };
+  // como o Rust, uma escolha nova volta para a página como evento
+  const heard = {};
   const needs = { attributes: Object.fromEntries(['Str', 'Dex', 'Int'].map(k => [k, { need: 150, what: 'Skill Dois' }])), levels: [], spirit: 100 };
   const answers = {
     character, tree, look: () => look, health: () => ({ build: BUILD, modified: null, newest: null }), item_icon: () => null, price_history: () => ({}), update_check: () => ({ current: '0.0.0', version: null }),
-    calc: ({ jobs }) => jobs.map(() => result), tool: ({ name, args }) => (tools[name] || (() => missing(name)))(args || {}), choose: () => null,
+    calc: ({ jobs }) => jobs.map(() => result), tool: ({ name, args }) => (tools[name] || (() => missing(name)))(args || {}), choose: ({ settings: next }) => { Object.assign(settings, next); ['language', 'contrast', 'easyFont', 'textSize'].forEach(key => { look[key] = next[key]; }); heard.look?.({ payload: look }); },
     choices: () => ({ settings, active: BUILD, plans, presence: true, builds: [{ name: BUILD, modified: NOW - 2 * DAY, class: 'Deadeye', level: 88 }, { name: 'Outro build', modified: NOW - 9 * DAY, class: 'Monk', level: 60 }], agents: empty ? [] : [{ agent: 'codex', name: 'Agente de teste', version: '1.0.0', models: [] }], captureKey: 'Alt+KeyX', captureWorking: true, craftKey: 'Alt+KeyC', craftWorking: true, tabKey: '', areaKey: '' }),
     game_check: () => ({ state: empty ? 'off' : 'fresh', name: 'Teste', level: 88, saved: 88 }), game_events: () => empty ? { state: 'off', playing: false, names: [], areas: {}, events, last: null } : { state: 'on', playing: false, names: ['Teste'], areas, events, last: null },
     stash: () => stash, ledger: () => structuredClone(ledger), wishlist, item_tags: ({ items }) => ({ items: items.map(() => ({ mark: null, like: null })), piles: empty ? {} : { 'Moeda 2': { tags: ['keep'], note: '' } }, used: [] }),
@@ -107,5 +109,5 @@ module.exports = ({ empty, look }) => {
     area_names: () => ({ G1_2: 'Clearfell', ...Object.fromEntries(range(10).map(i => [`Map${i}`, `Mapa ${i + 1}`])) }), area_guide: () => ({ build: BUILD, done: [], here: empty ? { state: 'off' } : { state: 'on', id: 'G1_2', name: 'Clearfell' }, notes: empty ? [] : [{ id: '1', name: 'Mapa 1', text: 'O boss fica à esquerda.', tablets: ['Tablet de teste'] }] })
   };
   if (!empty) localStorage.exileway ??= JSON.stringify({ items: ['Anel copiado', 'Bota copiada', 'Outro anel'].map((name, i) => ({ text: itemText(name, i === 1 ? 'Boots' : 'Rings'), price: `${100 * (i + 1)}` })), favorites: ['Moeda 1'] });
-  window.__TAURI__ = { core: { convertFileSrc: src => src, invoke: async (name, args = {}) => (answers[name] || (() => missing(name)))(args) }, event: { listen: async () => () => {} } };
+  window.__TAURI__ = { core: { convertFileSrc: src => src, invoke: async (name, args = {}) => (answers[name] || (() => missing(name)))(args) }, event: { listen: async (name, hear) => { heard[name] = hear; return () => {}; } } };
 };

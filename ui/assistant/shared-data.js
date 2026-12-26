@@ -21,6 +21,6 @@ const DATA_NAMES = { ...Object.fromEntries(SHARED_DATA), followed_build: 'Build 
 /* o que entrou na resposta, com a data de cada dado quando a ferramenta diz */
 function usedData(msg) {
   const read = msg.parts.flatMap(p => p.steps || []).filter(s => s.state === 'ok' && DATA_NAMES[s.name]);
-  return [...new Set(read.map(s => `${DATA_NAMES[s.name]}${s.date ? ` de ${new Date(s.date).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}`))];
+  return [...new Set(read.map(s => `${DATA_NAMES[s.name]}${s.date ? ` de ${new Date(s.date).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}`))];
 }
 const usedHtml = msg => { const used = usedData(msg); return used.length ? `<p class="pre used">${glyph('book')}<span>Dados usados: ${esc(LIST.format(used))}</span></p>` : ''; };

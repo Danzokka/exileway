@@ -1,7 +1,7 @@
 const guideOptions = () => D.stages.map(s => [s.name, stageName(s.name)]);
 
 PAGES.tree = {
-  title: 'Árvore', need: needTree,
+  need: needTree,
   top: () => `<span class="m">${plural(spentPoints(), 'ponto')}</span>${treeSearch('tree-canvas')}<span class="sp"></span>${D.stages.length ? `<span class="m xs">Comparar com</span>${select('tree-stage', guideOptions(), stageAt(state.treeStage)?.name || pickedStage().name, { label: 'Etapa do guia' })}` : ''}${button('Lista', { icon: 'check', kind: 'gh', data: 'id="tree-list"' })}${D.char.asc ? seg('tree-part', [['tree', 'Árvore'], ['asc', 'Ascendência']], state.treePart || 'tree') : ''}`,
   html: () => treeBox('tree-canvas', 'Árvore passiva'),
   async run() {

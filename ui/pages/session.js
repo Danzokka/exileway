@@ -44,8 +44,8 @@ function lasted(ms) {
   const s = Math.round(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
   return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : m ? `${m} min${s % 60 && m < 10 ? ` ${s % 60} s` : ''}` : `${s} s`;
 }
-const hourOf = at => new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-const sessionName = s => `${new Date(s.start).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })}, ${hourOf(s.start)}`;
+const hourOf = at => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+const sessionName = s => `${new Date(s.start).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}, ${hourOf(s.start)}`;
 
 async function needSessions() {
   if (!TAURI) return;
@@ -73,7 +73,7 @@ const sessionNotes = () => {
 /* o maior golpe de cada tipo que o personagem em uso aguenta, do mais fraco para o mais forte */
 function weakest() {
   const now = D.maxhit[D.char.level] || D.base;
-  return ranks(DAMAGES.map(([k, l, c]) => ({ icon: tinted(`m_${c}`, c), label: `${l}${k === 'Physical' ? '' : ` <span class="m">resistência ${fmt(D.base[`${k}Resist`])}%</span>`}`, value: now[`${k}MaximumHitTaken`], color: color(c) })).sort((a, b) => a.value - b.value));
+  return ranks(DAMAGES().map(([k, l, c]) => ({ icon: tinted(`m_${c}`, c), label: `${l}${k === 'Physical' ? '' : ` <span class="m">resistência ${fmt(D.base[`${k}Resist`])}%</span>`}`, value: now[`${k}MaximumHitTaken`], color: color(c) })).sort((a, b) => a.value - b.value));
 }
 const deathRow = d => `<div class="li sesr"><span><b class="b">${esc(d.name || 'Área desconhecida')}</b>${d.level ? ` <span class="m">área de nível ${d.level}</span>` : ''}</span><span class="r m">${esc(d.who)}, ${hourOf(d.at)}</span></div>`;
 function deathsHtml(s) {
@@ -94,7 +94,7 @@ function sessionHtml(s) {
     <div class="stack">${panel('Mortes', deathsHtml(s))}${levels ? panel('Níveis', levels, { flush: true }) : ''}</div></div>`;
 }
 PAGES.session = {
-  title: 'Sessão', need: () => Promise.all([needSessions(), needLedger()]),
+  need: () => Promise.all([needSessions(), needLedger()]),
   top() {
     const s = sessionShown(); if (!s) return '<span class="sp"></span>';
     const live = SESSIONS.told.playing && s === SESSIONS.list[0];
@@ -111,7 +111,7 @@ function sessionLine(s) {
   return `<button type="button" class="li sesr" data-at="${s.start}"><span><b class="b">${sessionName(s)}</b> <span class="m">${lasted(s.time)} de jogo</span></span><span class="r">${n ? `${fmt(n / (s.time / HOUR), 1)} <span class="m">mapas por hora</span>` : '<span class="m">nenhum mapa</span>'}${known ? `, ${s.deaths.length ? `<span class="no">${plural(s.deaths.length, 'morte')}</span>` : '<span class="m">sem mortes</span>'}` : ''}</span></button>`;
 }
 PAGES.maps = {
-  title: 'Mapas', need: needSessions,
+  need: needSessions,
   top: () => `<span class="m t2">${SESSIONS.list.length ? `${plural(SESSIONS.list.length, 'sessão', 'sessões')}, os que mais matam primeiro` : ''}</span><span class="sp"></span>`,
   html() {
     const missing = sessionsMissing(), rows = missing ? [] : mapsIn(SESSIONS.list), known = SESSIONS.told?.names.length;

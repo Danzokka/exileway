@@ -6,7 +6,7 @@ const HOSTILE = `+5 to <b>q</b> & "w" 'z' <img src=x onerror=run()>`;
 const SHOWN = '+5 to &lt;b&gt;q&lt;/b&gt; &amp; &quot;w&quot; &#39;z&#39; &lt;img src=x onerror=run()&gt;';
 
 test('a mod with markup is shown as it came', () => {
-  const { modRow, runeRow } = load(['util.js', 'item.js'], ['modRow', 'runeRow'], { D: {}, FOUND_ART: {}, ORIGIN_NAMES: {}, glyph: () => '<svg></svg>' });
+  const { modRow, runeRow } = load(['util.js', 'item.js'], ['modRow', 'runeRow'], { D: {}, FOUND_ART: {}, ORIGIN_NAMES: () => ({}), glyph: () => '<svg></svg>' });
   assert.ok(modRow({ line: HOSTILE }).includes(`>${SHOWN}</p>`));
   assert.ok(runeRow({ name: HOSTILE, lines: [HOSTILE] }).split(SHOWN).length === 3);
 });

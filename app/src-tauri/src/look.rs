@@ -1,4 +1,4 @@
-//! Contraste, fonte e tamanho do texto das duas janelas.
+//! Idioma, contraste, fonte e tamanho do texto das duas janelas.
 
 use crate::state::Lab;
 use exileway_core::Settings;
@@ -7,7 +7,7 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 fn for_page(settings: &Settings) -> Value {
-    json!({ "contrast": settings.contrast, "easyFont": settings.easy_font, "textSize": settings.text_size() })
+    json!({ "language": settings.language, "contrast": settings.contrast, "easyFont": settings.easy_font, "textSize": settings.text_size() })
 }
 
 /// Quanto a página desta pessoa é ampliada.

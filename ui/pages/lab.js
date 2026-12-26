@@ -1,4 +1,4 @@
-const LAB_ROWS = [['TotalEHP', 'Vida efetiva', 'k_ehp', 'plain'], ['Life', 'Vida', 'k_life', 'life'], ['EnergyShield', 'Escudo', 'k_es', 'es'], ['SpiritUnreserved', 'Spirit livre', 'k_spirit', 'spirit', ''], ...ELEMENTS.map(([k, l, c]) => [`${k}Resist`, l, `m_${c}`, c, '%'])];
+const LAB_ROWS = () => [['TotalEHP', 'Vida efetiva', 'k_ehp', 'plain'], ['Life', 'Vida', 'k_life', 'life'], ['EnergyShield', 'Escudo', 'k_es', 'es'], ['SpiritUnreserved', 'Spirit livre', 'k_spirit', 'spirit', ''], ...ELEMENTS().map(([k, l, c]) => [`${k}Resist`, l, `m_${c}`, c, '%'])];
 const LAB = { result: null, seq: 0, timer: 0, piece: null };
 /* os testes medidos desde que o app abriu, do mais novo para o mais velho, só do personagem em uso */
 const TRIED = { of: '', list: [] }, TRIED_MAX = 20;
@@ -43,7 +43,7 @@ function labChanges() {
 }
 
 function labResult(now, { busy, error } = {}) {
-  const base = D.base, r = now || base, rows = LAB_ROWS.map(row => [...row.slice(0, 4), row[4], Math.round(r[row[0]] - base[row[0]])]).filter(row => row[5]);
+  const base = D.base, r = now || base, rows = LAB_ROWS().map(row => [...row.slice(0, 4), row[4], Math.round(r[row[0]] - base[row[0]])]).filter(row => row[5]);
   const ignored = (r.skipped || []).filter(line => !D.gear[state.lab.slot]?.text?.includes(line)), was = Object.fromEntries(alerts(base).map(a => [a.short, a.by])), all = alerts(r), fresh = all.filter(a => !(a.by <= was[a.short])), old = all.filter(a => a.by <= was[a.short]);
   const warnings = [r.misfits && tag('warn', `Este item não cabe em ${LIST.format(r.misfits.map(slotName))}. Escolha o espaço certo.`, 'wa'), r.unread && tag('warn', `O Path of Building não entendeu ${esc(LIST.format(r.unread.map(quoted)))}. Escreva o mod em inglês, como no jogo.`, 'wa'), ignored.length && tag('warn', `O Path of Building não conta ${esc(LIST.format(ignored.map(quoted)))}. Confira se o mod está como no jogo, em inglês.`, 'wa'), alertTags(fresh)].filter(Boolean).join('');
   return (rows.length ? rows.map(([k, l, icon, c, unit, by]) => `<div class="ba">${tinted(icon, c)}<span class="t2">${l}</span><span class="v"><span class="d">${fmt(base[k])}${unit || ''} →</span> <b class="b">${fmt(r[k])}${unit || ''}</b></span><span>${unit == null ? signed(pct(r[k], base[k]), 1, '%') : signed(by)}</span></div>`).join('') : `<p class="m">${labChanges().length ? 'Vida, Spirit e resistências não mudam.' : 'Ligue uma mudança e o resultado aparece aqui.'}</p>`)
@@ -114,11 +114,11 @@ async function pickSupport(owner) {
     }
   } catch (e) { complain(e); refresh(paint(true)); }
 }
-const reqText = now => ATTR.filter(([k]) => now[k] < now[`Req${k}`]).map(([k, l]) => `falta ${fmt(now[`Req${k}`] - now[k])} de ${l.toLowerCase()}`).join(', ');
+const reqText = now => ATTR().filter(([k]) => now[k] < now[`Req${k}`]).map(([k, l]) => `falta ${fmt(now[`Req${k}`] - now[k])} de ${l.toLowerCase()}`).join(', ');
 const paintLab = { sockets() { $('#lab-sockets').innerHTML = labSockets(); }, measure() {} };
 
 PAGES.lab = {
-  title: 'E se', need: rateItems,
+  need: rateItems,
   top: () => `<span class="m t2">Teste antes de gastar</span><span class="sp"></span>${button('Desfazer tudo', { icon: 'refresh', kind: 'gh', data: 'id="lab-reset"' })}`,
   html() {
     const l = state.lab, gem = mainGem(), acts = D.actions.map((a, i) => [a, i]).filter(([a]) => a.apply);

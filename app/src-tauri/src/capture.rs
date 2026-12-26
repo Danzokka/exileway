@@ -209,6 +209,7 @@ impl From<CopyError> for CommandError {
         match error {
             CopyError::NoItem => CommandError::new("no_item", "no item under the cursor"),
             CopyError::NotAnItem => CommandError::new("not_an_item", "the clipboard does not have an item"),
+            CopyError::NotInEnglish => CommandError::new("not_in_english", "the game is not in English"),
             CopyError::ClipboardBusy => CommandError::new("clipboard_busy", "another program is using the clipboard"),
         }
     }

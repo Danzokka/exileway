@@ -4,10 +4,10 @@ const deathState = () => { if (state.death?.key !== labKey()) { state.death = { 
 /* outro personagem não herda os efeitos ligados, só o golpe digitado */
 const pickHit = old => old ? { hit: old.hit, after: old.after } : {};
 const HIT_MOST = 1e7;
-const kindName = kind => DAMAGES.find(([k]) => k === kind);
+const kindName = kind => DAMAGES().find(([k]) => k === kind);
 /* nulo quando falta um valor ou um deles não serve */
 function hitArgs({ hit, after, active }) {
-  const typed = DAMAGES.map(([k]) => [k, readNumber(hit[k])]).filter(([, n]) => n !== 0);
+  const typed = DAMAGES().map(([k]) => [k, readNumber(hit[k])]).filter(([, n]) => n !== 0);
   return typed.length && typed.every(([, n]) => n >= 1 && n <= HIT_MOST) ? { hit: Object.fromEntries(typed), after, active } : null;
 }
 const STEP_NAMES = {
@@ -95,11 +95,10 @@ async function askDeath(what) {
 }
 
 PAGES.death = {
-  title: 'Entender a morte',
   top: () => `<span class="m t2">${esc(D.build)}, nível ${D.char.level}, salvo ${ago(D.modified)}</span><span class="sp"></span>${button('Mortes da sessão', { icon: 'k_clock', kind: 'gh', data: 'data-go="session"' })}`,
   html() {
     const f = deathState();
-    return `<div class="row dth"><div class="stack">${panel('O golpe', `<div class="stack"><div class="dfs">${DAMAGES.map(([k, l, c]) => `<div class="field"><span class="m"><span class="dkind">${tinted(`m_${c}`, c)}${l}</span></span>${amount(`hit-${k}`, { value: f.hit[k] || '', placeholder: '0', label: `Dano ${k === 'Physical' ? 'físico' : `de ${l.toLowerCase()}`}`, data: `data-hit-kind="${k}"` })}</div>`).join('')}</div>
+    return `<div class="row dth"><div class="stack">${panel('O golpe', `<div class="stack"><div class="dfs">${DAMAGES().map(([k, l, c]) => `<div class="field"><span class="m"><span class="dkind">${tinted(`m_${c}`, c)}${l}</span></span>${amount(`hit-${k}`, { value: f.hit[k] || '', placeholder: '0', label: `Dano ${k === 'Physical' ? 'físico' : `de ${l.toLowerCase()}`}`, data: `data-hit-kind="${k}"` })}</div>`).join('')}</div>
         <div class="field"><span class="m">O valor do recap é</span>${seg('hit-after', [['after', 'Depois das defesas'], ['before', 'Antes das defesas']], f.after ? 'after' : 'before')}</div>
         <div class="acts">${button('Calcular', { kind: 'pri', id: 'death-run' })}</div></div>`)}
       ${panel('O que estava ativo', '<div id="death-effects"></div>', { flush: true })}

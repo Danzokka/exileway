@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('./load.js');
 
 const lab = load(['util.js', 'pages/lab.js'], ['pieceQuestion', 'budgetProblem'], {
-  PAGES: {}, state: {}, ELEMENTS: [], rateItems: null, COINS: [['exalted', 'Exalted']], slotName: slot => slot,
+  PAGES: {}, state: {}, ELEMENTS: () => [], rateItems: null, COINS: [['exalted', 'Exalted']], slotName: slot => slot,
   readNumber: text => text === '' ? 0 : Number(text)
 });
 const ask = (min, max) => lab.pieceQuestion('Ring 1', 'Loop', { min, max, coin: 'exalted' });
