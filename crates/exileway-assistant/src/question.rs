@@ -1,7 +1,7 @@
 use crate::command::{arguments, prompt};
 use crate::event::parse;
 use crate::{Agent, Error, Event, Model, Result, SessionId};
-use exileway_pob::quiet_command;
+use exileway_pob::{stop_tree, tree_command};
 use serde::Deserialize;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
@@ -63,6 +63,8 @@ pub enum Scope {
     Lab,
     /// Só a legenda escolhida e os nomes: um texto de fora não chega aos dados da pessoa nem à web.
     CraftVideo,
+    /// As ferramentas do ExileWay sem a web: o texto das notas é de fora e não pode levar os dados da pessoa a um site.
+    PatchNotes,
 }
 
 /// The answer in progress. When the agent ends, its MCP server ends too because its input closes.
@@ -73,13 +75,29 @@ impl Running {
     /// Stops the answer, if there is one.
     pub fn cancel(&self) {
         if let Some(child) = self.slot().as_mut() {
-            let _ = child.kill();
+            stop_tree(child);
         }
     }
 
     fn slot(&self) -> MutexGuard<'_, Option<Child>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// O que a pessoa configurou no Claude Code: a conta, a pasta dele e o Git Bash.
+const CONFIGURED: [&str; 6] = [
+    "CLAUDE_CONFIG_DIR",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "CLAUDE_CODE_GIT_BASH_PATH",
+    "CLAUDE_CODE_CLIENT_CERT",
+    "CLAUDE_CODE_CLIENT_KEY",
+    "CLAUDE_CODE_CLIENT_KEY_PASSPHRASE",
+];
+
+/// Aberto de dentro de uma sessão do Claude Code, o agente herdaria o contexto dela.
+fn is_from_session(key: &str) -> bool {
+    let provider = ["CLAUDE_CODE_USE_", "CLAUDE_CODE_SKIP_"].iter().any(|start| key.starts_with(start));
+    key.starts_with("CLAUDE") && !provider && !CONFIGURED.contains(&key)
 }
 
 /// Runs the agent and reports each event until the answer ends.
@@ -92,10 +110,9 @@ pub fn ask(question: &Question<'_>, running: &Running, mut on_event: impl FnMut(
     let program = agent.program().ok_or(Error::NotInstalled(agent))?;
     let folder = question.root.join("cache/assistant");
     fs::create_dir_all(&folder)?;
-    let mut command = quiet_command(program);
+    let mut command = tree_command(program);
     command.args(arguments(question)).current_dir(&folder).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    // Started from inside a Claude Code session, the agent would inherit its context.
-    for (key, _) in env::vars_os().filter(|(k, _)| k.to_string_lossy().starts_with("CLAUDE")) {
+    for (key, _) in env::vars_os().filter(|(k, _)| is_from_session(&k.to_string_lossy())) {
         command.env_remove(key);
     }
 
@@ -136,4 +153,28 @@ pub fn ask(question: &Question<'_>, running: &Running, mut on_event: impl FnMut(
         return Err(Error::Stopped(reason.trim().into()));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_setup_of_the_player_reaches_the_agent_and_another_session_does_not() {
+        assert!(["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID"].into_iter().all(is_from_session));
+        assert!(!["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "PATH"].into_iter().any(is_from_session));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stopping_also_ends_what_a_wrapper_opened() {
+        // Como o `codex.cmd` do npm: quem escreve na saída é o filho do programa aberto.
+        let mut child = tree_command("sh").args(["-c", "sh -c 'echo on; sleep 20'; true"]).stdout(Stdio::piped()).spawn().unwrap();
+        let mut output = BufReader::new(child.stdout.take().unwrap());
+        output.read_line(&mut String::new()).unwrap();
+        let (running, started) = (Running(Arc::new(Mutex::new(Some(child)))), std::time::Instant::now());
+        running.cancel();
+        output.read_to_end(&mut Vec::new()).unwrap();
+        assert!(started.elapsed().as_secs() < 10);
+    }
 }

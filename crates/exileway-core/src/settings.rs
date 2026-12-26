@@ -3,6 +3,7 @@ use crate::tools::SHARED_KINDS;
 use crate::{Error, Result, Root};
 use exileway_pob::Group;
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::fs;
 use std::ops::RangeInclusive;
@@ -135,6 +136,19 @@ impl Settings {
         !Settings::load(root).hidden_from_assistant.iter().any(|hidden| hidden == kind)
     }
 
+    /// Estas escolhas com só os campos de `change` trocados: quem pede pode ter uma cópia velha dos outros.
+    ///
+    /// # Errors
+    ///
+    /// Falha quando um campo tem um valor que não serve.
+    pub fn with(&self, change: Map<String, Value>) -> Result<Self> {
+        let mut fields = json!(self);
+        if let Some(fields) = fields.as_object_mut() {
+            fields.extend(change);
+        }
+        serde_json::from_value(fields).map_err(|e| Error::InvalidArgument { name: "settings", reason: e.to_string() })
+    }
+
     /// Salva as escolhas. Um arquivo ilegível vai antes para uma cópia ao lado.
     ///
     /// # Errors
@@ -146,7 +160,7 @@ impl Settings {
             let copy = root.as_path().join(DAMAGED);
             fs::copy(&file, &copy).map_err(Error::file(&copy))?;
         }
-        write_atomic(&file, format!("{:#}\n", serde_json::json!(self)).as_bytes())
+        write_atomic(&file, format!("{:#}\n", json!(self)).as_bytes())
     }
 
     /// Shortcut in effect; empty when it is off.
@@ -220,6 +234,15 @@ mod tests {
         assert!(SHARED_KINDS.iter().all(|kind| !Settings::shares(&root, kind)));
         assert_eq!(fs::read_to_string(folder.join(DAMAGED)).unwrap(), "{ half");
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_change_keeps_every_other_choice() {
+        let change = |value: Value| value.as_object().unwrap().clone();
+        let now = Settings { build: Some("B".into()), plan: Some("p".into()), other_builds: vec!["C".into()], ..Settings::default() };
+        let next = now.with(change(json!({ "contrast": "on", "plan": null }))).unwrap();
+        assert_eq!(next, Settings { contrast: Contrast::On, plan: None, ..now.clone() });
+        assert!(now.with(change(json!({ "contrast": 3 }))).is_err());
     }
 
     #[test]

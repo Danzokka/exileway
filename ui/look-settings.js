@@ -7,7 +7,7 @@ const lookSection = () => section_('book', tr('look.title'), tr('look.note'), `<
   <div class="field"><span class="m">${tr('look.text_size')}</span><div>${seg('set-text', TEXT_SIZES, String(LOOK.textSize))}</div></div>
   <div class="krow gamerow">${glyph('edit')}<span><b>${tr('look.easy_font')}</b><small class="m">${tr('look.easy_font_note')}</small></span><button type="button" role="switch" aria-checked="${LOOK.easyFont}" aria-label="${tr('look.easy_font')}" id="set-font"><span class="swt" style="display:block"><i></i></span></button></div>`);
 function wireLook() {
-  const put = async change => { try { await api.choose({ ...CHOICES.settings, ...change }); Object.assign(CHOICES.settings, change); } catch (e) { complain(e); go('settings'); } };
+  const put = async change => { try { await api.choose(change); Object.assign(CHOICES.settings, change); } catch (e) { complain(e); go('settings'); } };
   onSeg('set-language', language => put({ language })); onSeg('set-contrast', contrast => put({ contrast })); onSeg('set-text', n => put({ textSize: +n }));
   $('#set-font').onclick = () => put({ easyFont: !LOOK.easyFont });
 }

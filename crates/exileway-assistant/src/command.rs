@@ -25,7 +25,7 @@ call craft_guide once for each craft the video teaches, at most three. If the ca
 is missing. The player reviews the guide in the app, so do not repeat it: finish with one or two sentences about what to check. You have no other \
 data in this conversation: for anything else, ask the player to start a new one.";
 const WEB: &str = "WebSearch,WebFetch";
-const NO_TRADE_SITE: &str = "WebFetch(domain:pathofexile.com),WebFetch(domain:www.pathofexile.com)";
+const NO_TRADE_SITE: &str = "WebFetch(domain:pathofexile.com),WebFetch(domain:*.pathofexile.com)";
 /// Codex features the assistant does not use. `code_mode_host` stays on: without it the MCP tools disappear.
 const CODEX_OFF: [&str; 13] = [
     "shell_tool",
@@ -45,7 +45,7 @@ const CODEX_OFF: [&str; 13] = [
 
 fn system(question: &Question<'_>) -> &'static str {
     match question.scope {
-        Scope::Lab => SYSTEM,
+        Scope::Lab | Scope::PatchNotes => SYSTEM,
         Scope::CraftVideo => VIDEO_SYSTEM,
     }
 }
@@ -53,7 +53,7 @@ fn system(question: &Question<'_>) -> &'static str {
 /// Argumentos do `exway` que serve as ferramentas.
 fn server_arguments(question: &Question<'_>) -> Value {
     match question.scope {
-        Scope::Lab => json!(["mcp"]),
+        Scope::Lab | Scope::PatchNotes => json!(["mcp"]),
         Scope::CraftVideo => json!(["mcp", "--craft-video"]),
     }
 }
@@ -170,6 +170,16 @@ mod tests {
         let args = arguments(&video(Agent::Codex));
         assert!(args.iter().any(|x| x == "web_search=\"disabled\"") && args.iter().any(|x| x.contains("--craft-video")));
         assert!(prompt(&video(Agent::Codex)).starts_with(VIDEO_SYSTEM));
+    }
+
+    #[test]
+    fn patch_notes_are_explained_with_the_tools_and_without_the_web() {
+        let patch = |agent| arguments(&Question { scope: Scope::PatchNotes, ..question(agent, None) });
+        let args = patch(Agent::Claude);
+        let after = |flag: &str| args[args.iter().position(|x| x == flag).unwrap() + 1].as_str();
+        assert_eq!((after("--tools"), after("--allowedTools"), after("--append-system-prompt")), ("", "mcp__exileway", SYSTEM));
+        assert!(!after("--mcp-config").contains("--craft-video"));
+        assert!(patch(Agent::Codex).iter().any(|x| x == "web_search=\"disabled\""));
     }
 
     #[test]

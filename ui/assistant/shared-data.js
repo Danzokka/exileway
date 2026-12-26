@@ -7,7 +7,7 @@ function paintShared() {
   box.onclick = async e => {
     const id = e.target.closest('[data-share]')?.dataset.share; if (!id) return;
     const next = hidden.includes(id) ? hidden.filter(h => h !== id) : [...hidden, id];
-    try { await api.choose({ ...CHOICES.settings, hiddenFromAssistant: next }); CHOICES.settings.hiddenFromAssistant = next; } catch (err) { complain(err); }
+    try { await api.choose({ hiddenFromAssistant: next }); CHOICES.settings.hiddenFromAssistant = next; } catch (err) { complain(err); }
     paintShared(); $(`[data-share="${id}"]`)?.focus({ preventScroll: true });
   };
 }

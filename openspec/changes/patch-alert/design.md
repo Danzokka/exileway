@@ -27,6 +27,7 @@ A página que o app abre, a pedido da pessoa e no navegador dela, é a de [notí
 
 ## Risks / Trade-offs
 - Mudança geral, sem o nome do que a pessoa usa ("Lightning Damage"), não aparece → a tela diz isso e traz o link das notas.
+- Um texto escrito para enganar o assistente ainda chega a uma conversa comum, que tem a web e lê o stash e o histórico: por um build importado (título, autor e etapas), pelo texto de um item, ou pelas notas quando a pergunta não vem de Analisar. → As ferramentas marcam esses textos como dado e nada muda sem Aprovar, mas o assistente enganado poderia abrir um endereço com esses dados. Quem não quer o risco desliga cada dado em Configurações. O mesmo vale para quem usa o `exway mcp` em outro agente.
 - A análise erra → trecho original sempre ao lado.
 
 ## Open Questions

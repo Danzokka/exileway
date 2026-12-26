@@ -18,7 +18,7 @@ async function useAsMain(group) {
     await needChoices();
     const mainSkills = { ...CHOICES.settings.mainSkills };
     if (group === D.mainSaved) delete mainSkills[D.build]; else mainSkills[D.build] = { group, gem: D.groups[group - 1].gems[0].name };
-    await api.choose({ ...CHOICES.settings, mainSkills });
+    await api.choose({ mainSkills });
   } catch (e) { return complain(e); }
   closeSide(); checkEngine();
 }

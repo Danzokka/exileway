@@ -38,9 +38,9 @@ Var OldDir
 
 ; The engine exits when the app closes, but takes a moment to release its files.
 !macro CloseApp DIR APP CLI
-  nsExec::Exec 'taskkill /IM "${APP}" /F'
+  nsExec::Exec '"$SYSDIR\taskkill.exe" /IM "${APP}" /F'
   Pop $0
-  nsExec::Exec 'taskkill /IM "${CLI}" /F'
+  nsExec::Exec '"$SYSDIR\taskkill.exe" /IM "${CLI}" /F'
   Pop $0
   ${For} $1 1 50
     ${IfNot} ${FileExists} "${DIR}\vendor\luajit\src\luajit.exe"
@@ -72,6 +72,8 @@ Function MoveFromOld
   ${If} $OldDir != $INSTDIR
     ${If} ${FileExists} "$INSTDIR\ui\data.json"
     ${OrIf} ${FileExists} "$INSTDIR\design\data.json"
+      ; nada foi copiado, então RemoveOld também não apaga
+      StrCpy $OldDir ""
       Return
     ${EndIf}
   ${EndIf}
@@ -133,6 +135,12 @@ Function RemoveOld
 FunctionEnd
 
 Section
+  ; as pastas vendor, engine, ui e cache são apagadas, então a pasta precisa ser só do app
+  ${GetFileName} $INSTDIR $0
+  ${If} $0 != "${NAME}"
+  ${AndIfNot} ${FileExists} "$INSTDIR\${NAME}.exe"
+    StrCpy $INSTDIR "$INSTDIR\${NAME}"
+  ${EndIf}
   !insertmacro CloseApp $INSTDIR "${NAME}.exe" "exway.exe"
   SetOutPath "$INSTDIR"
   Call MoveFromOld
@@ -184,13 +192,12 @@ Section Uninstall
   Delete "$INSTDIR\uninstall.exe"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\THIRD_PARTY.md"
-  Delete "$INSTDIR\settings.json"
   Delete "$SMPROGRAMS\${NAME}.lnk"
   DeleteRegKey HKCU "${UNINSTALL}"
   ; escrito pelo app quando a pessoa pede para abrir com o Windows
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${NAME}"
   ; nome do app nas notificações do Windows
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\dev.exileway.app"
-  ; builds\ stays: it is the history of the character
+  ; ficam os dados da pessoa e o settings.json, que diz o que o assistente não pode ler
   RMDir "$INSTDIR"
 SectionEnd

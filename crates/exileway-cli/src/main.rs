@@ -27,6 +27,13 @@ fn trade(base: Option<String>, name: Option<String>) -> Result<()> {
 
 fn main() -> Result<()> {
     let Cli { build, json, command } = Cli::parse();
+    let whole = matches!(
+        command,
+        Command::Builds | Command::Use { .. } | Command::Plans { .. } | Command::Ask { .. } | Command::Mcp { .. } | Command::Trade { .. }
+    );
+    if build.is_some() && whole {
+        bail!("--build does not work with this command; choose the build with `exway use`");
+    }
     if let Command::Trade { base, name } = command {
         return trade(base, name);
     }
@@ -43,9 +50,9 @@ fn main() -> Result<()> {
         Command::Use { name } => library::choose_build(&root, &name),
         Command::Plans { follow } => library::plans(&root, follow),
         Command::Ask { question, agent } => tools::ask(&root, &question.join(" "), agent),
-        Command::Upgrades { slot, goal, max } => tools::upgrades(root, &slot, goal, max, json),
-        Command::Rate { files, goal } => tools::rate(root, &files, goal, json),
-        Command::Lookup { text, kind } => tools::lookup(root, &text.join(" "), kind, json),
+        Command::Upgrades { slot, goal, max } => tools::upgrades(root, build, &slot, goal, max, json),
+        Command::Rate { files, goal } => tools::rate(root, build, &files, goal, json),
+        Command::Lookup { text, kind } => tools::lookup(root, build, &text.join(" "), kind, json),
         Command::Char => character::summary(&root, build, json),
         Command::Calc(scenario) => character::compare(&root, build, scenario, json),
         Command::Items => character::items(&root, build, json),

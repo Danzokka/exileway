@@ -21,7 +21,7 @@ pub(crate) enum Saved {
 }
 
 impl Saved {
-    pub(crate) fn take() -> Self {
+    pub(crate) fn take() -> Result<Self, Error> {
         retry(|clipboard| {
             let files = clipboard.get().file_list();
             if let Ok(files) = files {
@@ -38,7 +38,6 @@ impl Saved {
             }
             Ok(Saved::Empty)
         })
-        .unwrap_or(Saved::Empty)
     }
 
     /// The history already has this content, so it must not get a second copy.

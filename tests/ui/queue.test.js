@@ -6,18 +6,23 @@ const NOTHING = () => {};
 
 /* the assistant without a screen: each question waits until the test ends its answer */
 function assistant() {
-  const answers = [], asked = [];
+  const answers = [], asked = [], api = { ask: (_, text) => { asked.push(text); return new Promise((done, fail) => answers.push({ done, fail })); }, stop: () => answers.at(-1).done() };
   const chat = load(['util.js', 'assistant/threads.js', 'assistant/run.js'], ['CHAT', 'TALK', 'state', 'putAsk', 'sendNow', 'stopAsk', 'dropTalk', 'newTalk', 'talkById'], {
     state: {}, D: null, document: { hasFocus: () => true }, window: {},
     save: NOTHING, drawTalk: NOTHING, paintRun: NOTHING, paintQueue: NOTHING, paintBusy: NOTHING, say: NOTHING, glyph: NOTHING,
-    chatOpen: () => true, modelOf: () => '', listen: async () => {}, errorText: e => String(e), stepText: () => [],
-    api: { ask: (_, text) => { asked.push(text); return new Promise((done, fail) => answers.push({ done, fail })); }, stop: () => answers.at(-1).done() }
+    chatOpen: () => true, modelOf: () => '', listen: async () => {}, errorText: e => String(e), stepText: () => [], api
   });
   const talk = id => ({ ...chat.newTalk(), id }), ask = (owner, text) => ({ text, prompt: text, chips: [], talk: owner, agent: 'claude' });
   const settled = () => new Promise(done => setTimeout(done, 5));
   const waiting = () => Array.from(chat.CHAT.queue, a => [a.text, !!a.held]);
-  return { ...chat, talk, ask, answers, asked, settled, waiting };
+  return { ...chat, api, talk, ask, answers, asked, settled, waiting };
 }
+
+test('a conversation about patch notes stays without the web, also when it was started before', async () => {
+  const a = assistant(), scopes = []; a.api.ask = async (...sent) => { scopes.push(sent.at(-1)); };
+  for (const more of [{}, { patch: { unmeasured: true } }, { scope: 'craft_video' }]) { a.putAsk(a.ask({ ...a.talk('1'), ...more }, 'hi')); await a.settled(); }
+  assert.deepEqual(scopes, [null, 'patch_notes', 'craft_video']);
+});
 
 test('the queue goes on after an answer', async () => {
   const a = assistant(), one = a.talk('1');

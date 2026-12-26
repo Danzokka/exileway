@@ -62,6 +62,7 @@
 - "Medir um item" abre na própria tela.
 - Ícones novos de Personagem, Equipamento, dano, Mercado e Stash.
 - Assistente: depois de um erro ou de Parar, a pergunta da fila espera você enviar ou descartar, mesmo que outra conversa termine. Desfazer a exclusão de uma conversa traz a pergunta dela de volta.
+- Mais seguro e previsível: Parar encerra mesmo o assistente, também ao fechar o app; mudar uma configuração não desfaz mais a troca de personagem; a análise das notas de patch não abre a web; o app não busca mais fontes no Google; Alt+X e Alt+C não apagam o que você copiou quando outro programa prende a área de transferência; e desinstalar guarda as suas configurações. No terminal, `--build` vale em `upgrades`, `rate` e `lookup`, e `--agent` não troca mais de agente sozinho.
 
 ## 0.2.2
 

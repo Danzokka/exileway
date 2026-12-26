@@ -60,7 +60,7 @@ const openTabHelp = () => {
       <section class="sec"><h3>${tr('tab.in_game')}</h3>${key ? `<ol class="how2"><li>${tr('tab.step_open')}</li><li>${tr('tab.step_press', { key: keyCaps(key) })}</li><li>${tr('tab.step_check')}</li></ol>${button(tr('tab.change_key'), { icon: 'keys', kind: 'gh', data: 'data-go="settings"' })}` : `<p>${tr('tab.key_note')}</p>${button(tr('tab.turn_on'), { icon: 'check', kind: 'pri', data: 'id="tab-on"' })}`}</section>
       <section class="sec"><h3>${tr('tab.by_print')}</h3><p>${tr('tab.paste', { key: keyCaps('Ctrl+V') })}</p>${button(tr('tab.choose'), { icon: 'import', data: 'id="tab-file"' })}<input type="file" id="tab-input" accept="image/png,image/jpeg,image/webp" hidden></section>
       <section class="sec"><p class="m">${tr('tab.works_with')}</p></section>`);
-    $('#tab-on')?.addEventListener('click', async () => { try { await api.choose({ ...CHOICES.settings, tabKey: FIRST_KEYS.tabKey }); await needChoices(); paint(); } catch (e) { complain(e); } });
+    $('#tab-on')?.addEventListener('click', async () => { try { await api.choose({ tabKey: FIRST_KEYS.tabKey }); await needChoices(); paint(); } catch (e) { complain(e); } });
     $('#tab-file').onclick = () => $('#tab-input').click();
     $('#tab-input').onchange = e => readPicture(e.target.files[0]);
   };

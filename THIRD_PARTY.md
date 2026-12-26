@@ -10,6 +10,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | [Lucide](https://lucide.dev) | ISC (below) | basis of some of the icons, modified |
 | [lobe-icons](https://github.com/lobehub/lobe-icons) | MIT (below) | Claude Code and Codex marks in the assistant |
 | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | SIL OFL 1.1 ([text](ui/fonts/atkinson-hyperlegible-next-OFL.txt)) | easier-to-read font, unmodified |
+| [Red Hat Text and Red Hat Display](https://github.com/RedHatOfficial/RedHatFont) 4.1.0 | SIL OFL 1.1 ([text](ui/fonts/red-hat-OFL.txt)) | fonts of the interface, unmodified |
 | Rust crates | see `Cargo.lock` | app and CLI |
 
 Names, texts and art of Path of Exile 2 belong to Grinding Gear Games and are not covered by this repository's MIT license. The passive tree art comes from Path of Building; gem and item icons are downloaded from poe2db when the app needs them.

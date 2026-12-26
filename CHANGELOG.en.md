@@ -64,3 +64,4 @@ Versions before this file exist only in [Portuguese](CHANGELOG.md).
 - “Measure an item” opens on the screen itself.
 - New icons for Character, Gear, damage, Market and Stash.
 - Assistant: after an error or Stop, the queued question waits for you to send or discard it, even if another conversation ends. Undoing the deletion of a conversation brings its question back.
+- Safer and more predictable: Stop really ends the assistant, and so does closing the app; changing a setting no longer undoes a character switch; the patch notes analysis does not open the web; the app no longer fetches fonts from Google; Alt+X and Alt+C do not erase what you had copied when another program holds the clipboard; and uninstalling keeps your settings. In the terminal, `--build` works in `upgrades`, `rate` and `lookup`, and `--agent` no longer switches agents by itself.

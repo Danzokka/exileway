@@ -3,12 +3,12 @@
 use crate::craft_guides::Source;
 use crate::root::{read_json, read_or_default, write_atomic};
 use crate::{Error, Result, Root};
-use exileway_pob::{find_program, quiet_command};
+use exileway_pob::{find_program, stop_tree, tree_command};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Mutex;
 use std::thread::sleep;
@@ -261,11 +261,9 @@ impl Reading {
         // O programa se descompacta na pasta temporária, que assim some junto mesmo quando ele é encerrado.
         let scratch = folder.join("tmp");
         fs::create_dir_all(&scratch).map_err(Error::file(&scratch))?;
-        let mut command = quiet_command(program);
+        let mut command = tree_command(program);
         command.args(args).current_dir(folder).envs(["TMPDIR", "TEMP", "TMP"].map(|key| (key, &scratch)));
         command.stdin(Stdio::null()).stdout(create(output)?).stderr(create("errors.txt")?);
-        #[cfg(unix)]
-        std::os::unix::process::CommandExt::process_group(&mut command, 0);
         let mut child = command.spawn().map_err(|e| Problem::Failed(e.to_string()))?;
         let problem = loop {
             match child.try_wait() {
@@ -278,25 +276,9 @@ impl Reading {
                 Ok(None) => sleep(POLL),
             }
         };
-        stop(&mut child);
+        stop_tree(&mut child);
         Err(problem.into())
     }
-}
-
-/// Encerra o programa e o que ele abriu: o yt-dlp empacotado roda num segundo processo.
-fn stop(child: &mut Child) {
-    if matches!(child.try_wait(), Ok(None)) {
-        let id = child.id();
-        let mut command = if cfg!(windows) { quiet_command("taskkill") } else { quiet_command("kill") };
-        if cfg!(windows) {
-            command.args(["/T", "/F", "/PID", &id.to_string()]);
-        } else {
-            command.args(["-KILL", "--", &format!("-{id}")]);
-        }
-        let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
-        let _ = child.kill();
-    }
-    let _ = child.wait();
 }
 
 fn size(folder: &Path) -> u64 {

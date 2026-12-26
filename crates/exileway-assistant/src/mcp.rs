@@ -50,10 +50,10 @@ fn reply(tools: &mut Tools, scope: Scope, line: &str) -> Option<Value> {
             "protocolVersion": params["protocolVersion"].as_str().unwrap_or(PROTOCOL),
             "capabilities": { "tools": {} },
             "serverInfo": { "name": NAME, "version": env!("CARGO_PKG_VERSION") },
-            "instructions": if scope == Scope::Lab { INSTRUCTIONS } else { "" },
+            "instructions": if scope == Scope::CraftVideo { "" } else { INSTRUCTIONS },
         }),
         "ping" => json!({}),
-        "tools/list" => json!({ "tools": if scope == Scope::Lab { available(tools.root()) } else { video::schemas() } }),
+        "tools/list" => json!({ "tools": if scope == Scope::CraftVideo { video::schemas() } else { available(tools.root()) } }),
         "tools/call" => call(tools, scope, params),
         method => return Some(failure(id, METHOD_NOT_FOUND, &format!("unknown method: {method}"))),
     };
@@ -64,7 +64,7 @@ fn call(tools: &mut Tools, scope: Scope, params: &Value) -> Value {
     let arguments = params.get("arguments").filter(|a| a.is_object()).cloned().unwrap_or_else(|| json!({}));
     let name = params["name"].as_str().unwrap_or_default();
     let answer = match scope {
-        Scope::Lab => tools.call(name, &arguments),
+        Scope::Lab | Scope::PatchNotes => tools.call(name, &arguments),
         Scope::CraftVideo => video::call(tools.root(), name, &arguments),
     };
     let (text, failed) = match answer {

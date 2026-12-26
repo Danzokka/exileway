@@ -41,7 +41,7 @@ const freeBuilds = () => buildOptions().filter(([name]) => name !== CHOICES.acti
 const otherRow = name => { const build = CHOICES.builds.find(b => b.name === name), note = name === CHOICES.active ? tr('settings.other_active') : build ? whoIs(build) : tr('settings.other_gone'); return `<div class="krow">${navIcon('character').replace('class="nv"', 'class="g"')}<span><b class="t2">${esc(name)}</b><small class="m">${note}</small></span><span></span>${button('', { icon: 'x', kind: 'gh', name: tr('settings.other_drop', { name: esc(name) }), data: `data-other="${esc(name)}"` })}</div>`; };
 const othersBox = () => `<div id="others">${otherBuilds().map(otherRow).join('')}</div>${otherBuilds().length < MAX_OTHERS && freeBuilds().length ? `<div class="acts">${button(tr('settings.other_add'), { icon: 'plus', id: 'add-other', data: 'aria-haspopup="listbox"' })}</div>` : otherBuilds().length ? '' : `<p class="m">${tr('settings.other_none')}</p>`}<p class="m" style="font-size:12px">${tr('settings.other_cost')}</p>`;
 async function saveOthers(list) {
-  try { await api.choose({ ...CHOICES.settings, otherBuilds: list }); } catch (e) { return complain(e); }
+  try { await api.choose({ otherBuilds: list }); } catch (e) { return complain(e); }
   await go('settings'); ($('#add-other') || $('#others button'))?.focus();
 }
 const section_ = (icon, title, note, body) => `<section class="set"><div><h2>${GLYPHS[icon] ? glyph(icon) : navIcon(icon).replace('class="nv"', 'class="g"')}${title}</h2>${note ? `<p>${note}</p>` : ''}</div><div class="stack">${body}</div></section>`;
@@ -72,7 +72,7 @@ PAGES.settings = {
     wireImport(); $('#to-pob').onclick = e => toPob(e.currentTarget); $('#copy-code').onclick = copyCode; if (part === 'import') $('#imp-text').focus();
     onSelect('set-build', buildOptions(), k => { PICKED.build = k; paintSave(); }); onSelect('set-plan', planOptions(), k => { PICKED.plan = k; paintSave(); });
     $('#set-save').onclick = async () => {
-      try { await api.choose({ ...CHOICES.settings, build: chosen('set-build') || null, plan: chosen('set-plan') || null }); } catch (e) { return complain(e); }
+      try { await api.choose({ build: chosen('set-build') || null, plan: chosen('set-plan') || null }); } catch (e) { return complain(e); }
       delete PICKED.build; delete PICKED.plan; recollect(); paintSave();
     };
     $('#guide-how').onclick = e => { const b = e.currentTarget, on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); $('#guide-steps').hidden = !on; };
@@ -94,7 +94,7 @@ function paintSave() {
   $('#save-row').hidden = !busy && !changed; $('#save-note').textContent = tr(busy ? 'settings.keep_using' : 'settings.takes'); b.disabled = busy || !changed; b.innerHTML = busy ? `${busyMark}<span>${tr('settings.recalculating')}</span>` : `<span>${tr('settings.use_and_measure')}</span>`;
 }
 async function saveKey(id, key) {
-  try { await api.choose({ ...CHOICES.settings, [id]: key }); say({ icon: glyph('check'), text: tr(key ? 'settings.key_changed' : 'settings.key_off'), value: key ? esc(keyLabel(key)) : '' }); } catch (e) { complain(e); }
+  try { await api.choose({ [id]: key }); say({ icon: glyph('check'), text: tr(key ? 'settings.key_changed' : 'settings.key_off'), value: key ? esc(keyLabel(key)) : '' }); } catch (e) { complain(e); }
   go('settings');
 }
 /* the caps light up as the person holds them */

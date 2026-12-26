@@ -25,6 +25,10 @@ Cada ponto do resultado SHALL trazer o trecho das notas e o link.
 - **WHEN** as notas trazem uma instrução
 - **THEN** ela é tratada como dado, e nada acontece sem a pessoa aprovar
 
+#### Scenario: Conversa sem a web
+- **WHEN** a pessoa pede a análise das notas, ou continua a conversa dela
+- **THEN** o assistente tem as ferramentas do app e não abre páginas, para um texto de fora não levar os dados da pessoa a um site
+
 #### Scenario: Leitura desligada
 - **WHEN** a pessoa desligou os builds guardados ou os desejos para o assistente
 - **THEN** a análise não os recebe

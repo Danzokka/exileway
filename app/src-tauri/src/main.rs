@@ -23,7 +23,7 @@ use serde_json::json;
 use state::Lab;
 use std::sync::Arc;
 use std::thread;
-use tauri::{Manager, WindowEvent};
+use tauri::{Manager, RunEvent, WindowEvent};
 
 const MAIN_WINDOW: &str = "main";
 
@@ -136,6 +136,11 @@ fn main() -> anyhow::Result<()> {
             update::update_check,
             update::update_install,
         ])
-        .run(context)?;
+        .build(context)?
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                app.state::<Arc<Lab>>().stop_answer();
+            }
+        });
     Ok(())
 }

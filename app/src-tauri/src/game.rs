@@ -38,8 +38,13 @@ pub(crate) fn copy_item(detail: Detail, letter: Option<u16>) -> Result<Copied, C
     if !is_in_front() {
         return read_item().map(|text| Copied { text, by_app: false });
     }
-    let saved = Saved::take();
-    if !input::copy(detail, letter) {
+    copy_over(Saved::take(), || input::copy(detail, letter))
+}
+
+/// Sem ter guardado o que a pessoa copiou, nada é digitado: a cópia do item apagaria o que é dela.
+fn copy_over(saved: Result<Saved, arboard::Error>, copy: impl FnOnce() -> bool) -> Result<Copied, CopyError> {
+    let saved = saved.map_err(|_| CopyError::ClipboardBusy)?;
+    if !copy() {
         return Err(CopyError::NoItem);
     }
     let text = read_item();
@@ -152,5 +157,16 @@ mod input {
 
     pub(super) fn copy(_: Detail, _: Option<u16>) -> bool {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_is_copied_over_what_could_not_be_saved() {
+        let copied = copy_over(Err(arboard::Error::ClipboardOccupied), || panic!("a cópia apagaria o que é da pessoa"));
+        assert_eq!(copied.unwrap_err(), CopyError::ClipboardBusy);
     }
 }

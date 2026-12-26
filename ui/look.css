@@ -1,6 +1,9 @@
 /* leitura: alto contraste, fonte mais fácil e texto maior; vale no app e no overlay */
 :root{--tree-off:#26292f;--tree-dot:#4d5a70}
 
+/* Red Hat Text e Display, licença OFL 1.1 em fonts/; vão no app para nada ser pedido a outro site */
+@font-face{font-family:"Red Hat Text";src:url(fonts/red-hat-text.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:"Red Hat Display";src:url(fonts/red-hat-display.woff2) format("woff2");font-weight:600;font-display:swap}
 /* Atkinson Hyperlegible Next, licença OFL 1.1 em fonts/ */
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/atkinson-hyperlegible-next.woff2) format("woff2");font-weight:200 800;font-display:swap}
 [data-font=easy],[data-font=easy] body{--sans:"Atkinson Hyperlegible Next",system-ui,"Segoe UI",sans-serif;--display:var(--sans)}

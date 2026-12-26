@@ -49,7 +49,7 @@ async function openReference(source) {
 async function keepReference(sent, into, follow) {
   const saved = await api.saveReference(sent, into || null), [first] = saved, was = D.plan?.id;
   await needChoices();
-  if (follow) { await api.choose({ ...CHOICES.settings, plan: first.id }); await needChoices(); delete PICKED.plan; }
+  if (follow) { await api.choose({ plan: first.id }); await needChoices(); delete PICKED.plan; }
   const title = CHOICES.plans.find(p => p.id === first.id)?.title || 'Build', updated = saved.find(s => s.outcome === 'updated');
   closeSide();
   say({ icon: glyph('check'), text: saved.length > 1 ? tr('library.kept_many', { n: saved.length }) : tr({ new: 'library.kept', updated: 'library.updated', same: 'library.unchanged' }[first.outcome], { title }) });
@@ -58,7 +58,7 @@ async function keepReference(sent, into, follow) {
 }
 
 async function followReference(id) {
-  try { await api.choose({ ...CHOICES.settings, plan: id }); await needChoices(); } catch (e) { return complain(e); }
+  try { await api.choose({ plan: id }); await needChoices(); } catch (e) { return complain(e); }
   delete PICKED.plan; go('library'); remeasure();
 }
 /* a medição espera o prazo de desfazer, então um engano não custa nada */

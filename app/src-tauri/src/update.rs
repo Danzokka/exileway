@@ -1,6 +1,8 @@
 use crate::error::{CommandError, Result};
+use crate::state::Lab;
 use serde_json::{json, Value};
-use tauri::{AppHandle, Emitter};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
 fn failed(error: Error) -> CommandError {
@@ -33,6 +35,7 @@ pub(crate) async fn update_install(app: AppHandle) -> Result<()> {
             let _ = app.emit("update-progress", percent);
         }
     };
-    update.download_and_install(progress, || {}).await.map_err(failed)?;
+    // O instalador encerra o app sem passar pela saída normal.
+    update.download_and_install(progress, || app.state::<Arc<Lab>>().stop_answer()).await.map_err(failed)?;
     app.restart()
 }

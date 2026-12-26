@@ -7,7 +7,7 @@ use crate::state::Lab;
 use crate::MAIN_WINDOW;
 use exileway_core::{stash_tab, Settings};
 use serde_json::{json, Value};
-use std::fs::OpenOptions;
+use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
@@ -23,6 +23,9 @@ const CARD_GONE: Duration = Duration::from_millis(80);
 const ROUNDS_PER_ENGINE: u64 = 8;
 /// Tempo sem medir até o motor dos outros personagens fechar e devolver a memória ao jogo.
 const OTHERS_IDLE: Duration = Duration::from_secs(120);
+
+/// O registro dos apertos recomeça quando passa disto.
+const MAX_LOG: u64 = 1024 * 1024;
 
 /// Measures once for each press: repeats of a held key and presses during a measurement are ignored.
 pub(crate) fn plugin() -> TauriPlugin<Wry> {
@@ -198,6 +201,9 @@ fn letter(shortcut: Shortcut) -> Option<u16> {
 /// Leaves a trace of each press, without the item, to explain a shortcut that failed inside the game.
 fn log(app: &AppHandle, line: &str) {
     let path = app.state::<Arc<Lab>>().root().as_path().join("cache").join("shortcut.log");
+    if fs::metadata(&path).is_ok_and(|log| log.len() > MAX_LOG) {
+        let _ = fs::remove_file(&path);
+    }
     if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
         let _ = writeln!(file, "{now} {} {line}", env!("CARGO_PKG_VERSION"));

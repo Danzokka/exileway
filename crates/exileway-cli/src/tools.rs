@@ -7,8 +7,8 @@ use exileway_trade::Price;
 use serde_json::{json, Value};
 use std::{env, fs, io};
 
-fn call(root: Root, name: &str, args: &Value, as_json: bool, show: impl Fn(&Value)) -> Result<()> {
-    let answer = Tools::new(root).call(name, args)?;
+fn call(root: Root, build: Option<&str>, name: &str, args: &Value, as_json: bool, show: impl Fn(&Value)) -> Result<()> {
+    let answer = Tools::new(root).on_build(build).call(name, args)?;
     if as_json {
         println!("{answer:#}");
     } else {
@@ -17,13 +17,13 @@ fn call(root: Root, name: &str, args: &Value, as_json: bool, show: impl Fn(&Valu
     Ok(())
 }
 
-pub(crate) fn upgrades(root: Root, slot: &str, goal: Goal, max: Option<Price>, as_json: bool) -> Result<()> {
+pub(crate) fn upgrades(root: Root, build: Option<&str>, slot: &str, goal: Goal, max: Option<Price>, as_json: bool) -> Result<()> {
     let mut args = json!({ "slot": slot, "goal": goal });
     if let Some(price) = max {
         args["max_price"] = json!(price.max);
         args["currency"] = json!(price.currency);
     }
-    call(root, "find_upgrades", &args, as_json, |answer| {
+    call(root, build, "find_upgrades", &args, as_json, |answer| {
         for m in list(&answer["best_mods"]) {
             println!("{:>+6.1}%  {}  (value {})", number(m, "gain_percent"), text(&m["text"]), m["typical_value"]);
         }
@@ -31,13 +31,13 @@ pub(crate) fn upgrades(root: Root, slot: &str, goal: Goal, max: Option<Price>, a
     })
 }
 
-pub(crate) fn rate(root: Root, files: &[String], goal: Goal, as_json: bool) -> Result<()> {
+pub(crate) fn rate(root: Root, build: Option<&str>, files: &[String], goal: Goal, as_json: bool) -> Result<()> {
     let args = json!({ "items": read_items(files)?, "goal": goal });
-    call(root, "rate_items", &args, as_json, |answer| list(&answer["items"]).for_each(print_rated))
+    call(root, build, "rate_items", &args, as_json, |answer| list(&answer["items"]).for_each(print_rated))
 }
 
-pub(crate) fn lookup(root: Root, words: &str, kind: Option<LookupKind>, as_json: bool) -> Result<()> {
-    call(root, "lookup", &json!({ "text": words, "kind": kind }), as_json, |answer| {
+pub(crate) fn lookup(root: Root, build: Option<&str>, words: &str, kind: Option<LookupKind>, as_json: bool) -> Result<()> {
+    call(root, build, "lookup", &json!({ "text": words, "kind": kind }), as_json, |answer| {
         for f in list(&answer["found"]) {
             println!("{} · {}\n{}\n", text(&f["name"]), text(&f["kind"]), text(&f["text"]).trim());
         }
@@ -83,6 +83,9 @@ fn print_rated(item: &Value) {
 
 pub(crate) fn ask(root: &Root, question: &str, chosen: Option<Agent>) -> Result<()> {
     let installed = assistant::installed();
+    if let Some(agent) = chosen.filter(|agent| installed.iter().all(|f| f.agent != *agent)) {
+        bail!("{agent} was not found on this machine");
+    }
     let wanted = chosen.or_else(|| Settings::load(root).agent?.parse().ok());
     let Some(found) = installed.iter().find(|f| wanted == Some(f.agent)).or(installed.first()) else {
         bail!("install and sign in to Claude Code or Codex to use the assistant");

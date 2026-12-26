@@ -205,7 +205,7 @@ async function welcome(again) {
   $('#again')?.addEventListener('click', () => welcome(true));
   $('#builds')?.addEventListener('click', async e => {
     const b = e.target.closest('.acct'); if (!b || LIVE_ENGINE.collecting) return;
-    try { await api.choose({ ...CHOICES.settings, build: b.dataset.name }); } catch (err) { return complain(err); }
+    try { await api.choose({ build: b.dataset.name }); } catch (err) { return complain(err); }
     b.lastElementChild.innerHTML = busyMark; $('#wait').innerHTML = `${tr('settings.measuring')}${meter(0)}`;
     recollect();
   });

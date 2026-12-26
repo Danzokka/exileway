@@ -140,6 +140,6 @@ function paintPresence() {
   const { onGame: act, startWithSystem: auto } = CHOICES.settings, tray = act !== 'off';
   box.innerHTML = `<div class="field"><span class="m">${tr('session.on_game')}</span>${select('set-on-game', ON_GAME(), act, { label: tr('session.on_game'), full: true })}</div><p class="m">${tr(tray ? 'session.close_to_tray' : 'session.close_quits')}</p>
     <div class="krow gamerow">${glyph('computer')}<span><b>${tr('session.autostart')}</b><small class="m">${tr(tray ? 'session.autostart_tray' : 'session.autostart_window')}</small></span><button type="button" role="switch" aria-checked="${auto}" aria-label="${tr('session.autostart')}" id="set-auto"><span class="swt" style="display:block"><i></i></span></button></div>`;
-  const put = async (change, id) => { try { await api.choose({ ...CHOICES.settings, ...change }); Object.assign(CHOICES.settings, change); } catch (e) { complain(e); } paintPresence(); $(id)?.focus({ preventScroll: true }); };
+  const put = async (change, id) => { try { await api.choose(change); Object.assign(CHOICES.settings, change); } catch (e) { complain(e); } paintPresence(); $(id)?.focus({ preventScroll: true }); };
   onSelect('set-on-game', ON_GAME(), k => put({ onGame: k }, '#set-on-game')); $('#set-auto').onclick = () => put({ startWithSystem: !auto }, '#set-auto');
 }

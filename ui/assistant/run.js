@@ -52,7 +52,7 @@ async function sendAsk(ask) {
   let failure = null;
   try {
     if (!CHAT.listening) { await listen('assistant-event', onAnswer); CHAT.listening = true; }
-    await api.ask(talk.agent, ask.prompt, state.effort, modelOf(talk.agent) || null, talk.session, talk.scope || null);
+    await api.ask(talk.agent, ask.prompt, state.effort, modelOf(talk.agent) || null, talk.session, talk.scope || (talk.patch ? 'patch_notes' : null));
   } catch (e) { failure = keptError(e); }
   const { stopped, next } = CHAT.run;
   settle(msg); msg.ms = Date.now() - started;

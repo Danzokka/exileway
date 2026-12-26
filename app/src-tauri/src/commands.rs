@@ -8,7 +8,7 @@ use exileway_core::{
     area_guide, craft_guides, craft_video, history, item_tags, ledger, library, patch_notes, pin, prices, respec, sequence, share, stash,
     stash_tab, wishlist, Build, Settings,
 };
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -412,10 +412,12 @@ pub(crate) async fn choices(app: AppHandle, lab: Shared<'_>) -> Result<Value> {
     .await
 }
 
+/// Troca só os campos de `change`; o resto fica como está no arquivo.
 #[tauri::command]
-pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, settings: Settings) -> Result<()> {
+pub(crate) async fn choose(app: AppHandle, lab: Shared<'_>, change: Map<String, Value>) -> Result<()> {
     let lab = lab.inner().clone();
     let old = Settings::load(lab.root());
+    let settings = old.with(change)?;
     let keys = [settings.capture_key(), settings.craft_key(), settings.tab_key(), settings.area_key()];
     if let Some(repeated) = (1..keys.len()).find(|i| !keys[*i].is_empty() && keys[..*i].contains(&keys[*i])) {
         let key = keys[repeated];

@@ -286,6 +286,8 @@ fn describe_plan(plan: &planner::Plan, stage: &str) -> Result<Value> {
 #[derive(Debug)]
 pub struct Tools {
     root: Root,
+    /// O build medido no lugar do que está em uso.
+    build: Option<String>,
     engine: Option<Engine>,
     stats: Vec<Stat>,
     fights: fight::Cache,
@@ -294,7 +296,13 @@ pub struct Tools {
 impl Tools {
     /// Prepares the tools; the engine starts on the first use.
     pub fn new(root: Root) -> Self {
-        Tools { root, engine: None, stats: Vec::new(), fights: fight::Cache::default() }
+        Tools { root, build: None, engine: None, stats: Vec::new(), fights: fight::Cache::default() }
+    }
+
+    /// Mede este build, sem trocar o que está em uso.
+    #[must_use]
+    pub fn on_build(self, name: Option<&str>) -> Self {
+        Tools { build: name.map(str::to_string), ..self }
     }
 
     /// Folder the tools work on.
@@ -344,7 +352,7 @@ impl Tools {
         if name == "next_steps" {
             return self.next_steps();
         }
-        let build = self.root.active_build()?;
+        let build = self.build.as_ref().map_or_else(|| self.root.active_build(), |name| self.root.find_build(name))?;
         match name {
             "character" => self.character(&build),
             // The card with the title belongs to whoever shows the answer; here it is one more measurement.
