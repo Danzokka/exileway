@@ -2,7 +2,7 @@
 
 use crate::craft_video::link;
 use crate::patch_notes::item_names;
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_json, read_or_default, write_atomic};
 use crate::{Error, Result, Root};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -357,7 +357,7 @@ pub fn open(root: &Root, change: Option<Change>) -> Result<Vec<Guide>> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(FILE);
-    let mut guides: Vec<Guide> = if file.exists() { read_json(&file)? } else { Vec::new() };
+    let mut guides: Vec<Guide> = read_or_default(&file)?;
     match change {
         None => return Ok(guides),
         Some(Change::Put { guide }) => {

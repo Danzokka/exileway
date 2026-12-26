@@ -347,7 +347,7 @@ impl Bench<'_> {
 
     fn magic_steps(&self) -> Vec<Step> {
         let mut steps = Vec::new();
-        if self.item.mods.len() < 2 {
+        if self.item.filled() < 2 {
             let open = self.item.count.and_then(|c| [Side::Prefix, Side::Suffix].into_iter().find(|side| c.of(*side) == 0));
             let side = open.filter(|_| !self.item.mods.is_empty());
             let mut step = self.step(Action::Augment, self.graded("Orb of Augmentation"), self.aims(side));
@@ -403,7 +403,7 @@ impl Bench<'_> {
                 steps.extend(self.magic_steps());
             }
             "MAGIC" => steps.extend(self.magic_steps()),
-            _ if self.item.mods.len() as u64 >= self.item.limit * 2 => steps.extend(full_steps()),
+            _ if self.item.filled() >= self.item.limit * 2 => steps.extend(full_steps()),
             _ => {
                 let exalts = self.exalts();
                 steps.extend(if exalts.is_empty() { full_steps() } else { exalts });
@@ -505,6 +505,18 @@ mod tests {
 
     fn actions(advice: &Value) -> Vec<&str> {
         steps(advice).as_array().into_iter().flatten().map(|s| s["action"].as_str().unwrap()).collect()
+    }
+
+    #[test]
+    fn a_mod_of_two_lines_takes_one_place() {
+        let two_lines = |rarity: &str, prefixes: u64, suffixes: u64| {
+            let mut item = item(rarity, prefixes, suffixes, 5.0);
+            let line = item["mods"][0].clone();
+            item["mods"].as_array_mut().unwrap().insert(0, line);
+            advise(&item, None)
+        };
+        assert_eq!(actions(&two_lines("RARE", 2, 3)), ["exalt"]);
+        assert_eq!(actions(&two_lines("MAGIC", 1, 0)), ["augment", "regal", "exalt"]);
     }
 
     #[test]

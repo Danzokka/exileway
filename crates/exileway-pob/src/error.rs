@@ -31,6 +31,12 @@ pub enum Error {
         /// Cause.
         source: io::Error,
     },
+    /// O arquivo do build não vai até o fim.
+    #[error("{path} is cut in the middle: save the build again in Path of Building")]
+    UnfinishedBuild {
+        /// Arquivo pela metade.
+        path: PathBuf,
+    },
     /// The build file is not valid XML.
     #[error("invalid build file: {0}")]
     InvalidBuild(#[from] quick_xml::Error),
@@ -48,6 +54,7 @@ impl Error {
             Error::Protocol(_) => "engine_protocol",
             Error::Rejected(rejection) => &rejection.code,
             Error::ReadBuild { .. } => "build_unreadable",
+            Error::UnfinishedBuild { .. } => "build_unfinished",
             Error::InvalidBuild(_) => "build_invalid",
             Error::NoMainSkill => "no_main_skill",
         }
@@ -57,7 +64,7 @@ impl Error {
     pub fn params(&self) -> Value {
         match self {
             Error::Rejected(rejection) => rejection.params.clone(),
-            Error::ReadBuild { path, .. } => json!({ "path": path }),
+            Error::ReadBuild { path, .. } | Error::UnfinishedBuild { path } => json!({ "path": path }),
             _ => json!({}),
         }
     }

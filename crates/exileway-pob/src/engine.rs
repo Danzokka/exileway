@@ -1,5 +1,5 @@
 use crate::process::quiet_command;
-use crate::{Error, Rejection, Result};
+use crate::{read_build, Error, Rejection, Result};
 use serde_json::{json, Value};
 use std::env::consts::{DLL_SUFFIX, EXE_SUFFIX};
 use std::io::{BufRead, BufReader, Write};
@@ -7,12 +7,15 @@ use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 fn luajit(root: &Path) -> Command {
+    // No Windows o Lua só abre caminhos com letras do idioma do sistema, e o da instalação leva o nome da pessoa. A partir da pasta
+    // do Path of Building ele não aparece; no Linux isso seguiria um link em `vendor` até outra cópia do app.
+    let from = if cfg!(windows) { Path::new(r"..\..\..") } else { root };
     let mut command = quiet_command(root.join("vendor/luajit/src").join(format!("luajit{EXE_SUFFIX}")));
     command
-        .arg(root.join("engine/calc.lua"))
+        .arg(from.join("engine").join("calc.lua"))
         .current_dir(root.join("vendor/pob/src"))
         .env("LUA_PATH", "../runtime/lua/?.lua;../runtime/lua/?/init.lua;;")
-        .env("LUA_CPATH", format!("{}/vendor/?{DLL_SUFFIX};;", root.display()));
+        .env("LUA_CPATH", format!("{};;", from.join("vendor").join(format!("?{DLL_SUFFIX}")).display()));
     command
 }
 
@@ -31,8 +34,7 @@ impl Engine {
     ///
     /// Fails when LuaJIT does not start or Path of Building does not load.
     pub fn start(root: &Path) -> Result<Self> {
-        let mut child =
-            luajit(root).arg("--serve").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(Error::Start)?;
+        let mut child = luajit(root).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(Error::Start)?;
         let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else { return Err(Error::Stopped) };
         let mut engine = Engine { child, stdin, stdout: BufReader::new(stdout) };
         engine.read_until("@@READY")?;
@@ -63,9 +65,10 @@ impl Engine {
     ///
     /// # Errors
     ///
-    /// Fails when the engine stops or breaks the protocol.
+    /// Fails when the build cannot be read or is cut in the middle, or when the engine stops or breaks the protocol.
     pub fn ask(&mut self, build: &Path, mut request: Value) -> Result<Vec<Value>> {
-        request["build"] = json!(build);
+        // O texto e não o caminho: no Windows, o Lua não abre um arquivo com acento no nome ou na pasta.
+        request["xml"] = json!(read_build(build)?.replace("\r\n", "\n"));
         writeln!(self.stdin, "{request}").and_then(|()| self.stdin.flush()).map_err(|_| Error::Stopped)?;
         self.read_until("@@END")
     }

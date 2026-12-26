@@ -261,7 +261,7 @@ impl Tools {
 
     pub(super) fn fight_damage(&mut self, build: &Path, args: &FightArgs) -> Result<Value> {
         args.check()?;
-        let xml = std::fs::read_to_string(build).map_err(|source| Error::File { path: build.into(), source })?;
+        let xml = exileway_pob::read_build(build)?;
         let now = (xml, self.root.character(build)?.main_group);
         if self.fights.build != now || self.fights.answers.len() > MOST_KEPT {
             self.fights = Cache { build: now, answers: HashMap::new() };

@@ -1,6 +1,6 @@
 //! Etiquetas e notas que a pessoa põe nos itens e nas pilhas do stash.
 
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_or_default, write_atomic};
 use crate::{Error, Result, Root};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -227,7 +227,7 @@ pub fn open(root: &Root, items: &[Piece], change: Option<Change>) -> Result<View
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(FILE);
-    let mut kept: Kept = if file.exists() { read_json(&file)? } else { Kept::default() };
+    let mut kept: Kept = read_or_default(&file)?;
     if let Some(change) = change {
         kept.apply(change)?;
         write_atomic(&file, json!(kept).to_string().as_bytes())?;

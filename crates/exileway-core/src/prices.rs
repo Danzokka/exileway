@@ -1,6 +1,6 @@
 //! What each currency costs, from the public exchange summary of poe.ninja.
 
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_json, read_or_default, write_atomic};
 use crate::{Error, Result, Root};
 use exileway_pob::Character;
 use exileway_trade::DEFAULT_LEAGUE;
@@ -115,7 +115,7 @@ fn keep(root: &Root, prices: &Prices, day: &str, names: &[String]) -> Result<His
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(HISTORY);
     // Um arquivo ilegível para aqui: começar outro por cima perderia as ligas antigas.
-    let mut history: History = if file.exists() { read_json(&file)? } else { History::new() };
+    let mut history: History = read_or_default(&file)?;
     let mut changed = false;
     for (name, price) in names.iter().filter_map(|name| Some((name, *prices.divine.get(name)?))) {
         let days = history.entry(prices.league.clone()).or_default().entry(name.clone()).or_default();

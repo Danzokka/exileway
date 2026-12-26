@@ -1,6 +1,6 @@
 //! Livro-caixa: as contagens de cada aba, os preços da hora de cada uma e a origem que a pessoa deu ao que entrou e saiu.
 
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_or_default, write_atomic};
 use crate::sales::Sale;
 use crate::{Error, Result, Root};
 use serde::{Deserialize, Serialize};
@@ -152,7 +152,7 @@ pub fn open(root: &Root, change: Option<Change>) -> Result<Ledger> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(FILE);
-    let mut ledger: Ledger = if file.exists() { read_json(&file)? } else { Ledger::default() };
+    let mut ledger: Ledger = read_or_default(&file)?;
     if let Some(change) = change {
         ledger.apply(change);
         // shortcut: o arquivo é regravado inteiro e nunca é podado; separar por liga se passar de alguns MB.

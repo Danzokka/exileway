@@ -5,7 +5,10 @@ use quick_xml::Reader;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
+use std::io::ErrorKind;
 use std::path::Path;
+use std::thread::sleep;
+use std::time::Duration;
 
 type Attributes = HashMap<String, String>;
 
@@ -71,10 +74,9 @@ impl Character {
     ///
     /// # Errors
     ///
-    /// Fails when the file cannot be read or is not valid XML.
+    /// Fails when the file cannot be read, is cut in the middle or is not valid XML.
     pub fn load(path: &Path) -> Result<Self> {
-        let xml = std::fs::read_to_string(path).map_err(|source| Error::ReadBuild { path: path.into(), source })?;
-        Self::from_xml(&xml)
+        Self::from_xml(&read_build(path)?)
     }
 
     /// Reads the content of a build file.
@@ -87,7 +89,12 @@ impl Character {
         let mut parser = Parser::new();
         loop {
             match reader.read_event()? {
-                Event::Start(e) | Event::Empty(e) => parser.open(e.name().into_inner(), &attributes(&e)?),
+                Event::Start(e) => parser.open(e.name().into_inner(), &attributes(&e)?),
+                // Um grupo de gemas vazio é salvo como `<Skill/>` e conta na posição da skill principal.
+                Event::Empty(e) => {
+                    parser.open(e.name().into_inner(), &attributes(&e)?);
+                    parser.close(e.name().into_inner());
+                }
                 Event::Text(text) => parser.text(&unescape(&text).map_err(quick_xml::Error::from)?),
                 Event::GeneralRef(name) => parser.text(&unescape(&format!("&{};", &*name)).map_err(quick_xml::Error::from)?),
                 Event::End(e) => parser.close(e.name().into_inner()),
@@ -111,6 +118,32 @@ impl Character {
             Ok(gems)
         }
     }
+}
+
+/// Quantas vezes um save pela metade é lido, e a espera entre elas.
+const READS: u32 = 4;
+const PAUSE: Duration = Duration::from_millis(50);
+
+/// Se o texto vai até o fim. O motor não reclama de um build cortado e mede o que sobrou do anterior.
+pub fn is_whole(xml: &str) -> bool {
+    xml.trim_end().ends_with("</PathOfBuilding2>")
+}
+
+/// O texto de um build. Enquanto o Path of Building salva, o arquivo fica pela metade, então vale esperar um instante.
+///
+/// # Errors
+///
+/// Falha quando o arquivo não pode ser lido ou continua pela metade.
+pub fn read_build(path: &Path) -> Result<String> {
+    for _ in 0..READS {
+        match std::fs::read_to_string(path) {
+            Ok(xml) if is_whole(&xml) => return Ok(xml),
+            // O corte pode cair no meio de uma letra acentuada.
+            Err(source) if source.kind() != ErrorKind::InvalidData => return Err(Error::ReadBuild { path: path.into(), source }),
+            _ => sleep(PAUSE),
+        }
+    }
+    Err(Error::UnfinishedBuild { path: path.into() })
 }
 
 struct Parser {
@@ -197,8 +230,6 @@ impl Parser {
                 self.in_config = true;
                 self.active_config = a.get("activeConfigSet").cloned().unwrap_or_else(|| "1".into());
             }
-            // Um <Config/> vazio não tem fechamento.
-            "Calcs" => self.in_config = false,
             "ConfigSet" => self.config = a.get("id").cloned(),
             "Input" if reads_config => {
                 let value = ["number", "boolean", "string"].iter().find_map(|kind| a.get(*kind));
@@ -371,6 +402,39 @@ mod tests {
         let xml = format!(r#"<P><Build mainSocketGroup="1"/><Skills activeSkillSet="2">{sets}</Skills></P>"#);
         let character = Character::from_xml(&xml).unwrap();
         assert_eq!((character.groups.len(), character.main_gems().unwrap()[0].name.as_str()), (1, "Spark"));
+    }
+
+    #[test]
+    fn an_empty_tag_ends_where_it_starts() {
+        let xml = r#"<P><Build mainSocketGroup="2"/><Skills activeSkillSet="1"><SkillSet id="1"><Skill enabled="true"/>
+            <Skill><Gem nameSpec="Spark"/></Skill><Skill><Gem nameSpec="Ice Nova"/></Skill></SkillSet><SkillSet id="2"/></Skills>
+            <Items activeItemSet="2"><Item id="1">Rarity: MAGIC
+            Ruby</Item><Item id="2"/><ItemSet id="1"><Slot name="Belt" itemId="1"/></ItemSet><ItemSet id="2"/><Slot name="Boots" itemId="1"/></Items>
+            <Config activeConfigSet="2"><ConfigSet id="1"/><Input name="here" boolean="true"/><ConfigSet id="2"/></Config><Config/>
+            <Calcs><Input name="skill_number" number="1"/></Calcs></P>"#;
+        let character = Character::from_xml(xml).unwrap();
+        assert_eq!((character.groups.len(), character.main_gems().unwrap()[0].name.as_str()), (3, "Spark"));
+        assert!(character.gear.is_empty(), "{:?}", character.gear);
+        assert_eq!(character.setup, BTreeSet::from(["Config here=true".to_string()]));
+    }
+
+    #[test]
+    fn half_a_save_is_waited_for_and_then_refused() {
+        let file = std::env::temp_dir().join(format!("exileway-half-{}.xml", std::process::id()));
+        let whole = "<PathOfBuilding2><Build level=\"9\" className=\"Invocação\"/></PathOfBuilding2>";
+        let cut = whole.find('ç').unwrap() + 1;
+        for half in [&b""[..], &whole.as_bytes()[..cut]] {
+            std::fs::write(&file, half).unwrap();
+            assert!(matches!(Character::load(&file), Err(Error::UnfinishedBuild { .. })));
+        }
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                sleep(PAUSE / 2);
+                std::fs::write(&file, whole).unwrap();
+            });
+            assert_eq!(Character::load(&file).unwrap().level, 9);
+        });
+        std::fs::remove_file(&file).unwrap();
     }
 
     #[test]

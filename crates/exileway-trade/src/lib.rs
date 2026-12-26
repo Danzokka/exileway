@@ -27,7 +27,14 @@ pub fn search_link(league: &str, query: &Value) -> String {
     let mut gzip = GzEncoder::new(Vec::new(), Compression::best());
     gzip.write_all(full.to_string().as_bytes()).expect("writing to memory");
     let packed = URL_SAFE_NO_PAD.encode(gzip.finish().expect("writing to memory"));
-    format!("https://www.pathofexile.com/trade2/search/poe2/{}/{packed}", league.replace(' ', "%20"))
+    format!("https://www.pathofexile.com/trade2/search/poe2/{}/{packed}", percent_encode(league))
+}
+
+/// Texto de fora como uma parte só de um endereço.
+pub fn percent_encode(text: &str) -> String {
+    text.bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+        .collect()
 }
 
 /// The trade site has no filter for the requested mod.
@@ -329,6 +336,13 @@ mod tests {
         assert_eq!(resolve(&known, "movement speed").unwrap().id, "pseudo.b");
         assert_eq!(resolve(&known, "+30% to Cold Resistance").unwrap().id, "pseudo.d");
         assert!(resolve(&known, "chance to block").is_none());
+    }
+
+    #[test]
+    fn a_strange_league_name_stays_in_its_place_in_the_link() {
+        let link = search_link("Ação/../x?a#b", &json!({}));
+        let (place, _) = link.strip_prefix("https://www.pathofexile.com/trade2/search/poe2/").unwrap().split_once('/').unwrap();
+        assert_eq!(place, "A%C3%A7%C3%A3o%2F..%2Fx%3Fa%23b");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! What the log written by the game says: levels, deaths, areas and trades. Never the chat.
 
 use crate::areas::{self, Place};
-use crate::root::{program_folders, read_json, windows_path, write_atomic};
+use crate::root::{program_folders, read_json, read_or_default, windows_path, write_atomic};
 use crate::{Error, Result, Root};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -114,12 +114,11 @@ impl GameLog {
     /// What was kept from the last time; the log itself is not touched.
     pub fn open(root: &Root) -> Self {
         let file = root.as_path().join(FILE);
-        let saved = read_json(&file).ok();
-        let broken = saved.is_none() && file.exists();
+        let saved = read_or_default(&file);
         GameLog {
+            broken: saved.is_err(),
             saved: saved.unwrap_or_default(),
             file,
-            broken,
             live: false,
             news: Vec::new(),
             places: OnceLock::new(),
@@ -318,10 +317,6 @@ impl GameLog {
         let mut found: Vec<Dated> = Vec::new();
         for line in text.lines() {
             let Some(at) = time_of(line) else { continue };
-            if !same && self.saved.last.is_empty() {
-                // O log novo pode repetir o fim do que já foi lido; o que veio antes dele só existe aqui.
-                self.saved.events.retain(|old| old.at.as_str() < at);
-            }
             if is_opening(line) {
                 found.push(Dated { at: at.into(), event: Event::Opened { closed: self.saved.last.clone() } });
             } else {
@@ -335,6 +330,10 @@ impl GameLog {
         }
         for dated in &found {
             if let Event::Level { name, class, level } = &dated.event {
+                // O log de outra instalação do jogo pode ser mais antigo que o último lido.
+                if self.saved.levels.get(name).is_some_and(|known| known.at > dated.at) {
+                    continue;
+                }
                 self.saved.levels.insert(name.clone(), Reached { class: class.clone(), level: *level, at: dated.at.clone() });
             }
         }
@@ -343,7 +342,16 @@ impl GameLog {
             self.news
                 .extend(found.iter().map(|d| &d.event).filter(|e| matches!(e, Event::Offer | Event::Trade { accepted: true })).cloned());
         }
+        if !same {
+            // O log novo pode repetir o fim do que já foi lido; o resto só existe aqui.
+            let opened = |event: &Event| matches!(event, Event::Opened { .. });
+            let again = |old: &Dated| {
+                found.iter().any(|new| new.at == old.at && (new.event == old.event || opened(&new.event) && opened(&old.event)))
+            };
+            self.saved.events.retain(|old| !again(old));
+        }
         self.saved.events.extend(found);
+        self.saved.events.sort_by(|a, b| a.at.cmp(&b.at));
         // shortcut: guarda só os eventos mais novos, algumas semanas de jogo; arquivar as sessões antigas se alguém pedir.
         let extra = self.saved.events.len().saturating_sub(MOST_EVENTS);
         self.saved.events.drain(..extra);
@@ -493,6 +501,24 @@ mod tests {
         game.read(&log).unwrap();
         // O que era do log antigo continua: a pessoa apagou o arquivo do jogo, não as sessões.
         assert_eq!(game.saved.events.len(), 3);
+    }
+
+    #[test]
+    fn the_log_of_another_installation_adds_to_what_is_known() {
+        let (root, steam) = folder("two-logs");
+        let alone = steam.with_file_name("Other.txt");
+        let at = |time: &str, text: &str| line(text).replace("03:20:00", time);
+        let level = |time: &str, level: u32| at(time, &format!(": Tester (Infiltrator) is now level {level}"));
+        let mut game = GameLog::open(&root);
+        fs::write(&steam, format!("{}{}", level("05:00:00", 91), at("06:00:00", ": Tester has been slain."))).unwrap();
+        game.read(&steam).unwrap();
+        fs::write(&alone, format!("{}{}", level("04:00:00", 90), at("05:30:00", ": Trade accepted."))).unwrap();
+        game.read(&alone).unwrap();
+        let times = |game: &GameLog| game.saved.events.iter().map(|e| e.at[11..13].to_string()).collect::<Vec<_>>();
+        assert_eq!((times(&game), game.saved.levels["Tester"].level), (["04", "05", "05", "06"].map(Into::into).to_vec(), 91));
+        // De volta ao primeiro log, o que ele repete não entra duas vezes.
+        game.read(&steam).unwrap();
+        assert_eq!(times(&game).len(), 4);
     }
 
     #[test]

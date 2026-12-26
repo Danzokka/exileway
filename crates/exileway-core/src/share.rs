@@ -5,7 +5,7 @@ use crate::{Error, Result, Root};
 use base64::alphabet::URL_SAFE;
 use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use base64::Engine;
-use exileway_pob::Character;
+use exileway_pob::{is_whole, read_build, Character};
 use flate2::read::ZlibDecoder;
 use flate2::write::ZlibEncoder;
 use flate2::Compression;
@@ -61,7 +61,7 @@ pub(crate) fn read(text: &str) -> Result<String> {
     } else {
         decode(text)?
     };
-    if xml.contains(ROOT_TAG) {
+    if xml.contains(ROOT_TAG) && is_whole(&xml) {
         Ok(xml)
     } else {
         Err(Error::NotABuild)
@@ -83,8 +83,7 @@ pub(crate) fn who(character: &Character) -> &str {
 /// Fails when there is no build or it cannot be read.
 pub fn export_code(root: &Root) -> Result<String> {
     let build = root.active_build()?;
-    let xml = fs::read(&build).map_err(Error::file(&build))?;
-    encode(&xml).map_err(Error::file(&build))
+    encode(read_build(&build)?.as_bytes()).map_err(Error::file(&build))
 }
 
 /// Puts the build in use in the folder of Path of Building, without replacing any other, and returns its name there.
@@ -94,7 +93,7 @@ pub fn export_code(root: &Root) -> Result<String> {
 /// Fails when Path of Building never saved a build on this machine or the file cannot be written.
 pub fn send_to_pob(root: &Root) -> Result<String> {
     let build = root.active_build()?;
-    let xml = fs::read_to_string(&build).map_err(Error::file(&build))?;
+    let xml = read_build(&build)?;
     let folder = saved_builds().find(|dir| dir.is_dir()).ok_or(Error::NoPobFolder)?;
     let name = free_name(&build.file_stem().unwrap_or_default().to_string_lossy(), &xml, &[&folder]);
     let target = folder.join(format!("{name}.xml"));
@@ -177,6 +176,11 @@ mod tests {
         assert_eq!(decode(&code).unwrap(), xml);
         assert_eq!(decode(&format!(" {}\n", code.trim_end_matches('='))).unwrap(), xml);
         assert!(matches!(decode("hello there"), Err(Error::NotABuild)));
+        assert!(read(&code).is_ok() && read(xml).is_ok());
+        let cut = &xml[..xml.len() - 3];
+        for half in [cut.to_string(), encode(cut.as_bytes()).unwrap()] {
+            assert!(matches!(read(&half), Err(Error::NotABuild)));
+        }
     }
 
     #[test]

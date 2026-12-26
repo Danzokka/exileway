@@ -25,10 +25,12 @@ module.exports = ({ empty, look }) => {
   const character = async () => {
     const ids = Object.keys((await tree()).nodes).map(Number);
     return {
-      version: 5, build: BUILD, modified: NOW - 2 * DAY, main: 1, mainSaved: 1, base, plan: empty ? null : plan, stages: empty ? [] : stages, char: { class: 'Ranger', asc: 'Deadeye', level: 88, league: LEAGUE },
+      version: 5, build: BUILD, modified: NOW - 2 * DAY, main: 2, mainSaved: 2, base, plan: empty ? null : plan, stages: empty ? [] : stages, char: { class: 'Ranger', asc: 'Deadeye', level: 88, league: LEAGUE },
       tree: { mine: ids.slice(0, 118), plans: Object.fromEntries(stages.map((s, i) => [s.name, ids.slice(10, 100 + i * 30)])) },
       groups: [['Skill Principal', 13000, null, supports], ['Skill Dois', 3800, 0, supports.slice(0, 3)], ['Aura Um', 0, 60, ['Suporte Seis']], ['Aura Dois', 0, 50, []], ['Marca de Teste', 0, 0, ['Suporte Sete']], ['Golpe da Arma', 300, 0, []]]
-        .map(([name, dps, spirit, list], i) => ({ dps, spirit, measure: 'hit', slot: i === 5 ? 'Weapon 1' : null, gems: [gem(name, 'Dex', 19, { quality: 20 }), ...list.map((s, n) => gem(s, ['Str', 'Dex', 'Int'][n % 3]))] })),
+        .map(([name, dps, spirit, list], i) => ({ dps, spirit, measure: 'hit', slot: i === 5 ? 'Weapon 1' : null, gems: [gem(name, 'Dex', 19, { quality: 20 }), ...list.map((s, n) => gem(s, ['Str', 'Dex', 'Int'][n % 3]))] }))
+        // um grupo vazio vem antes, como o Path of Building salva
+        .toSpliced(0, 0, { dps: null, spirit: null, measure: null, slot: null, gems: [] }),
       gear: empty ? {} : Object.fromEntries(SLOTS.map((slot, i) => [slot, piece(slot, i)])),
       mods: [...MODS, '30% increased Physical Damage', '15% increased Critical Hit Chance'].map((mod, i) => ({ mod, dps: 13000 + i * 160 })),
       levels: range(9).map(i => ({ level: 60 + i * 5, CombinedDPS: 13000, Life: 2500 + i * 60, Mana: 400, EnergyShield: 600, TotalEHP: 7200 + i * 200 })), gemLevels: range(10).map(i => ({ level: 12 + i, dps: 9000 + i * 570 })),

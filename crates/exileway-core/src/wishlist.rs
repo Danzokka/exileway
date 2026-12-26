@@ -1,7 +1,7 @@
 //! O que a pessoa quer comprar ou fazer, com o motivo, o ganho de quando guardou e o preço que ela informou.
 
 use crate::item_tags::{signature, Piece};
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_or_default, write_atomic};
 use crate::{Error, Result, Root};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -143,7 +143,7 @@ pub fn open(root: &Root, change: Option<Change>) -> Result<View> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(FILE);
-    let mut wishes: Vec<Wish> = if file.exists() { read_json(&file)? } else { Vec::new() };
+    let mut wishes: Vec<Wish> = read_or_default(&file)?;
     let Some(change) = change else { return Ok(View { wishes, kept: None }) };
     let kept = match change {
         Change::Put { wish } => Some(put(&mut wishes, *wish)?),

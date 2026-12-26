@@ -4,7 +4,7 @@
 //! stash. Daqui saem as pilhas somadas à mão ou pelo atalho, que não são de aba nenhuma, e o que cada aba tem hoje, para a
 //! próxima leitura dela trocar só a parte dela.
 
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_or_default, write_atomic};
 use crate::{Error, Result, Root};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -50,10 +50,7 @@ pub fn open(root: &Root, new: Option<Stash>) -> Result<Stash> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(FILE);
-    let kept = match read_json(&file) {
-        Err(Error::File { source, .. }) if source.kind() == ErrorKind::NotFound => Stash::default(),
-        read => read?,
-    };
+    let kept: Stash = read_or_default(&file)?;
     let Some(new) = new else { return Ok(kept) };
     let bytes = json!(new).to_string().into_bytes();
     write_atomic(&file, &bytes)?;
@@ -108,11 +105,16 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn a_failed_write_keeps_the_file_and_says_so() {
+        use std::os::unix::fs::PermissionsExt;
         let root = root("failed");
         open(&root, Some(counted(3))).unwrap();
-        fs::create_dir(root.as_path().join("stash.tmp")).unwrap();
+        // Uma pasta só de leitura não aceita o arquivo novo.
+        let lock = |on: bool| fs::set_permissions(root.as_path(), fs::Permissions::from_mode(if on { 0o500 } else { 0o700 })).unwrap();
+        lock(true);
         assert_eq!(open(&root, Some(counted(9))).unwrap_err().code(), "file_failed");
+        lock(false);
         assert_eq!(open(&root, None).unwrap(), counted(3));
         fs::remove_dir_all(root.as_path()).unwrap();
     }

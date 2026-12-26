@@ -1,7 +1,7 @@
 //! A legenda de um vídeo de craft, do link ou de um arquivo. O vídeo não é baixado, e o texto é de fora: nunca é obedecido.
 
 use crate::craft_guides::Source;
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_json, read_or_default, write_atomic};
 use crate::{Error, Result, Root};
 use exileway_pob::{find_program, quiet_command};
 use serde::{Deserialize, Serialize};
@@ -155,8 +155,7 @@ pub fn forget(root: &Root) {
 
 /// A legenda à espera do assistente; nada quando não há.
 pub(crate) fn kept(root: &Root) -> Result<Option<Captions>> {
-    let file = root.as_path().join(FOLDER).join(FILE);
-    file.exists().then(|| read_json(&file)).transpose()
+    read_or_default(&root.as_path().join(FOLDER).join(FILE))
 }
 
 /// A leitura em curso, uma de cada vez.

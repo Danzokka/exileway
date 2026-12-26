@@ -408,11 +408,22 @@ fn store(root: &Root, build: &Incoming) -> Result<Outcome> {
         write_atomic(&dir.join(name), text.as_bytes())?;
     }
     write_atomic(&dir.join(LABEL), json!({ "id": build.id }).to_string().as_bytes())?;
-    for replaced in old.iter().filter(|o| build.files.iter().any(|n| stage(n) == stage(o) && n.file != o.file)) {
+    let on_disk = names_in(&dir);
+    for replaced in old.iter().filter(|o| build.files.iter().any(|n| stage(n) == stage(o) && are_apart(&on_disk, &n.file, &o.file))) {
         let path = dir.join(format!("{}{EXTENSION}", replaced.file));
         fs::remove_file(&path).map_err(Error::file(&path))?;
     }
     Ok(outcome)
+}
+
+fn names_in(dir: &Path) -> Vec<String> {
+    fs::read_dir(dir).into_iter().flatten().flatten().filter_map(|entry| entry.file_name().into_string().ok()).collect()
+}
+
+/// Se as duas etapas são dois arquivos na pasta. No Windows, nomes que só diferem em maiúsculas são o mesmo, e ele aparece uma vez.
+fn are_apart(on_disk: &[String], new: &str, old: &str) -> bool {
+    let is_there = |file: &str| on_disk.iter().any(|name| name.strip_suffix(EXTENSION) == Some(file));
+    new != old && is_there(new) && is_there(old)
 }
 
 /// Copia os arquivos atuais para uma pasta com a data do mais novo.
@@ -635,6 +646,23 @@ Implicits: 1
         assert!(changed["stages"].as_array().unwrap().iter().any(|s| s["name"] == "Act 2" && s["state"] == "new"));
         assert_eq!(list(&root)[0].versions.len(), 1);
         assert_eq!(plans(&root)[0].stages.len(), 2);
+        fs::remove_dir_all(root.as_path()).unwrap();
+    }
+
+    #[test]
+    fn a_title_with_other_capitals_does_not_lose_the_stage() {
+        let on_disk = |names: &[&str]| names.iter().map(|name| format!("{name}{EXTENSION}")).collect::<Vec<_>>();
+        let (new, old) = ("Act 1 - [1.0] Arrow", "Act 1 - [1.0] arrow");
+        assert!(are_apart(&on_disk(&[new, old]), new, old));
+        // O Windows troca o arquivo de mesmo nome e fica com um só, com qualquer um dos dois.
+        assert!(!are_apart(&on_disk(&[new]), new, old) && !are_apart(&on_disk(&[old]), new, old));
+
+        let root = root("capitals");
+        for name in [old, new] {
+            save(&root, &files(&[file(&format!("{name}{EXTENSION}"), "a", &["fire1"], &[])]), None).unwrap();
+        }
+        assert_eq!(names_in(&folder(&root, "a")).iter().filter(|name| name.ends_with(EXTENSION)).count(), 1);
+        assert_eq!(plans(&root)[0].stages.len(), 1);
         fs::remove_dir_all(root.as_path()).unwrap();
     }
 

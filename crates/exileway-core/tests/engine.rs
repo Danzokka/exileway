@@ -319,7 +319,7 @@ fn versions_of_an_old_engine_are_measured_again_or_marked() {
 
     // O motor devolveria os números do build anterior para um arquivo cortado.
     fs::write(folder.join(format!("{}.xml", ats[0])), &xml[..xml.len() / 2]).unwrap();
-    assert_eq!(history::open(&mut tools, ats[0]).unwrap_err().code(), "file_failed");
+    assert_eq!(history::open(&mut tools, ats[0]).unwrap_err().code(), "build_unfinished");
     fs::remove_dir_all(&root).unwrap();
 }
 
@@ -623,6 +623,68 @@ fn a_hit_of_each_kind_matches_the_arithmetic_done_by_hand() {
     }
     // a pergunta não deixa nada mudado no build
     assert_eq!(hit(&mut tools, json!({ "Fire": 2300 }), false), fire);
+    fs::remove_dir_all(root.as_path()).unwrap();
+}
+
+#[test]
+#[ignore = "needs vendor/"]
+fn the_modifiers_of_the_player_stay_when_a_question_adds_others() {
+    const OWN: &str = r#"<Config activeConfigSet="1"><ConfigSet id="1" title="Default"><CustomModifierBlock title="Mine" enabled="true">+10 to Strength
+50% increased maximum Life</CustomModifierBlock><CustomModifierBlock title="Off" enabled="false">+500 to Strength</CustomModifierBlock></ConfigSet></Config></PathOfBuilding2>"#;
+    let (plain_root, mut plain) = class_tools("mods-none", "warrior", |xml| xml);
+    let (root, mut tools) = class_tools("mods", "warrior", |xml| xml.replace("</PathOfBuilding2>", OWN));
+    let base = |tools: &mut Tools| tools.calc(&[json!({ "name": "base" })]).unwrap().remove(0);
+    let number = |found: &Value, stat: &str| found[stat].as_f64().unwrap();
+    let (without, own) = (base(&mut plain), base(&mut tools));
+    assert!((10.0..100.0).contains(&(number(&own, "Str") - number(&without, "Str"))));
+
+    let more = json!({ "name": "more", "mods": "+100 to maximum Life\n+20% to Fire Resistance" });
+    let found = tools.calc(&[more.clone(), json!({ "name": "base" }), more.clone()]).unwrap();
+    // Os 100 de vida da pergunta valem 50 a mais com os 50% que são da pessoa: os dois contam juntos.
+    let alone = number(&plain.calc(&[more]).unwrap()[0], "Life") - number(&without, "Life");
+    assert_eq!(number(&found[0], "Life") - number(&own, "Life"), alone + 50.0);
+    assert_eq!(number(&found[0], "FireResist"), number(&own, "FireResist") + 20.0);
+    assert_eq!((&found[1], &found[2]), (&own, &found[0]));
+
+    let args = json!({ "hit": { "Fire": 3400 }, "after": false });
+    let hit = tools.call("explain_hit", &args).unwrap();
+    let changes = hit["changes"].as_array().unwrap();
+    assert!(changes.iter().any(|c| c["id"] == "resistance") && changes.iter().any(|c| c["id"] == "life"), "{hit}");
+    assert_eq!(tools.call("explain_hit", &args).unwrap(), hit);
+    assert_eq!(base(&mut tools), own);
+    for root in [plain_root, root] {
+        fs::remove_dir_all(root.as_path()).unwrap();
+    }
+}
+
+#[test]
+#[ignore = "needs vendor/"]
+fn an_empty_group_keeps_the_position_of_the_others() {
+    let root = root("empty-group");
+    let build = root.as_path().join("builds/monk.xml");
+    let gem = |name: &str| format!(r#"<Gem enabled="true" quality="0" count="1" level="15" nameSpec="{name}"/>"#);
+    let group = format!(r#"</Skill><Skill enabled="true" mainActiveSkill="1" set1="true" set2="true">{}"#, gem("Fireball"));
+    let xml = witch(&format!("{}{group}", gem("Spark"))).replace("<Skill enabled", r#"<Skill enabled="true"/><Skill enabled"#);
+    fs::write(&build, xml.replacen(r#"mainSocketGroup="1""#, r#"mainSocketGroup="2""#, 1)).unwrap();
+    let mut tools = Tools::new(root.clone());
+    // Vazio, Spark, vazio, Fireball: o app e o motor contam as mesmas posições.
+    let character = tools.call("character", &json!({})).unwrap();
+    assert_eq!((&character["main_skill"]["gems"][0]["name"], character["skills"].as_array().unwrap().len()), (&json!("Spark"), 4));
+    let found = tools.calc(&[json!({ "name": "base" }), json!({ "name": "four", "group": 4 })]).unwrap();
+    assert_eq!((&found[0]["skill"], &found[1]["skill"]), (&json!("Spark"), &json!("Fireball")));
+    // A gema de nível maior entra no lugar da Spark, e não da Fireball.
+    let higher = tools.call("simulate", &json!({ "gem_level": 20 })).unwrap();
+    assert_eq!(higher["changes"]["CombinedDPS"]["before"], found[0]["CombinedDPS"]);
+    assert!(higher["changes"]["CombinedDPS"]["after"].as_f64() > found[0]["CombinedDPS"].as_f64());
+    fs::write(root.as_path().join("settings.json"), r#"{ "build": "monk", "mainSkills": { "monk": { "group": 4, "gem": "Fireball" } } }"#)
+        .unwrap();
+    assert_eq!(tools.calc(&[json!({ "name": "base" })]).unwrap()[0]["skill"], "Fireball");
+
+    // Um arquivo pela metade é recusado, e não medido com o que sobrou do anterior.
+    fs::write(&build, &xml[..xml.len() / 2]).unwrap();
+    assert_eq!(tools.calc(&[json!({ "name": "base" })]).unwrap_err().code(), "build_unfinished");
+    fs::write(&build, &xml).unwrap();
+    assert!(tools.calc(&[json!({ "name": "base" })]).is_ok());
     fs::remove_dir_all(root.as_path()).unwrap();
 }
 

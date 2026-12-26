@@ -280,6 +280,7 @@ const PT = {
     set_does_not_fit: 'Essas peças não cabem juntas: duas disputam o mesmo espaço.',
     does_not_fit: 'Não cabe em nenhum espaço do personagem.',
     build_unreadable: 'Não consegui ler o build {path}.',
+    build_unfinished: 'O arquivo do build está pela metade: {path}. Salve de novo no PoB.',
     build_invalid: 'O arquivo do build está com defeito. Salve de novo no PoB.',
     no_main_skill: 'O build não tem gemas na skill principal.',
     hit_impossible: 'Com as suas defesas de hoje, dano de {element} nenhum passa nesse valor. Confira o número ou marque “Antes das defesas”.',

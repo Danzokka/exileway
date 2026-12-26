@@ -16,7 +16,7 @@ function stageItems(stage) {
 const sameItem = item => { const mine = D.gear[item.slot]; return !!mine && (mine.name === item.name || item.rarity !== 'Unique' && mine.base === item.name); };
 /* skills of the stage, the main one first, with what the character still lacks */
 function stageSkills(stage) {
-  const owned = new Map(D.groups.map(g => [g.gems[0].name, new Set(g.gems.map(x => x.name))]));
+  const owned = new Map(filledGroups().map(g => [g.gems[0].name, new Set(g.gems.map(x => x.name))]));
   return stage.skills.map(s => ({ ...s, has: owned.has(s.name), supports: s.supports.map(name => ({ name, has: !!owned.get(s.name)?.has(name) })) }))
     .map(s => ({ ...s, lack: (s.has ? 0 : 1) + s.supports.filter(x => !x.has).length })).sort((a, b) => (b.name === mainGem().name) - (a.name === mainGem().name) || !!b.lack - !!a.lack);
 }

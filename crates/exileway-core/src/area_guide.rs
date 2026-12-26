@@ -1,7 +1,7 @@
 //! O que a pessoa já pegou em cada área, por personagem, e as notas dela sobre mapas e tablets.
 
 use crate::areas::{self, Kind};
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_or_default, write_atomic};
 use crate::{Error, Result, Root};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -70,7 +70,7 @@ pub fn open(root: &Root, change: Option<Change>) -> Result<Saved> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(FILE);
-    let mut saved: Saved = if file.exists() { read_json(&file)? } else { Saved::default() };
+    let mut saved: Saved = read_or_default(&file)?;
     match change {
         None => return Ok(saved),
         Some(Change::Mark { build, id, done }) => {

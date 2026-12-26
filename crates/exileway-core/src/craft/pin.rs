@@ -2,7 +2,7 @@
 
 use super::{Action, Cost, Measured, Mod, Route, Step, EXPENDABLE, MATTERS};
 use crate::item_tags::{kind, Piece, Tagged};
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_or_default, write_atomic};
 use crate::{prices, Error, Result, Root};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -198,7 +198,7 @@ pub fn open(root: &Root, text: &str, advice: &Value, change: Option<Change>) -> 
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(FILE);
-    let mut pinned: Option<Pinned> = if file.exists() { read_json(&file)? } else { None };
+    let mut pinned: Option<Pinned> = read_or_default(&file)?;
     let now = Measured::deserialize(advice).map_err(|e| invalid("item", &e.to_string()))?;
     let base = advice["base"].as_str().unwrap_or_default().to_string();
     let item = Tagged::read(&Piece { text: text.into(), base }).ok_or_else(|| invalid("text", "not a copied item"))?;

@@ -2,7 +2,7 @@
 //! O texto é de fora: aqui ele só é comparado, nunca obedecido.
 
 use crate::library::Names;
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_json, read_or_default, write_atomic};
 use crate::wishlist::Thing;
 use crate::{library, wishlist, Error, Result, Root};
 use exileway_pob::Item;
@@ -128,7 +128,7 @@ pub fn open(root: &Root, new: Option<Source>) -> Result<Option<View>> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(FILE);
-    let kept: Option<Notes> = if file.exists() { Some(read_json(&file)?) } else { None };
+    let kept: Option<Notes> = read_or_default(&file)?;
     let notes = match new {
         Some(source) => {
             let notes = accept(source)?;

@@ -1,14 +1,13 @@
 //! Versões do personagem ao longo do tempo: o que mudou de um save para o outro e o efeito nos números.
 
 use crate::library::{apart, folder_name, skill_changes, Skills};
-use crate::root::{modified_at, read_json, write_atomic};
+use crate::root::{modified_at, read_or_default, write_atomic};
 use crate::{Error, Result, Root, Settings, Tools};
-use exileway_pob::{Character, Item};
+use exileway_pob::{read_build, Character, Item};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -72,12 +71,7 @@ impl History {
 
     /// Um arquivo ilegível para aqui: começar outro por cima perderia as versões antigas.
     fn load(&self) -> Result<Log> {
-        let file = self.dir.join(INDEX);
-        if file.exists() {
-            read_json(&file)
-        } else {
-            Ok(Log { build: self.build.clone(), versions: Vec::new() })
-        }
+        Ok(Log { build: self.build.clone(), ..read_or_default(&self.dir.join(INDEX))? })
     }
 
     fn store(&self, log: &Log) -> Result<()> {
@@ -210,12 +204,8 @@ pub fn compare(tools: &mut Tools, from: u64, to: u64) -> Result<Value> {
     Ok(json!({ "from": old, "to": new, "changes": changes(&before, &after) }))
 }
 
-/// Recusa um save pela metade: o motor não reclama dele e devolve os números do build anterior.
 fn read_save(path: &Path) -> Result<(String, Character)> {
-    let xml = fs::read_to_string(path).map_err(Error::file(path))?;
-    if !xml.trim_end().ends_with("</PathOfBuilding2>") {
-        return Err(Error::file(path)(ErrorKind::InvalidData.into()));
-    }
+    let xml = read_build(path)?;
     let character = Character::from_xml(&xml)?;
     Ok((xml, character))
 }

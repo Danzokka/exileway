@@ -24,12 +24,12 @@ function changeProblem(change, build, gems) {
   if (gemLevel) { if (gems[0] !== gem) return { cannot: 'raise', name: gem }; if (mainGem().level >= gemLevel) return { cannot: 'gem_level', name: gem, level: mainGem().level }; }
   if (level && D.char.level >= level) return { cannot: 'level', level: D.char.level };
   if ((disable || nodes) && build !== D.build) return { cannot: 'build', name: build };
-  if (disable && !D.groups.some(g => g.gems[0].name === gem)) return { cannot: 'find', name: gem };
+  if (disable && !D.groups.some(g => g.gems[0]?.name === gem)) return { cannot: 'find', name: gem };
   return nodes?.every(id => D.tree.mine.includes(id)) ? { cannot: 'tree' } : null;
 }
 const wishProblem = error => error.cannot ? tr(`wishlist.cannot_${error.cannot}`, error) : errorText(error);
 /* o número do grupo muda quando a pessoa mexe nas gemas; o nome, não */
-const currentChange = change => change.disable ? { ...change, disable: [D.groups.findIndex(g => g.gems[0].name === change.gem) + 1] } : change;
+const currentChange = change => change.disable ? { ...change, disable: [D.groups.findIndex(g => g.gems[0]?.name === change.gem) + 1] } : change;
 const lacking = (now, before) => Object.fromEntries(ATTR().map(([k]) => { const by = x => Math.max(0, (x[`Req${k}`] || 0) - (x[k] || 0)); return [k, by(now) > by(before) ? by(now) : 0]; }));
 const gainOver = (now, before) => ({ dps: pct(now.CombinedDPS, before.CombinedDPS), ehp: pct(now.TotalEHP, before.TotalEHP), spirit: Math.round((now.SpiritUnreserved || 0) - (before.SpiritUnreserved || 0)) });
 

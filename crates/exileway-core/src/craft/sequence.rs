@@ -3,7 +3,7 @@
 use super::pin::invalid;
 use crate::item_tags::{kind, Piece, Tagged};
 use crate::prices::{self, Prices};
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_or_default, write_atomic};
 use crate::{Result, Root};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -477,7 +477,7 @@ pub fn open(
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let file = root.as_path().join(FILE);
-    let mut kept: Kept = if file.exists() { read_json(&file)? } else { Kept::default() };
+    let mut kept: Kept = read_or_default(&file)?;
     let read = read.map(|(text, advice)| Ok::<_, crate::Error>((State::read(text, advice)?, advice))).transpose()?;
 
     let clock = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |t| t.as_millis() as u64);
@@ -726,7 +726,7 @@ mod tests {
             see(&root, Some(&item("Rare", &format!("Track {i}"), &[LIFE])), None);
         }
         let file = root.as_path().join(FILE);
-        assert_eq!(read_json::<Kept>(&file).unwrap().items.len(), LOOSE);
+        assert_eq!(read_or_default::<Kept>(&file).unwrap().items.len(), LOOSE);
         fs::write(&file, "{ half").unwrap();
         let (text, advice) = item("Rare", "Test Track", &[LIFE]);
         assert_eq!(open(&root, Some((&text, &advice)), None, rated).unwrap_err().code(), "file_invalid");

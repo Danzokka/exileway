@@ -48,10 +48,37 @@ jobs:
           path: target/windows/exileway-setup.exe
           if-no-files-found: error
 
+  # Num Windows de verdade: instala numa pasta com acento e com letras de fora do idioma do sistema, mede um build e desinstala.
+  install:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: setup
+          path: setup
+      - shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $folder = "$env:RUNNER_TEMP\João Жук\ExileWay"
+          Start-Process -Wait setup\exileway-setup.exe -ArgumentList '/S', "/D=$folder"
+          New-Item -ItemType Directory -Force "$folder\builds" | Out-Null
+          Copy-Item crates\exileway-core\tests\monk.xml "$folder\builds\Invocação Жук.xml"
+          $told = & "$folder\exway.exe" --build "Invocação Жук" --json char | Out-String
+          $told
+          if ($LASTEXITCODE -or ($told | ConvertFrom-Json).Life -ne 809) { throw 'the installed engine did not measure the build' }
+          Start-Process -Wait "$folder\uninstall.exe" -ArgumentList '/S', "_?=$folder"
+          if (Test-Path "$folder\exway.exe") { throw 'the app is still there' }
+          if (-not (Test-Path "$folder\builds\Invocação Жук.xml")) { throw 'the build of the player is gone' }
+
   # The key exists only here, away from all the third-party code that the build runs.
   publish:
-    needs: build
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' }}
+    needs: install
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.install.result == 'success' }}
     runs-on: ubuntu-24.04
     environment: release
     permissions:

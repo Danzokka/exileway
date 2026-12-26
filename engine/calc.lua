@@ -1,7 +1,5 @@
--- Usage: luajit calc.lua jobs.json | luajit calc.lua --serve  (cwd = vendor/pob/src)
+-- Usage: luajit calc.lua, one JSON request per line in stdin  (cwd = vendor/pob/src)
 local json = require("dkjson")
-local serving = arg[1] == "--serve"
-local jobs = serving and { fix_whirling = os.getenv("POB_UNPATCHED") ~= "1" } or json.decode(io.open(arg[1]):read("*a"))
 -- current LuaJIT refuses the "#@" first line of the Path of Building files
 function dofile(path)
   local f = assert(io.open(path))
@@ -14,7 +12,7 @@ dofile("HeadlessWrapper.lua")
 collectgarbage("setpause", 200)
 
 -- Path of Building 0.26.0 does not flag Whirling Blades as a projectile, which leaves projectile damage out
-if jobs.fix_whirling then
+if os.getenv("POB_UNPATCHED") ~= "1" then
   local flags = data.skills.WhirlingBladesPlayer.statSets[1].baseFlags
   flags.attack, flags.projectile = true, true
 end
@@ -226,13 +224,24 @@ local function ignored_mods(item)
   return ignored
 end
 
+-- O Path of Building só lê `input.customMods` de quem não tem nenhum bloco próprio com texto, então os mods de uma pergunta
+-- entram num bloco depois dos da pessoa; sem texto, o bloco sai
+local asked = { title = "ExileWay", enabled = true }
+local function ask_mods(text)
+  local tab = build.configTab
+  local blocks = tab.configSets[tab.activeConfigSetId].customModsList
+  if blocks[#blocks] == asked then table.remove(blocks) end
+  asked.text = text
+  if text then blocks[#blocks + 1] = asked end
+end
+
 local function run(xml, job)
   if job.tree then xml = with_tree(xml, job.tree) end
   if job.passives or job.nodes then xml = with_nodes(xml, job) end
   if clean ~= xml then load_xml(xml) end
   clean = nil
   local groups, input = build.skillsTab.socketGroupList, build.configTab.input
-  local selected, level, auto, mods = build.mainSocketGroup, build.characterLevel, build.characterLevelAutoMode, input.customMods
+  local selected, level, auto = build.mainSocketGroup, build.characterLevel, build.characterLevelAutoMode
   local misfits, skipped, placed = {}, {}, {}
   for slot, text in pairs(job.items or {}) do
     local target = slot_named(slot)
@@ -251,7 +260,7 @@ local function run(xml, job)
     if not build.itemsTab:IsItemValidForSlot(item, slot) then misfits[#misfits + 1] = slot end
   end
   for key, value in pairs(job.config or {}) do input[key] = value end
-  if job.mods then input.customMods = job.mods end
+  if job.mods then ask_mods(job.mods) end
   if job.mods or job.config then build.configTab:BuildModList() end
   if job.level then
     build.characterLevel = job.level
@@ -323,7 +332,7 @@ local function run(xml, job)
     for i, enabled in pairs(disabled) do groups[i].enabled = enabled end
     build.mainSocketGroup, build.characterLevel, build.characterLevelAutoMode = selected, level, auto
     if job.mods then
-      input.customMods = mods
+      ask_mods()
       build.configTab:BuildModList()
     end
     clean = xml
@@ -1354,6 +1363,7 @@ local function in_fight(xml, body)
   end
   local ok, res = pcall(body, fight)
   for id, was in pairs(touched) do tab.input[id] = was[1] end
+  ask_mods()
   for _, was in pairs(undo) do was[1][was[2]] = was[3] end
   tab:BuildModList()
   stale = true
@@ -1590,7 +1600,7 @@ end
 -- Um golpe recebido: quanto cada defesa tirou, o que sobrou da vida e a menor mudança de cada defesa que deixaria a pessoa viva
 local function hit(xml, ask)
   return in_fight(xml, function(f)
-    local input, options, effects = build.configTab.input, fight_options(), fight_effects()
+    local options, effects = fight_options(), fight_effects()
     -- o jogo não disse quem bateu: monstro comum, sem penetração
     f.set("enemyIsBoss", "None")
     for _, t in ipairs({ "Fire", "Cold", "Lightning" }) do f.set("enemy" .. t .. "Pen", 0) end
@@ -1647,10 +1657,9 @@ local function hit(xml, ask)
     res.pools = { life = out.LifeRecoverable, energy_shield = out.EnergyShieldRecoveryCap, mana = out.ManaUnreserved }
     res.chances = { evade = out.EvadeChance or 0, block = out.EffectiveBlockChance or 0, deflect = out.DeflectChance or 0, deflected = out.DeflectEffect or 0 }
     if now.alive then return res end
-    local mods = input.customMods
     for _, change in ipairs(hit_changes(now.parts, out, now.lost)) do
       local function try(amount)
-        f.set("customMods", (mods and mods .. "\n" or "") .. change.template:gsub("#", amount))
+        ask_mods((change.template:gsub("#", amount)))
         f.measure()
         return endure(raws)
       end
@@ -1680,9 +1689,7 @@ local function emit(name, fn, ...)
 end
 
 local function batch(request)
-  local file = assert(io.open(request.build))
-  local xml = file:read("*a")
-  file:close()
+  local xml = request.xml
   -- a skill principal escolhida no app vale só aqui: o arquivo do build não muda
   if request.main then xml = xml:gsub('mainSocketGroup="%d+"', ('mainSocketGroup="%d"'):format(request.main), 1) end
   if part_of ~= xml then
@@ -1709,10 +1716,6 @@ local function batch(request)
   end
 end
 
-if not serving then
-  batch(jobs)
-  return
-end
 io.write("@@READY\n")
 io.flush()
 for line in io.lines() do

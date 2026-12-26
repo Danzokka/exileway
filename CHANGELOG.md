@@ -3,6 +3,9 @@
 ## Próxima versão
 
 - Terminal: `exway public` mostra o build no formato que uma página pública poderá usar, com classe, árvore, gemas, itens e números medidos, sem nome do personagem, conta, notas nem outro texto seu. Nada é enviado: ainda não existe site nem botão de publicar.
+- Modificadores personalizados do Path of Building: quem usa essa caixa via ganho zero ao testar um mod no app, nas sugestões e em Entender a morte. Agora os seus modificadores continuam valendo e o teste soma por cima. Um grupo de gemas vazio no build também não faz mais o app analisar a skill errada.
+- Builds com acento no nome, ou num usuário do Windows com acento, devem abrir normalmente. Se o Path of Building ainda estiver salvando, o app espera e usa a última cópia boa, e um arquivo cortado é recusado em vez de medido.
+- Craft: um mod de duas linhas conta como um só, e o cartão não diz mais que o item está cheio quando ainda cabe um mod.
 - Idioma: em Configurações, escolha português, inglês ou seguir o sistema. Vale na hora em todas as telas, no painel do assistente e no cartão sobre o jogo, com números e datas no formato do idioma, sem perder o que você estava digitando. Se o jogo copiar um item em outro idioma, o app explica que precisa do texto em inglês.
 - O ícone da bandeja e o instalador falam português ou inglês. A bandeja segue a escolha de Configurações, na hora, e o instalador segue o Windows. O Livro-caixa agora exporta como `exileway-ledger.csv`, e o README ganhou uma versão em inglês.
 - Telas cheias: o E se guarda os testes da sessão e volta a qualquer um com um clique, a busca da Fila mostra a peça que você usa hoje, Mapas compara uma sessão com a outra e o Livro-caixa mostra o saldo dia a dia. Gemas e Troca de build não deixam mais um buraco no meio da tela.

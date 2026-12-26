@@ -8,7 +8,7 @@ mod process;
 mod query;
 mod scenario;
 
-pub use character::{paste_format, Character, Gem, Group};
+pub use character::{is_whole, paste_format, read_build, Character, Gem, Group};
 pub use engine::{single, Engine};
 pub use error::{Error, Rejection, Result};
 pub use item::Item;

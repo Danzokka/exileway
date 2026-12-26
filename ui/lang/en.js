@@ -280,6 +280,7 @@ const EN = {
     set_does_not_fit: 'These pieces do not fit together: two need the same slot.',
     does_not_fit: 'It does not fit in any slot of the character.',
     build_unreadable: 'Could not read the build {path}.',
+    build_unfinished: 'The build file is cut in the middle: {path}. Save it again in PoB.',
     build_invalid: 'The build file is damaged. Save it again in PoB.',
     no_main_skill: 'The build has no gems in the main skill.',
     hit_impossible: 'With your current defences, no {element} damage gets through at that value. Check the number or select “Before defences”.',

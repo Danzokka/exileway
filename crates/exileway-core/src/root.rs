@@ -1,13 +1,16 @@
 use crate::{Error, Result, Settings};
-use exileway_pob::Character;
+use exileway_pob::{read_build, Character};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::cmp::Reverse;
 #[cfg(target_os = "linux")]
 use std::ffi::OsString;
+use std::fs::File;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
-use std::{env, fs};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+use std::{env, fs, process};
 
 const MARKER: &str = "vendor/pob/src/HeadlessWrapper.lua";
 const SAVED_BUILDS: &str = "Documents/Path of Building (PoE2)/Builds";
@@ -138,9 +141,7 @@ impl Root {
         let dir = self.local_builds();
         let local = dir.join(format!("{name}.xml"));
         for saved in saved_builds().map(|d| d.join(format!("{name}.xml"))) {
-            if modified_at(&saved) > modified_at(&local) {
-                fs::create_dir_all(&dir).and_then(|()| fs::copy(&saved, &local)).map_err(Error::file(&saved))?;
-            }
+            bring(&saved, &local)?;
         }
         if local.exists() {
             Ok(local)
@@ -153,6 +154,26 @@ impl Root {
 impl AsRef<Path> for Root {
     fn as_ref(&self) -> &Path {
         &self.0
+    }
+}
+
+/// Traz um build do Path of Building quando ele é mais novo, com a data do save.
+fn bring(saved: &Path, local: &Path) -> Result<()> {
+    // A data vem antes do texto: se outro save chegar no meio, a próxima leitura traz de novo.
+    let date = |file: &Path| fs::metadata(file).and_then(|data| data.modified()).ok();
+    let newer = date(saved);
+    if newer <= date(local) {
+        return Ok(());
+    }
+    match read_build(saved) {
+        Ok(xml) => {
+            let dir = local.parent().unwrap_or(local);
+            fs::create_dir_all(dir).map_err(Error::file(dir))?;
+            replace(local, xml.as_bytes(), newer)
+        }
+        // Um save pela metade não troca a última cópia boa; a próxima leitura tenta de novo.
+        Err(exileway_pob::Error::UnfinishedBuild { .. }) if local.exists() => Ok(()),
+        Err(error) => Err(error.into()),
     }
 }
 
@@ -216,15 +237,42 @@ pub(crate) fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     serde_json::from_slice(&bytes).map_err(|source| Error::InvalidFile { path: path.into(), source })
 }
 
+/// O que está guardado, ou o padrão quando ainda não há arquivo. Outra falha não passa por "não há": gravar por cima perderia tudo.
+pub(crate) fn read_or_default<T: DeserializeOwned + Default>(path: &Path) -> Result<T> {
+    match read_json(path) {
+        Err(Error::File { source, .. }) if source.kind() == ErrorKind::NotFound => Ok(T::default()),
+        read => read,
+    }
+}
+
 /// Replaces the file in one step, so a reader never sees half of it.
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
-    let temporary = path.with_extension("tmp");
-    fs::write(&temporary, bytes).and_then(|()| fs::rename(&temporary, path)).map_err(Error::file(path))
+    replace(path, bytes, None)
+}
+
+fn replace(path: &Path, bytes: &[u8], date: Option<SystemTime>) -> Result<()> {
+    // O app, o servidor MCP e cada thread gravam no seu próprio arquivo antes de trocar.
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let temporary = path.with_extension(format!("{}-{}.tmp", process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    let write = || {
+        let mut file = File::create(&temporary)?;
+        file.write_all(bytes)?;
+        date.map_or(Ok(()), |date| file.set_modified(date))?;
+        // Sem isto, uma queda de energia pode deixar o nome certo num arquivo vazio.
+        file.sync_all()?;
+        drop(file);
+        fs::rename(&temporary, path)
+    };
+    write().map_err(|source| {
+        let _ = fs::remove_file(&temporary);
+        Error::file(path)(source)
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     #[test]
     fn class_and_level_come_from_the_build_tag() {
@@ -234,6 +282,61 @@ mod tests {
         assert_eq!(who(shadow), Some(("Infiltrator".into(), 90)));
         assert_eq!(who(r#"<Build className="Ranger" ascendClassName="None" level="1"/>"#), Some(("Ranger".into(), 1)));
         assert_eq!(who("<Tree/>"), None);
+    }
+
+    fn folder(name: &str) -> PathBuf {
+        let dir = env::temp_dir().join(format!("exileway-root-{name}-{}", process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn half_a_save_never_replaces_the_last_good_copy() {
+        let dir = folder("bring");
+        let (saved, local) = (dir.join("saved.xml"), dir.join("builds/Ana.xml"));
+        let build = |level: u32| format!(r#"<PathOfBuilding2><Build level="{level}"/></PathOfBuilding2>"#);
+        let save = |text: &str, second: u64| {
+            fs::write(&saved, text).unwrap();
+            File::options().write(true).open(&saved).unwrap().set_modified(UNIX_EPOCH + Duration::from_secs(second)).unwrap();
+            bring(&saved, &local)
+        };
+        assert!(save(&build(1)[..20], 1).is_err() && !local.exists());
+        save(&build(1), 2).unwrap();
+        assert_eq!((fs::read_to_string(&local).unwrap(), modified_at(&local)), (build(1), Some(2000)));
+        save(&build(2)[..20], 3).unwrap();
+        assert_eq!(fs::read_to_string(&local).unwrap(), build(1));
+        save(&build(2), 4).unwrap();
+        assert_eq!(fs::read_to_string(&local).unwrap(), build(2));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn two_writers_never_take_the_file_of_each_other() {
+        let dir = folder("writers");
+        let file = dir.join("ledger.json");
+        std::thread::scope(|scope| {
+            for text in ["a", "b", "c", "d"].map(|letter| letter.repeat(5000)) {
+                let file = &file;
+                scope.spawn(move || (0..20).for_each(|_| write_atomic(file, text.as_bytes()).unwrap()));
+            }
+        });
+        let left = fs::read_to_string(&file).unwrap();
+        assert!(left.len() == 5000 && left.bytes().all(|b| b == left.as_bytes()[0]));
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_a_missing_file_counts_as_nothing_saved() {
+        let dir = folder("default");
+        let file = dir.join("list.json");
+        assert_eq!(read_or_default::<Vec<u32>>(&file).unwrap(), Vec::<u32>::new());
+        fs::write(&file, "[1").unwrap();
+        assert!(matches!(read_or_default::<Vec<u32>>(&file), Err(Error::InvalidFile { .. })));
+        // Um caminho que existe e não abre não é "não há arquivo".
+        assert!(matches!(read_or_default::<Vec<u32>>(&dir), Err(Error::File { .. })));
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

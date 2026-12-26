@@ -5,6 +5,9 @@ Versions before this file exist only in [Portuguese](CHANGELOG.md).
 ## Next version
 
 - Terminal: `exway public` prints the build in the format a public page may use, with class, tree, gems, items and measured numbers, without the character name, account, notes or any other text of yours. Nothing is sent: there is no site and no publish button yet.
+- Path of Building custom modifiers: anyone using that box saw zero gain when testing a mod in the app, in the suggestions and in Explain a death. Your modifiers now stay in effect and the test adds on top of them. An empty gem group in the build also no longer makes the app analyse the wrong skill.
+- Builds with accents in the name, or under a Windows user with accents, should open normally. If Path of Building is still saving, the app waits and uses the last good copy, and a file cut in the middle is refused instead of measured.
+- Craft: a mod with two lines counts as one, and the card no longer says the item is full when there is still room for a mod.
 - Language: in Settings, choose Portuguese, English or follow the system. It applies at once to every screen, the assistant panel and the in-game card, with numbers and dates in the format of the language, without losing what you were typing. If the game copies an item in another language, the app explains that it needs the English text.
 - The tray icon and the installer speak Portuguese or English. The tray follows your choice in Settings, at once, and the installer follows Windows. The Ledger now exports as `exileway-ledger.csv`, and the README has an English version.
 - Full screens: What if keeps the tests of the session and goes back to any of them with one click, the Upgrade queue search shows the piece you wear today, Maps compares one session with another and the Ledger shows the balance day by day. Gems and Build switch no longer leave a hole in the middle of the screen.

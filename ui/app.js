@@ -27,6 +27,8 @@ const RESIST_CAP = 75;
 const color = name => `var(--${name})`;
 const tip = (...parts) => parts.map(p => String(p).replace(/\|/g, '/')).join('|');
 const mainGroup = () => D.groups[D.main - 1];
+/* um grupo vazio do Path of Building conta na posição dos outros, mas não aparece */
+const filledGroups = () => D.groups.filter(g => g.gems.length);
 const mainGem = () => mainGroup().gems[0];
 const stageAt = name => D.stages.find(s => s.name === name);
 const cleanName = name => String(name).replace(/\s*\(.*\)$/, '');

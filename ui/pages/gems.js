@@ -31,9 +31,9 @@ const notesPanel = () => D.notes.length ? panel(tr('gems.game_notes'), `<p class
 const skillRow = g => { const i = D.groups.indexOf(g), [skill, ...supports] = g.gems; return `<button type="button" class="li skl" data-i="${i}" aria-pressed="false">${gemPic(skill.name)}<span class="t2"><span class="b">${esc(skill.name)}</span> <span class="m">${tr('common.level_n', { level: skill.level })}</span></span><span class="sup">${supports.map(supportDot).join('')}</span><span class="r">${g.spirit > 0 ? `<span class="b">${fmt(g.spirit)}</span> <span style="display:inline-block;vertical-align:-3px">${tinted('k_spirit', 'spirit')}</span>` : g.dps > 1 ? `<span class="b">${fmt(g.dps)}</span> <span style="display:inline-block;vertical-align:-3px">${tinted('k_dps', 'ac')}</span>` : ''}</span></button>`; };
 
 PAGES.gems = {
-  top: () => `<span class="m">${plural(D.groups.length, 'skill')}</span><span class="sp"></span>${button(tr('character.test_swaps'), { icon: 'swap', data: 'data-go="lab"' })}`,
+  top: () => `<span class="m">${plural(filledGroups().length, 'skill')}</span><span class="sp"></span>${button(tr('character.test_swaps'), { icon: 'swap', data: 'data-go="lab"' })}`,
   html() {
-    const { base } = D, others = D.groups.filter((g, i) => i !== mainSpot()), reserving = others.filter(g => g.spirit > 0).sort((a, b) => b.spirit - a.spirit), weapon = others.filter(fromWeapon), rest = others.filter(g => !(g.spirit > 0) && !fromWeapon(g)).sort((a, b) => b.dps - a.dps);
+    const { base } = D, others = filledGroups().filter(g => g !== mainGroup()), reserving = others.filter(g => g.spirit > 0).sort((a, b) => b.spirit - a.spirit), weapon = others.filter(fromWeapon), rest = others.filter(g => !(g.spirit > 0) && !fromWeapon(g)).sort((a, b) => b.dps - a.dps);
     const reserved = base.Spirit - base.SpiritUnreserved, over = -base.SpiritUnreserved, tones = [100, 82, 66, 52, 40, 30], swaps = [...D.swaps].sort((a, b) => b.dps - a.dps);
     const spirit = reserving.map((g, i) => ({ value: g.spirit, color: `color-mix(in srgb, var(--spirit) ${tones[Math.min(i, 5)]}%, var(--bg3))`, label: esc(g.gems[0].name) }));
     const groups = [[tr('gems.others'), rest], [tr('gems.reserving'), reserving], [tr('gems.from_weapon'), weapon]].filter(([, l]) => l.length);

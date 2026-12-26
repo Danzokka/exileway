@@ -1,4 +1,4 @@
-use crate::root::{read_json, write_atomic};
+use crate::root::{read_json, read_or_default, write_atomic};
 use crate::tools::SHARED_KINDS;
 use crate::{Error, Result, Root};
 use exileway_pob::Group;
@@ -142,7 +142,7 @@ impl Settings {
     /// Falha quando um dos arquivos não pode ser gravado.
     pub fn save(&self, root: &Root) -> Result<()> {
         let file = root.as_path().join(FILE);
-        if file.exists() && read_json::<Settings>(&file).is_err() {
+        if read_or_default::<Settings>(&file).is_err() {
             let copy = root.as_path().join(DAMAGED);
             fs::copy(&file, &copy).map_err(Error::file(&copy))?;
         }
