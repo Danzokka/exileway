@@ -1,0 +1,11 @@
+{
+  // o nome entra no endereço gravado em cada app instalado: não mudar depois da primeira versão
+  "name": "exileway",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // sem registro de quem baixa
+  "observability": { "enabled": false },
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "exileway-releases" }]
+}

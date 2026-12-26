@@ -27,6 +27,7 @@ __pycache__/
 /engine/*.py
 !/engine/variant.py
 node_modules/
+.wrangler/
 /game-log.json
 /price-history.json
 /ledger.json

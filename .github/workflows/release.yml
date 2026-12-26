@@ -1,15 +1,25 @@
 name: release
 
 # A vX.Y.Z tag equal to the version in Cargo.toml builds the installer, signs it and publishes the release.
+# A etiqueta "installer" num PR gera só o instalador de teste, sem assinatura e sem publicar nada.
 on:
   push:
     tags: ['v*']
+  pull_request:
+    types: [labeled]
 
 permissions:
   contents: read
 
 jobs:
+  check:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/check.yml
+
   build:
+    needs: check
+    # no PR a conferência já roda sozinha, e aqui ela é pulada
+    if: ${{ !cancelled() && (needs.check.result == 'success' || github.event.label.name == 'installer') }}
     runs-on: ubuntu-24.04
     env:
       XWIN_ACCEPT_LICENSE: '1'
@@ -18,6 +28,7 @@ jobs:
         with:
           persist-credentials: false
       - name: The tag matches the version
+        if: github.ref_type == 'tag'
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, version $v"; exit 1; }
@@ -40,6 +51,7 @@ jobs:
   # The key exists only here, away from all the third-party code that the build runs.
   publish:
     needs: build
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     environment: release
     permissions:
@@ -60,3 +72,42 @@ jobs:
       - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file target/windows/notes.md target/windows/exileway-setup.exe target/windows/latest.json
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: vars.R2_BUCKET != ''
+        with:
+          name: signed
+          path: |
+            target/windows/exileway-setup.exe
+            target/windows/exileway-setup.exe.sig
+            target/windows/notes.md
+            target/windows/latest.json
+          if-no-files-found: error
+
+  # Job à parte: uma falha no R2 não atrapalha a release do GitHub e pode ser repetida sozinha.
+  publish-r2:
+    needs: publish
+    if: vars.R2_ACCOUNT_ID != '' && vars.R2_BUCKET != '' && vars.R2_PUBLIC_URL != ''
+    runs-on: ubuntu-24.04
+    env:
+      # `if` não lê segredos: aqui fica só se eles existem, nunca o valor
+      R2_READY: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
+    steps:
+      - if: env.R2_READY != 'true'
+        run: echo "::warning::Faltam os segredos do R2; nada foi publicado lá."
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: env.R2_READY == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: env.R2_READY == 'true'
+        with:
+          name: signed
+          path: target/windows
+      - run: python3 scripts/publish_r2.py
+        if: env.R2_READY == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}

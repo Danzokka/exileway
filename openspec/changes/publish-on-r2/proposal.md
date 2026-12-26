@@ -15,5 +15,5 @@ O código vai ficar privado, e os apps instalados buscam atualização nas relea
 ### Modified Capabilities
 
 ## Impact
-- `.github/workflows/release.yml`, `scripts/sign.sh`, `tauri.conf.json`, README.
+- `.github/workflows/release.yml` e `check.yml`, `scripts/publish_r2.py`, `delivery/`, `tauri.conf.json`, README.
 - Conta Cloudflare com R2 e Workers.

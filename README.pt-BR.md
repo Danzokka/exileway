@@ -93,13 +93,14 @@ Linux ou WSL, com Rust, gcc, make, `libwebkit2gtk-4.1-dev` e `libgtk-3-dev`.
 | `crates/exileway-assistant` | agente de IA e servidor MCP |
 | `crates/exileway-cli` | o `exway` |
 | `app/src-tauri` | a janela, o atalho, a janela sobre o jogo e o atualizador |
+| `delivery` | o Worker da Cloudflare que vai entregar o instalador, ainda não ligado, e o [passo a passo](delivery/RUNBOOK.md) |
 | `ui` | as telas; `lang/` tem os textos em português e em inglês, `strings.js` dá nome aos códigos do Rust e `notes.json` guarda o que o Path of Building não calcula, com a condição, a fonte e a versão de cada nota |
 
 Instalador: `scripts/package.sh`, com `cargo-xwin`, `mingw-w64`, `nsis` e `rsync`. Depois de um patch que mude a árvore: `python3 ui/tree_data.py && python3 ui/assets.py`.
 
 ### Publicar
 
-Suba a versão em `Cargo.toml`, descreva em `CHANGELOG.md` e `CHANGELOG.en.md` e envie o tag `vX.Y.Z`. O GitHub Actions gera, assina e publica; os apps instalados atualizam a partir daí.
+Suba a versão em `Cargo.toml`, descreva em `CHANGELOG.md` e `CHANGELOG.en.md` e envie o tag `vX.Y.Z`. O GitHub Actions gera, assina e publica; os apps instalados atualizam a partir daí. Os testes precisam passar antes. A etiqueta `installer` num PR gera um instalador de teste, sem assinatura, e o deixa nos arquivos daquela execução.
 
 ## Roteiro
 

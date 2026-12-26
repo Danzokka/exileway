@@ -93,13 +93,14 @@ Linux or WSL, with Rust, gcc, make, `libwebkit2gtk-4.1-dev` and `libgtk-3-dev`. 
 | `crates/exileway-assistant` | AI agent and MCP server |
 | `crates/exileway-cli` | the `exway` command |
 | `app/src-tauri` | the window, the shortcut, the window over the game and the updater |
+| `delivery` | the Cloudflare Worker that will deliver the installer, not connected yet, and its [runbook](delivery/RUNBOOK.md) (in Portuguese) |
 | `ui` | the screens; `lang/` has the texts in Portuguese and English, `strings.js` names the codes that come from Rust, and `notes.json` holds what Path of Building does not calculate, with the condition, source and version of each note |
 
 Installer: `scripts/package.sh`, with `cargo-xwin`, `mingw-w64`, `nsis` and `rsync`. After a patch that changes the tree: `python3 ui/tree_data.py && python3 ui/assets.py`.
 
 ### Publishing
 
-Raise the version in `Cargo.toml`, describe it in `CHANGELOG.md` and `CHANGELOG.en.md` and push the tag `vX.Y.Z`. GitHub Actions builds, signs and publishes; installed apps update from there.
+Raise the version in `Cargo.toml`, describe it in `CHANGELOG.md` and `CHANGELOG.en.md` and push the tag `vX.Y.Z`. GitHub Actions builds, signs and publishes; installed apps update from there. The checks must pass first. The `installer` label on a pull request builds a test installer, unsigned, and leaves it in the files of that run.
 
 ## Roadmap
 

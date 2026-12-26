@@ -2,6 +2,8 @@
 
 Leva umas duas horas, com o jogo aberto a partir da parte 3. Faça na ordem: cada parte usa o que a anterior deixou pronto. Marque o que passou e, no que falhar, anote a versão, a tela e o que apareceu. Pode mandar print, mas confira antes se não aparece conversa nem o nome da sua conta.
 
+**O instalador:** no PR, em Checks → release → Summary → Artifacts, baixe `setup`. Ele não é assinado, então o Windows avisa: clique em Mais informações e em Executar assim mesmo.
+
 **Antes:** faça uma cópia da pasta `%LOCALAPPDATA%\Programs\ExileWay` (ou `PoE2Lab`, se ainda for a antiga). O jogo precisa estar em inglês.
 
 ## 1. Instalar e atualizar (15 min)

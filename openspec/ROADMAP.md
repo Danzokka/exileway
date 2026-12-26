@@ -10,7 +10,7 @@ Fechar o que já está pronto e publicar.
 |---|---|---|---|
 | [`clipboard-on-keypress`](changes/clipboard-on-keypress/proposal.md) | Ler a área de transferência só quando a pessoa apertar | #1 | falta conferir no jogo |
 | [`rename-to-exileway`](changes/rename-to-exileway/proposal.md) | Nome ExileWay, com passagem de quem usava o antigo | #26 | falta marca e uma atualização real |
-| [`publish-on-r2`](changes/publish-on-r2/proposal.md) | Publicar no Cloudflare R2 e fechar o código | #27 | token da Cloudflare |
+| [`publish-on-r2`](changes/publish-on-r2/proposal.md) | Publicar no Cloudflare R2 e fechar o código | #27 | código pronto; falta a conta da Cloudflare ([passo a passo](../delivery/RUNBOOK.md)) |
 
 ## 0.3.0
 
