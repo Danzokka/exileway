@@ -78,6 +78,22 @@ struct Reached {
     at: String,
 }
 
+/// Uma morte da pessoa, com o que o log diz dela: nunca o golpe nem quem bateu.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Death {
+    /// Hora no relógio da pessoa; é também o que identifica a morte.
+    pub at: String,
+    /// Área; vazia quando o log não diz.
+    pub area: Option<String>,
+    /// Nível dos monstros dela.
+    pub area_level: Option<u32>,
+    /// Nível do personagem naquela hora.
+    pub level: Option<u32>,
+    /// Builds ligados ao personagem que morreu.
+    #[serde(skip)]
+    pub builds: Vec<String>,
+}
+
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct Saved {
@@ -217,7 +233,52 @@ impl GameLog {
         });
         let areas: BTreeMap<&str, Place> = ids.map(|id| (id, known.get(id).cloned().unwrap_or_else(|| Place::guess(id)))).collect();
         let names: BTreeSet<&String> = self.saved.names.values().filter(|name| !name.is_empty()).collect();
-        Ok(json!({ "state": state, "names": names, "last": self.saved.last, "events": self.saved.events, "areas": areas }))
+        // Os eventos antigos são cortados, e o último nível pode ser um deles.
+        let levels: BTreeMap<&String, &Reached> = self.saved.levels.iter().filter(|(name, _)| names.contains(name)).collect();
+        Ok(json!({
+            "state": state, "names": names, "levels": levels, "last": self.saved.last, "events": self.saved.events, "areas": areas,
+        }))
+    }
+
+    /// A morte mais nova de um personagem da pessoa; nada com a leitura desligada.
+    ///
+    /// # Errors
+    ///
+    /// Falha quando o log ou o que foi guardado não pode ser lido.
+    pub fn last_death(&mut self) -> Result<Option<Death>> {
+        self.mend()?;
+        if self.refresh()? != "on" {
+            return Ok(None);
+        }
+        let events = &self.saved.events;
+        let found = events.iter().enumerate().rev().find_map(|(index, dated)| match &dated.event {
+            Event::Death { name } if self.is_mine(name) => Some((index, &dated.at, name)),
+            _ => None,
+        });
+        let Some((index, at, name)) = found else { return Ok(None) };
+        let area = events[..index].iter().rev().find_map(|dated| match &dated.event {
+            Event::Area { id, level, .. } => Some(Some((id, *level))),
+            Event::Opened { .. } => Some(None),
+            _ => None,
+        });
+        let area = area.flatten();
+        let reached = events[..index].iter().rev().find_map(|dated| match &dated.event {
+            Event::Level { name: who, level, .. } if who == name => Some(*level),
+            _ => None,
+        });
+        let known = self.saved.levels.get(name).filter(|reached| reached.at <= *at).map(|reached| reached.level);
+        let places = self.places.get_or_init(|| areas::load(&self.data));
+        Ok(Some(Death {
+            at: at.clone(),
+            area: area.map(|(id, _)| places.get(id).cloned().unwrap_or_else(|| Place::guess(id)).name),
+            area_level: area.map(|(_, level)| level),
+            level: reached.or(known),
+            builds: self.saved.names.iter().filter(|(_, who)| *who == name).map(|(build, _)| build.clone()).collect(),
+        }))
+    }
+
+    fn is_mine(&self, name: &str) -> bool {
+        self.saved.names.values().any(|mine| mine == name)
     }
 
     /// Lê o que há de novo quando a leitura está ligada, e diz como ela está.
@@ -253,7 +314,7 @@ impl GameLog {
         Ok(json!({ "state": state, "id": id, "name": place.name }))
     }
 
-    /// Pedidos de compra e trocas aceitas que chegaram desde a última vez, com o app já aberto.
+    /// Pedidos de compra, trocas aceitas e mortes da pessoa que chegaram desde a última vez, com o app já aberto.
     ///
     /// # Errors
     ///
@@ -339,8 +400,13 @@ impl GameLog {
         }
         if live {
             // As telas também leem o log, então o que serve de aviso espera aqui por quem avisa.
-            self.news
-                .extend(found.iter().map(|d| &d.event).filter(|e| matches!(e, Event::Offer | Event::Trade { accepted: true })).cloned());
+            let news = |event: &&Event| match event {
+                Event::Offer | Event::Trade { accepted: true } => true,
+                Event::Death { name } => self.is_mine(name),
+                _ => false,
+            };
+            let news: Vec<Event> = found.iter().map(|dated| &dated.event).filter(news).cloned().collect();
+            self.news.extend(news);
         }
         if !same {
             // O log novo pode repetir o fim do que já foi lido; o resto só existe aqui.
@@ -606,6 +672,33 @@ mod tests {
         assert!(game.news().unwrap().is_empty());
         write(&offer);
         assert!(GameLog::open(&root).news().unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_newest_death_of_the_player_comes_with_what_the_log_knows() {
+        let (root, log) = folder("death");
+        let write = |text: &str| fs::OpenOptions::new().append(true).create(true).open(&log).unwrap().write_all(text.as_bytes()).unwrap();
+        let area = |id: &str, level: u32| line(&format!(r#"Generating level {level} area "{id}" with seed 7"#));
+        write(&format!("{LEVEL}\r\n{}{}", area("MapTestOnly", 80), line(": Tester has been slain.")));
+        let mut game = GameLog::open(&root);
+        assert_eq!(game.last_death().unwrap(), None);
+        game.allow(true).unwrap();
+        game.choose(log.to_str().unwrap()).unwrap();
+        // Sem ligar o personagem a um build, a morte pode ser de qualquer um do grupo.
+        assert_eq!(game.last_death().unwrap(), None);
+        game.claim("Mine", Some("Tester")).unwrap();
+        let old = game.last_death().unwrap().unwrap();
+        assert_eq!((old.area.as_deref(), old.area_level, old.level), (Some("Test Only"), Some(80), Some(90)));
+        assert_eq!(old.builds, ["Mine"]);
+        assert!(game.news().unwrap().is_empty(), "o que já estava no log não é novidade");
+
+        let later = |text: String| text.replace("03:20:00", "05:00:00");
+        write(&later(format!("{}{}", line(": Friend has been slain."), line(": Tester has been slain."))));
+        assert_eq!(game.news().unwrap(), [Event::Death { name: "Tester".into() }]);
+        assert_eq!(game.last_death().unwrap().unwrap().at, "2026/12/24 05:00:00");
+        assert_eq!(game.events().unwrap()["levels"]["Tester"]["level"], 90);
+        game.allow(false).unwrap();
+        assert_eq!(game.last_death().unwrap(), None);
     }
 
     #[test]

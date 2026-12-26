@@ -41,7 +41,7 @@ O GitHub já instala o app num Windows, numa pasta com acento, mede um build e d
 - [ ] Configurações → Log do jogo: permita a leitura. O seu personagem aparece com o nível certo.
 - [ ] Faça três mapas e entre no hideout entre eles. Sessão mostra três mapas e tempos que fazem sentido.
 - [ ] Volte ao mesmo mapa pelo portal: não conta outro mapa.
-- [ ] Se morrer: a morte aparece com a área certa. Copie os números do **Death Recap** em Entender a morte e tire um print do recap.
+- [ ] Se morrer: um aviso sem som aparece uma vez, sem tirar o foco do jogo nem travar a imagem, e o clique abre Entender a morte naquela morte, com a área certa e já medida. Tire um print do **Death Recap** inteiro, copie os números em “Tem o Death Recap?” e anote o tamanho da tela.
 - [ ] Se subir de nível: o app avisa que o save ficou para trás.
 - [ ] Atalho da área (defina um em Configurações): mostra a área em que você está.
 - [ ] Feche o jogo: o app avisa que a sessão terminou.

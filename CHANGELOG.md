@@ -2,6 +2,7 @@
 
 ## Próxima versão
 
+- Entender a morte agora se explica sozinha: com o log permitido, cada morte sua aparece com a área, os níveis e o tempo nela, e a mais nova já vem medida, com o maior golpe de cada tipo que você aguenta, o seu ponto mais fraco e o que mais o levanta. Um aviso sem som leva até ela, e dá para desligar. O log não diz o que matou você, então o app mostra o ponto fraco, não a causa. Tem o Death Recap? Digite o golpe, e o resultado fica guardado com aquela morte. Ler o recap por imagem ainda não existe.
 - Terminal: `exway public` mostra o build no formato que uma página pública poderá usar, com classe, árvore, gemas, itens e números medidos, sem nome do personagem, conta, notas nem outro texto seu. Nada é enviado: ainda não existe site nem botão de publicar.
 - Modificadores personalizados do Path of Building: quem usa essa caixa via ganho zero ao testar um mod no app, nas sugestões e em Entender a morte. Agora os seus modificadores continuam valendo e o teste soma por cima. Um grupo de gemas vazio no build também não faz mais o app analisar a skill errada.
 - Builds com acento no nome, ou num usuário do Windows com acento, devem abrir normalmente. Se o Path of Building ainda estiver salvando, o app espera e usa a última cópia boa, e um arquivo cortado é recusado em vez de medido.

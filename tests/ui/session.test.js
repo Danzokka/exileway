@@ -37,6 +37,13 @@ test('only the deaths and levels of the player count, with the area where they h
   assert.equal(read(events, '10:06', [])[0].deaths.length, 0);
 });
 
+test('a death knows the time in the area and the level of the character', () => {
+  const reach = (time, level) => ({ at: at(time), kind: 'level', name: 'Tester', level });
+  const events = [area('10:00', 'MapA', 3), death('10:02'), area('10:03', 'Den'), area('10:05', 'MapA', 3), reach('10:06', 91), death('10:07'), area('10:08', 'Town'), death('10:11')];
+  const [s] = sessionsIn({ events, areas, names: ['Tester'], levels: { Tester: { level: 90, at: at('09:00') } }, last: at('10:12') });
+  assert.deepEqual([...s.deaths.map(d => [d.id, d.reached, d.stayed / MIN].join(' '))], [`${at('10:02')} 90 2`, `${at('10:07')} 91 5`, `${at('10:11')} 91 3`]);
+});
+
 test('maps that kill the most come first', () => {
   const list = read([area('10:00', 'MapA', 1), area('10:04', 'MapA', 2, 82), area('10:10', 'MapB', 3), death('10:11')], '10:12'), rows = mapsIn(list);
   assert.deepEqual([...rows.map(m => m.name)], ['Beta', 'Alpha']);

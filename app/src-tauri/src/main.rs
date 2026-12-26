@@ -106,6 +106,8 @@ fn main() -> anyhow::Result<()> {
             commands::game_folder,
             commands::game_claim,
             commands::game_events,
+            commands::deaths,
+            commands::measure_death,
             commands::ledger,
             commands::stash,
             commands::export_ledger,

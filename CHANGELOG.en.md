@@ -4,6 +4,7 @@ Versions before this file exist only in [Portuguese](CHANGELOG.md).
 
 ## Next version
 
+- Explain a death now explains itself: with the log allowed, each of your deaths shows up with the area, the levels and the time there, and the newest is already measured, with the biggest hit of each type you survive, your weakest point and what raises it the most. A silent notice takes you to it, and you can turn it off. The log does not say what killed you, so the app shows the weak point, not the cause. Have the Death Recap? Enter the hit, and the result stays with that death. Reading the recap from a picture does not exist yet.
 - Terminal: `exway public` prints the build in the format a public page may use, with class, tree, gems, items and measured numbers, without the character name, account, notes or any other text of yours. Nothing is sent: there is no site and no publish button yet.
 - Path of Building custom modifiers: anyone using that box saw zero gain when testing a mod in the app, in the suggestions and in Explain a death. Your modifiers now stay in effect and the test adds on top of them. An empty gem group in the build also no longer makes the app analyse the wrong skill.
 - Builds with accents in the name, or under a Windows user with accents, should open normally. If Path of Building is still saving, the app waits and uses the last good copy, and a file cut in the middle is refused instead of measured.

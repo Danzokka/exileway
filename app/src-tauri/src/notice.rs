@@ -22,18 +22,32 @@ pub(crate) enum Kind {
     Price,
     Version,
     Patch,
+    Death,
 }
 
 /// Lê o log mesmo com a janela escondida, quando a página fica quase parada. Sem permissão, nada é lido.
 pub(crate) fn watch(app: &AppHandle) {
     let app = app.clone();
-    thread::spawn(move || loop {
-        thread::sleep(WATCH);
-        // O erro de leitura já aparece nas telas que usam o log.
-        let news = app.state::<Arc<Lab>>().game_log().news().unwrap_or_default();
-        if !news.is_empty() {
-            let offers = news.iter().filter(|event| matches!(event, Event::Offer)).count();
-            let _ = app.emit_to(MAIN_WINDOW, "game-news", json!({ "offer": offers, "trade": news.len() - offers }));
+    thread::spawn(move || {
+        let lab = Arc::clone(&app.state::<Arc<Lab>>());
+        let mut measured = None;
+        loop {
+            thread::sleep(WATCH);
+            // O erro de leitura já aparece nas telas que usam o log.
+            let news = lab.game_log().news().unwrap_or_default();
+            let death = lab.game_log().last_death().unwrap_or_default();
+            if !news.is_empty() {
+                let count = |wanted: fn(&Event) -> bool| news.iter().filter(|event| wanted(event)).count();
+                let (offers, deaths) = (count(|e| matches!(e, Event::Offer)), count(|e| matches!(e, Event::Death { .. })));
+                let news = json!({ "offer": offers, "trade": news.len() - offers - deaths, "deaths": deaths, "death": death });
+                let _ = app.emit_to(MAIN_WINDOW, "game-news", news);
+            }
+            // Uma tentativa por morte; se falhar, a tela diz por quê e deixa tentar de novo.
+            if let Some(death) = death.filter(|death| measured.as_ref() != Some(&death.at)) {
+                measured = Some(death.at.clone());
+                let lab = Arc::clone(&lab);
+                thread::spawn(move || lab.measure_death());
+            }
         }
     });
 }

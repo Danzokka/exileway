@@ -5,8 +5,8 @@ use crate::{look, native, presence};
 use exileway_assistant::{Effort, Scope};
 use exileway_core::library::Source;
 use exileway_core::{
-    area_guide, craft_guides, craft_video, history, item_tags, ledger, library, patch_feed, patch_notes, pin, prices, respec, sequence,
-    share, stash, stash_tab, wishlist, Build, Root, Settings,
+    area_guide, craft_guides, craft_video, deaths, history, item_tags, ledger, library, patch_feed, patch_notes, pin, prices, respec,
+    sequence, share, stash, stash_tab, wishlist, Build, Root, Settings,
 };
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
@@ -234,7 +234,21 @@ pub(crate) async fn game_allow(lab: Shared<'_>, allowed: bool) -> Result<()> {
 #[tauri::command]
 pub(crate) async fn game_forget(lab: Shared<'_>) -> Result<()> {
     let lab = lab.inner().clone();
-    blocking(move || Ok(lab.game_log().forget()?)).await
+    blocking(move || lab.forget_game()).await
+}
+
+/// O que está guardado de cada morte, depois do golpe que a tela manda guardar.
+#[tauri::command]
+pub(crate) async fn deaths(lab: Shared<'_>, recap: Option<deaths::Recap>) -> Result<BTreeMap<String, deaths::Record>> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(deaths::open(&lab.root(), recap)?)).await
+}
+
+/// Mede a morte mais nova, ou devolve o que já foi medido.
+#[tauri::command]
+pub(crate) async fn measure_death(lab: Shared<'_>) -> Result<Option<deaths::Record>> {
+    let lab = lab.inner().clone();
+    blocking(move || lab.measure_death()).await
 }
 
 #[tauri::command]

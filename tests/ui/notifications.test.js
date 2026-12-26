@@ -56,13 +56,24 @@ test('Desfazer is not joined, and what was not seen does not leave the list', ()
   assert.equal(p.ISLAND.log.at(-1).text, '2 pedidos de compra');
 });
 
-test('purchase requests, new versions and new patches start on, and silence keeps the list', () => {
+test('deaths, purchase requests, new versions and new patches start on, and silence keeps the list', () => {
   const p = page({ quietUntil: NOON + 1000 });
-  assert.deepEqual(Object.keys(p.state.notices).filter(kind => p.state.notices[kind].on), ['offer', 'version', 'patch']);
+  assert.deepEqual(Object.keys(p.state.notices).filter(kind => p.state.notices[kind].on), ['death', 'offer', 'version', 'patch']);
   p.notify('trade'); assert.equal(p.ISLAND.log.length, 0);
   p.notify('offer'); assert.deepEqual([p.sounds.length, p.ISLAND.log.length], [0, 1]);
   const kept = page({ notices: { offer: { on: false, volume: 10 } } });
   assert.deepEqual(list(kept.state.notices.offer), { on: false, volume: 10 });
+});
+
+test('a death is one quiet notice that opens that death', () => {
+  const p = page(), die = (at, area) => p.events['game-news']({ payload: { offer: 0, trade: 0, deaths: 1, death: { at, area } } });
+  die('2026/12/25 10:00:00', 'Alpha'); die('2026/12/25 10:00:30', 'Beta');
+  assert.deepEqual([list(texts(p)), p.sounds.length], [['Você morreu 2 vezes, a última em Beta; veja por quê'], 0]);
+  p.events['notice-opened']({ payload: 'death' });
+  assert.deepEqual(list(p.went), [['death', '2026%2F12%2F25%2010%3A00%3A30']]);
+  const off = page({ notices: { death: { on: false } } });
+  off.events['game-news']({ payload: { offer: 0, trade: 0, deaths: 1, death: { area: 'Alpha' } } });
+  assert.equal(off.sent.length, 0);
 });
 
 test('the click opens the screen of the notice', () => {

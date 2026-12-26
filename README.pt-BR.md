@@ -19,7 +19,7 @@ Instala em `%LOCALAPPDATA%\Programs\ExileWay`, sem administrador, e se atualiza 
 - **Path of Leveling**: a trilha mede cada próximo passo em cima do anterior. Personagem, Equipamento, Gemas, Árvore e Atlas mostram o que você tem, com o tier de cada mod, e comparam com o guia que você segue, lido do arquivo do planner do jogo ou de um Path of Building. Builds guardados reúne as referências de outras pessoas e mostra o que mudou em cada versão nova, e simula a troca da sua árvore até a de um deles, etapa por etapa.
 - **Histórico**: guarda no computador cada save que muda o personagem, mostra DPS, vida efetiva e nível ao longo do tempo e compara duas datas.
 - **Sessão e Mapas**: mapas por hora, tempo por mapa, tempo no hideout, mortes e níveis de cada sessão, e os mapas que mais matam você. Usa o log do jogo, com a sua permissão.
-- **Entender a morte**: digite o dano que o Death Recap mostrou e veja quanto cada defesa segurou e a menor mudança que deixaria você vivo.
+- **Entender a morte**: cada morte chega sozinha pelo log do jogo, com o ponto mais fraco do seu personagem e o que mais o levanta. Complete com o dano do Death Recap para ver quanto cada defesa segurou e a menor mudança que deixaria você vivo.
 - **Dano real**: escolha o alvo, a distância, o tempo batendo e o que você mantém ligado na luta, e veja a simulação ao longo do tempo com tudo o que ela supõe.
 - **E se**: muda mod, item, gema, suporte ou nível e vê o resultado na hora.
 - **Fila de upgrades e Comparar**: pesa cada mod possível de um espaço para o seu personagem, abre uma busca no trade com esses pesos e mede os itens que você copiar.
@@ -41,7 +41,7 @@ Instala em `%LOCALAPPDATA%\Programs\ExileWay`, sem administrador, e se atualiza 
 
 ### Log do jogo
 
-Se você permitir, o app lê o `Client.txt` que o jogo grava para saber o nível do seu personagem e avisar quando o save do Path of Building ficou para trás. Ele guarda nível, morte, área (com o número que o jogo dá a cada mapa aberto), troca, a hora em que o jogo abriu e fechou e o sinal de que houve um pedido de compra, sem o texto nem o nome. É daí que vêm os avisos de compra e de troca. As conversas são descartadas e nada disso sai da sua máquina. Dá para desligar e apagar em Configurações. Por enquanto só reconhece o jogo em inglês.
+Se você permitir, o app lê o `Client.txt` que o jogo grava para saber o nível do seu personagem e avisar quando o save do Path of Building ficou para trás. Ele guarda nível, morte, área (com o número que o jogo dá a cada mapa aberto), troca, a hora em que o jogo abriu e fechou e o sinal de que houve um pedido de compra, sem o texto nem o nome. É daí que vêm os avisos de compra, de troca e de morte. Com cada morte ele guarda também a medida do seu personagem e o golpe que você digitou. As conversas são descartadas e nada disso sai da sua máquina. Dá para desligar e apagar em Configurações. Por enquanto só reconhece o jogo em inglês.
 
 ### Junto com o jogo
 

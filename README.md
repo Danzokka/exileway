@@ -19,7 +19,7 @@ It installs to `%LOCALAPPDATA%\Programs\ExileWay`, without administrator rights,
 - **Path of Leveling**: Leveling measures each next step on top of the one before. Character, Gear, Gems, Passive tree and Atlas show what you have, with the tier of each mod, and compare it with the guide you follow, read from a file of the in-game planner or from a Path of Building. Saved builds keeps other people's builds for reference, shows what changed in each new version, and simulates moving your tree to one of theirs, stage by stage.
 - **History**: keeps every save that changes your character on your computer, shows DPS, effective HP and level over time, and compares two dates.
 - **Session and Maps**: maps per hour, time per map, time in the hideout, deaths and levels for each session, and the maps that kill you most. It uses the game log, with your permission.
-- **Explain a death**: enter the damage that the Death Recap showed and see how much each defence stopped, and the smallest change that would have kept you alive.
+- **Explain a death**: each death arrives on its own from the game log, with the weakest point of your character and what raises it the most. Add the damage from the Death Recap to see how much each defence stopped, and the smallest change that would have kept you alive.
 - **Real damage**: choose the target, the distance, how long you attack and what you keep active in the fight, and see the simulation over time with everything it assumes.
 - **What if**: change a mod, item, gem, support or level and see the result right away.
 - **Upgrade queue and Compare**: weighs every possible mod of a slot for your character, opens a trade search with those weights and measures the items you copy.
@@ -41,7 +41,7 @@ It installs to `%LOCALAPPDATA%\Programs\ExileWay`, without administrator rights,
 
 ### Game log
 
-If you allow it, the app reads the `Client.txt` that the game writes, to know the level of your character and tell you when your Path of Building save is out of date. It keeps levels, deaths, areas (with the number the game gives to each map you open), trades, the time the game opened and closed, and the fact that a purchase request arrived, without its text or the name. This is where purchase and trade notifications come from. Conversations are discarded, and none of this leaves your computer. You can turn it off and delete the data in Settings. For now it only understands the game in English.
+If you allow it, the app reads the `Client.txt` that the game writes, to know the level of your character and tell you when your Path of Building save is out of date. It keeps levels, deaths, areas (with the number the game gives to each map you open), trades, the time the game opened and closed, and the fact that a purchase request arrived, without its text or the name. This is where purchase, trade and death notifications come from. With each death it also keeps the measurement of your character and the hit you entered. Conversations are discarded, and none of this leaves your computer. You can turn it off and delete the data in Settings. For now it only understands the game in English.
 
 ### Alongside the game
 

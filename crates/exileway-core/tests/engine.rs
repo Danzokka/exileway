@@ -1,8 +1,9 @@
 //! Needs vendor/ from scripts/vendor.sh; run with --ignored.
 #![cfg(unix)]
 
+use exileway_core::game_log::Death;
 use exileway_core::library::{self, Source};
-use exileway_core::{history, planner, public_build, respec, sequence, Root, Tools};
+use exileway_core::{deaths, history, planner, public_build, respec, sequence, Root, Tools};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -636,6 +637,60 @@ fn a_hit_of_each_kind_matches_the_arithmetic_done_by_hand() {
     }
     // a pergunta não deixa nada mudado no build
     assert_eq!(hit(&mut tools, json!({ "Fire": 2300 }), false), fire);
+    fs::remove_dir_all(root.as_path()).unwrap();
+}
+
+#[test]
+#[ignore = "needs vendor/"]
+fn a_death_keeps_the_weak_point_of_the_character_of_that_day() {
+    let (root, mut tools) = class_tools("death", "warrior", |xml| xml);
+    let death = |at: &str, area_level: u32| Death {
+        at: at.into(),
+        area: Some("Test Only".into()),
+        area_level: Some(area_level),
+        level: Some(90),
+        builds: vec!["warrior".into()],
+    };
+    let record = deaths::measure(&mut tools, &death("2026/12/24 03:20:00", 80)).unwrap();
+    let measured = record.measured.clone().unwrap();
+    let found = &measured.found;
+    // Os limites são os mesmos que o Path of Building mostra contra um monstro comum.
+    let config = json!({ "enemyIsBoss": "None" });
+    let common = tools.calc(&[json!({ "name": "base", "config": config })]).unwrap().remove(0);
+    for (kind, most) in found["hits"].as_object().unwrap() {
+        close(most, common[format!("{kind}MaximumHitTaken")].as_f64().unwrap(), kind);
+    }
+    let hits = found["hits"].as_object().unwrap();
+    let weakest = found["weakest"].as_str().unwrap();
+    assert!(hits.values().all(|most| most.as_f64() >= hits[weakest].as_f64()), "{found}");
+    // 33% de frio com máximo de 75%: faltam 42.
+    assert_eq!(found["resists"]["Cold"], json!({ "now": 33, "missing": 42 }));
+
+    // A mudança dá o que promete, e um ponto a menos já dá menos.
+    let changes = found["changes"].as_array().unwrap();
+    let resistance = changes.iter().find(|c| c["id"] == "resistance").unwrap();
+    let with = |tools: &mut Tools, amount: i64| {
+        let mods = format!("+{amount}% to {weakest} Resistance");
+        let after = tools.calc(&[json!({ "name": "more", "config": config, "mods": mods })]).unwrap().remove(0);
+        after[format!("{weakest}MaximumHitTaken")].as_f64().unwrap()
+    };
+    let amount = resistance["amount"].as_i64().unwrap();
+    close(&resistance["most"], with(&mut tools, amount), "resistance");
+    assert!(with(&mut tools, amount - 1) < resistance["most"].as_f64().unwrap());
+    assert!(changes.windows(2).all(|pair| pair[0]["most"].as_f64() >= pair[1]["most"].as_f64()), "{changes:?}");
+
+    // O dano dos monstros sai dos dados do jogo, no nível da área de cada morte.
+    assert!((measured.monster.unwrap() - 333.78).abs() < 0.001);
+    let other = deaths::measure(&mut tools, &death("2026/12/24 04:00:00", 1)).unwrap().measured.unwrap();
+    assert_eq!((&other.found, other.monster.unwrap() < 10.0), (&measured.found, true));
+
+    // O personagem muda, a morte antiga não.
+    let build = root.as_path().join("builds/warrior.xml");
+    let better = fs::read_to_string(&build).unwrap().replacen("+100 to maximum Life", "+300 to maximum Life", 1);
+    fs::write(&build, better).unwrap();
+    assert_eq!(deaths::measure(&mut tools, &death("2026/12/24 03:20:00", 80)).unwrap(), record);
+    let newer = deaths::measure(&mut tools, &death("2026/12/24 05:00:00", 80)).unwrap().measured.unwrap();
+    assert!(newer.found["hits"][weakest].as_f64() > hits[weakest].as_f64());
     fs::remove_dir_all(root.as_path()).unwrap();
 }
 

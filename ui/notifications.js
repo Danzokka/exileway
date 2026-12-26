@@ -1,8 +1,9 @@
 /* avisos por tipo: na ilha com a janela na frente; atrás do jogo, pelo Windows e na lista dos não vistos */
 const NOTICE_JOIN_MS = 60e3;
 const priceNotice = names => () => { if (names.length === 1) return go('market', encodeURIComponent(names[0])); state.marketKind = FAVORITES; save(); go('market'); };
-/* `text` e `open` recebem os detalhes de cada aviso juntado; nenhum deles leva nome de jogador nem conversa */
+/* `text` e `open` recebem os detalhes de cada aviso juntado; nenhum deles leva nome de jogador nem conversa. A morte começa sem som: é só um lembrete para depois */
 const NOTICE_KINDS = {
+  death: { log: true, on: true, volume: 0, icon: navIcon('death').replace('class="nv"', 'class="g"'), tones: [392, 330], text: (n, details) => tr('notifications.text_death', { n, area: details.at(-1)?.area || tr('session.unknown_area').toLowerCase() }), open: details => () => go('death', encodeURIComponent(details.at(-1)?.at || '')) },
   offer: { log: true, on: true, icon: glyph('tag'), tones: [784, 1175], text: n => tr('notifications.text_offer', { n }), open: () => () => go('stash') },
   trade: { log: true, on: false, icon: glyph('swap'), tones: [523, 784], text: n => tr('notifications.text_trade', { n }), open: () => () => go('ledger') },
   price: { on: false, icon: glyph('star'), tones: [659, 988, 1319], text: (n, details) => n === 1 ? details[0].text : tr('notifications.text_price', { count: n }), open: details => priceNotice(details.map(d => d.name)) },
@@ -10,7 +11,7 @@ const NOTICE_KINDS = {
   patch: { on: true, icon: navIcon('patch').replace('class="nv"', 'class="g"'), tones: [440, 659], text: (n, details) => n === 1 ? details[0].text : tr('notifications.text_patch', { count: n }), open: details => () => openPatch(details.at(-1)?.id) }
 };
 const FIRST_VOLUME = 60, QUIET_MS = 3600e3;
-state.notices = Object.fromEntries(Object.entries(NOTICE_KINDS).map(([kind, { on }]) => [kind, { on, volume: FIRST_VOLUME, ...state.notices?.[kind] }]));
+state.notices = Object.fromEntries(Object.entries(NOTICE_KINDS).map(([kind, { on, volume = FIRST_VOLUME }]) => [kind, { on, volume, ...state.notices?.[kind] }]));
 state.targets = state.targets || {};
 
 const isQuiet = () => Date.now() < (state.quietUntil || 0);
@@ -37,7 +38,7 @@ function notify(kind, count = 1, detail) {
   // se o Windows recusar, o aviso continua na lista dos não vistos
   api.systemNotice(kind, msg.text).catch(() => {});
 }
-listen('game-news', ({ payload }) => ['offer', 'trade'].forEach(kind => notify(kind, payload[kind])));
+listen('game-news', ({ payload }) => { ['offer', 'trade'].forEach(kind => notify(kind, payload[kind])); notify('death', payload.deaths || 0, payload.death); });
 listen('notice-opened', ({ payload: kind }) => { const msg = ISLAND.log.find(m => m.kind === kind && m.run); if (msg) takeOffer(msg); else NOTICE_KINDS[kind].open([])(); });
 
 /* preço alvo por liga e favorito; `side` é de que lado do alvo o preço estava na última leitura e `day`, o dia do último aviso */

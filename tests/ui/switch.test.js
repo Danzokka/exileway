@@ -8,9 +8,9 @@ const person = (build, main = 1) => ({ build, modified: 1, main, base: {}, actio
 /* o app sem janela; cada pedido ao motor espera o teste responder */
 function app(files, names) {
   const asked = [], told = [], page = load(['util.js', 'app.js', ...files], ['state', 'useCharacter', 'labKey', ...names], {
-    window: { __TAURI__: { event: {}, core: { invoke: (name, args) => new Promise((answer, refuse) => asked.push({ name: args?.name || name, args: args?.args || args, answer, refuse })) } } },
+    window: { __TAURI__: { event: { listen: NOTHING }, core: { invoke: (name, args) => new Promise((answer, refuse) => asked.push({ name: args?.name || name, args: args?.args || args, answer, refuse })) } } },
     document: { addEventListener: NOTHING, querySelector: () => null, querySelectorAll: () => [] }, localStorage: { getItem: () => null, setItem: NOTHING }, structuredClone,
-    keepStash: NOTHING, browserCopy: () => '{}', ROUTE: { id: '' }, glyph: () => '', say: msg => told.push(msg), complain: text => told.push({ text }), route: NOTHING, go: NOTHING, paintCards: NOTHING,
+    keepStash: NOTHING, browserCopy: () => '{}', ROUTE: { id: '' }, SESSIONS: { list: [] }, glyph: () => '', say: msg => told.push(msg), complain: text => told.push({ text }), route: NOTHING, go: NOTHING, paintCards: NOTHING,
     coinPic: () => '', artOf: () => 'arte', LIVE_ENGINE: { collecting: false }, actionText: () => ({ title: '' }), slotName: s => s
   });
   page.useCharacter(person('A'));
