@@ -6,17 +6,22 @@ Leva umas duas horas, com o jogo aberto a partir da parte 3. Faça na ordem: cad
 
 **Antes:** faça uma cópia da pasta `%LOCALAPPDATA%\Programs\ExileWay` (ou `PoE2Lab`, se ainda for a antiga). O jogo precisa estar em inglês.
 
+O GitHub já instala o app num Windows, numa pasta com acento, mede um build e desinstala. O roteiro é para o que só dá para ver na tela e com o jogo.
+
 ## 1. Instalar e atualizar (15 min)
 - [ ] Instale por cima da versão que você usa. O personagem, os builds, as conversas e as escolhas continuam lá.
 - [ ] O instalador aparece no idioma do Windows.
 - [ ] Abra o app uma segunda vez: aparece a janela que já estava aberta, e não outra.
 - [ ] Configurações → Idioma → Seguir o sistema: o app usa o idioma do Windows.
 - [ ] As 27 telas do menu abrem sem ficar em branco.
+- [ ] Só se puder usar outra conta do Windows, sem personagem: Ver com um personagem de exemplo abre o app e o guia. Anote quanto demorou a primeira medição.
 
 ## 2. Personagem (10 min)
 - [ ] No Path of Building, mude algo e salve: o app mede de novo sozinho.
 - [ ] Troque de personagem no topo da barra da esquerda e volte: os números são os mesmos de antes.
 - [ ] Atualizar → siga os botões do Path of Building: os nomes dos botões são os mesmos que você vê.
+- [ ] Salve um build com acento no nome, como “Invocação 90”: ele abre e é medido.
+- [ ] Se você usa Custom Modifiers no Path of Building: o ganho de um mod testado no app não é zero.
 
 ## 3. Atalhos e cartão sobre o jogo (25 min)
 - [ ] Alt+X com o mouse num item: o cartão aparece e o jogo continua com o foco.
@@ -65,10 +70,11 @@ Leva umas duas horas, com o jogo aberto a partir da parte 3. Faça na ordem: cad
 - [ ] Pergunte “o que está segurando o meu dano?”. A resposta usa os números do app e diz o que leu.
 - [ ] Peça uma mudança: ela só entra no E se depois que você aprova.
 - [ ] Aperte Parar no meio de uma resposta: para, e a pergunta seguinte funciona.
+- [ ] Feche o app no meio de uma resposta: no Gerenciador de Tarefas não fica nenhum `claude`, `codex` ou `node` aberto por ele.
 - [ ] Crafts da liga → Guia de um vídeo: monte um guia, confira os nomes e os minutos com o vídeo e siga um passo no Alt+C.
 
 ## 9. Por último: desinstalar
-- [ ] O desinstalador aparece no idioma do Windows, remove o app e a abertura automática. O que você guardou (builds, histórico, livro-caixa) continua na pasta.
+- [ ] O desinstalador aparece no idioma do Windows, remove o app e a abertura automática. O que você guardou (builds, histórico, livro-caixa e as escolhas de Configurações) continua na pasta.
 
 ## O que mandar de volta
 Os itens que falharam, os prints do Death Recap, do histórico de vendas e das abas especiais do stash, e o `shortcut.log` se a cópia falhar.
