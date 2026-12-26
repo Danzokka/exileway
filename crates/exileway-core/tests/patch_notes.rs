@@ -1,7 +1,7 @@
 //! Notas inventadas contra os nomes de verdade do Path of Building. Precisa de vendor/; rode com --ignored.
 #![cfg(unix)]
 
-use exileway_core::patch_notes::{open, EngineState, Owner, Section, Source};
+use exileway_core::patch_notes::{open, Change, EngineState, Owner, Section, Source, View};
 use exileway_core::{Root, Tools};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -53,15 +53,25 @@ fn choose(root: &Root, hidden: &[&str]) {
     fs::write(root.as_path().join("settings.json"), json!({ "build": "Test", "hiddenFromAssistant": hidden }).to_string()).unwrap();
 }
 
-fn paste(root: &Root, text: &str) -> exileway_core::patch_notes::View {
-    open(root, Some(Source { text: text.into(), link: String::new(), at: 5 })).unwrap().unwrap()
+fn source(text: &str) -> Option<Change> {
+    Some(Change::Paste(Source { text: text.into(), link: String::new(), at: 5 }))
+}
+
+fn paste(root: &Root, text: &str) -> View {
+    open(root, source(text)).unwrap().patches.pop().unwrap()
+}
+
+/// O que o app já teria trazido do site.
+fn bring(root: &Root, posts: &Value) {
+    fs::create_dir_all(root.as_path().join("cache")).unwrap();
+    fs::write(root.as_path().join("cache/patch-notes.json"), json!({ "checked": 7, "posts": posts }).to_string()).unwrap();
 }
 
 #[test]
 #[ignore = "needs vendor/"]
 fn only_what_the_player_uses_is_shown_with_the_original_passage() {
     let root = root("points");
-    assert_eq!(open(&root, None).unwrap(), None);
+    assert!(open(&root, None).unwrap().patches.is_empty());
     let view = paste(&root, NOTES);
     assert_eq!((view.version.as_deref(), view.state), (Some("99.1.0"), EngineState::Behind));
     let points: Vec<_> = view.points.iter().map(|p| (p.section, p.name.as_str(), p.passages.join("|"))).collect();
@@ -81,7 +91,7 @@ fn only_what_the_player_uses_is_shown_with_the_original_passage() {
 
     let file = root.as_path().join("patch-notes.json");
     fs::write(&file, "{ half").unwrap();
-    assert!(open(&root, Some(Source { text: "x y".into(), link: String::new(), at: 6 })).is_err());
+    assert!(open(&root, source("x y")).is_err());
     assert_eq!(fs::read_to_string(&file).unwrap(), "{ half");
     fs::remove_dir_all(root.as_path()).unwrap();
 }
@@ -123,5 +133,39 @@ fn the_assistant_only_quotes_the_notes_and_only_sees_what_is_shared() {
     assert_eq!(tools.call("patch_point", &build).unwrap_err().code(), "build_not_found");
     // Nada mudou no que a pessoa guardou.
     assert!(fs::read_to_string(root.as_path().join("wishlist.json")).unwrap().contains("w1"));
+    fs::remove_dir_all(root.as_path()).unwrap();
+}
+
+#[test]
+#[ignore = "needs vendor/"]
+fn brought_patches_follow_the_character_and_live_beside_the_pasted_one() {
+    let root = root("feed");
+    let post = |id: u32, title: &str, text: &str| json!({ "id": id, "title": title, "at": id, "text": text, "read": false });
+    bring(&root, &json!([post(9, "99.1.1 Hotfix 2", "Fireball is louder."), post(8, "99.1.1", "Spark hums.\nFrostbolt is colder.")]));
+    paste(&root, NOTES);
+    let seen = |root: &Root, change| {
+        let patches = open(root, change).unwrap().patches;
+        patches.into_iter().map(|p| (p.id, p.version.unwrap(), p.read, p.points.len())).collect::<Vec<_>>()
+    };
+    let row = |id: &str, version: &str, read, points| (id.to_string(), version.to_string(), read, points);
+    let pasted = row("pasted", "99.1.0", true, 5);
+    assert_eq!(seen(&root, None), [row("9", "99.1.1 Hotfix 2", false, 0), row("8", "99.1.1", false, 1), pasted.clone()]);
+
+    // O personagem mudou: a conta é outra, sem buscar de novo.
+    fs::write(root.as_path().join("builds/Test.xml"), SAVE.replace("\"Spark\"", "\"Frostbolt\"").replace("Heft", "Fireball")).unwrap();
+    let now = seen(&root, Some(Change::Read("9".into())));
+    assert_eq!(now[..2], [row("9", "99.1.1 Hotfix 2", true, 1), row("8", "99.1.1", false, 2)]);
+
+    let mut tools = Tools::new(root.clone());
+    let told = tools.call("patch_notes", &json!({ "patch": "8" })).unwrap();
+    assert_eq!((&told["patch"], told["link"].as_str()), (&json!("8"), Some("https://pathofexile2.com/community/post/8")));
+    assert_eq!(told["other_patches"].as_array().unwrap().len(), 2);
+    assert_eq!(tools.call("patch_notes", &json!({})).unwrap()["patch"], "9");
+    assert_eq!(tools.call("patch_notes", &json!({ "patch": "1" })).unwrap_err().code(), "invalid_argument");
+    let mut point = |patch: &str| {
+        tools.call("patch_point", &json!({ "patch": patch, "name": "Frostbolt", "quote": "Frostbolt is colder", "meaning": "x" }))
+    };
+    assert_eq!(point("8").unwrap()["passage"], "Frostbolt is colder.");
+    assert_eq!(point("9").unwrap_err().code(), "not_in_notes");
     fs::remove_dir_all(root.as_path()).unwrap();
 }

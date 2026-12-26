@@ -113,6 +113,7 @@ fn main() -> anyhow::Result<()> {
             commands::pinned_route,
             commands::wishlist,
             commands::patch_notes,
+            commands::check_patches,
             commands::craft_history,
             commands::craft_guides,
             commands::check_craft_guide,

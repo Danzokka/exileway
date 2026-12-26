@@ -21,6 +21,7 @@ pub(crate) enum Kind {
     Trade,
     Price,
     Version,
+    Patch,
 }
 
 /// Lê o log mesmo com a janela escondida, quando a página fica quase parada. Sem permissão, nada é lido.

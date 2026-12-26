@@ -5,8 +5,8 @@ use crate::{look, native, presence};
 use exileway_assistant::{Effort, Scope};
 use exileway_core::library::Source;
 use exileway_core::{
-    area_guide, craft_guides, craft_video, history, item_tags, ledger, library, patch_notes, pin, prices, respec, sequence, share, stash,
-    stash_tab, wishlist, Build, Root, Settings,
+    area_guide, craft_guides, craft_video, history, item_tags, ledger, library, patch_feed, patch_notes, pin, prices, respec, sequence,
+    share, stash, stash_tab, wishlist, Build, Root, Settings,
 };
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
@@ -294,11 +294,18 @@ pub(crate) async fn wishlist(lab: Shared<'_>, change: Option<wishlist::Change>) 
     blocking(move || Ok(wishlist::open(&lab.root(), change)?)).await
 }
 
-/// As notas de patch guardadas e o que elas tocam, trocadas antes quando a tela manda outras.
+/// Os patches guardados e o que eles tocam, depois da mudança quando a tela pede uma.
 #[tauri::command]
-pub(crate) async fn patch_notes(lab: Shared<'_>, new: Option<patch_notes::Source>) -> Result<Option<patch_notes::View>> {
+pub(crate) async fn patch_notes(lab: Shared<'_>, change: Option<patch_notes::Change>) -> Result<patch_notes::Board> {
     let lab = lab.inner().clone();
-    blocking(move || Ok(patch_notes::open(&lab.root(), new)?)).await
+    blocking(move || Ok(patch_notes::open(&lab.root(), change)?)).await
+}
+
+/// Busca as notas de patch, no máximo uma vez por dia sem a pessoa pedir, e diz quais são novas; nada quando não buscou.
+#[tauri::command]
+pub(crate) async fn check_patches(lab: Shared<'_>, asked: bool) -> Result<Option<Vec<String>>> {
+    let lab = lab.inner().clone();
+    blocking(move || Ok(patch_feed::refresh(&lab.root(), asked)?)).await
 }
 
 /// Lê a legenda de um vídeo de craft e a deixa pronta para o assistente.

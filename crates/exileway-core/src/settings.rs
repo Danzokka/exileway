@@ -110,6 +110,8 @@ pub struct Settings {
     pub main_skills: BTreeMap<String, MainSkill>,
     /// Dados que o assistente não pode ler, como em [`crate::tools::available`].
     pub hidden_from_assistant: Vec<String>,
+    /// Não buscar sozinho as notas de patch, como em [`crate::patch_feed`].
+    pub patch_notes_off: bool,
     /// Idioma do app e do overlay.
     pub language: Language,
     /// Alto contraste no app e no overlay.
@@ -122,12 +124,14 @@ pub struct Settings {
 
 impl Settings {
     /// As escolhas salvas, ou o padrão quando não há nenhuma. Um arquivo ilegível esconde tudo do assistente,
-    /// porque pode haver um dado desligado nele.
+    /// e não busca as notas de patch, porque pode haver algo desligado nele.
     pub fn load(root: &Root) -> Self {
         let file = root.data().join(FILE);
         read_json(&file).unwrap_or_else(|_| {
-            let hidden = if matches!(file.try_exists(), Ok(false)) { &[][..] } else { &SHARED_KINDS[..] };
-            Settings { hidden_from_assistant: hidden.iter().map(ToString::to_string).collect(), ..Settings::default() }
+            let damaged = !matches!(file.try_exists(), Ok(false));
+            let hidden = if damaged { &SHARED_KINDS[..] } else { &[][..] };
+            let hidden_from_assistant = hidden.iter().map(ToString::to_string).collect();
+            Settings { hidden_from_assistant, patch_notes_off: damaged, ..Settings::default() }
         })
     }
 

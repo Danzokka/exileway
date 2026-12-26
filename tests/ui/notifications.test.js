@@ -14,7 +14,7 @@ function page(saved = {}) {
   const state = { favorites: ['Divine Orb'], ...saved }, MARKET = { data: { at: NOON / 1000, league: 'New', exalted: 300 } };
   const node = { gain: { setValueAtTime: NOTHING, linearRampToValueAtTime: NOTHING, exponentialRampToValueAtTime: NOTHING }, frequency: {}, connect: next => next, start: NOTHING, stop: NOTHING };
   const got = load(['util.js', 'icons.js', 'ui.js', 'notifications.js'], ['ISLAND', 'notify', 'checkTargets', 'setTarget', 'say', 'openLog', 'NOTICE_KINDS'], {
-    document, state, MARKET, LOOK: { textSize: 100 }, matchMedia: () => ({ matches: true }), addEventListener: NOTHING, requestAnimationFrame: NOTHING, setTimeout: () => 0,
+    document, state, MARKET, LOOK: { textSize: 100 }, openPatch: id => went.push(['patch', id]), matchMedia: () => ({ matches: true }), addEventListener: NOTHING, requestAnimationFrame: NOTHING, setTimeout: () => 0,
     Date: class extends Date { constructor(...a) { super(...a.length ? a : [clock.now]); } static now() { return clock.now; } },
     AudioContext: class { constructor() { sounds.push(clock.now); this.currentTime = 0; } createOscillator() { return { ...node }; } createGain() { return { ...node }; } },
     listen: (name, f) => { events[name] = f; }, api: { systemNotice: async (kind, text) => { sent.push(text); } }, save: NOTHING, go: (...to) => went.push(to), D: null,
@@ -56,9 +56,9 @@ test('Desfazer is not joined, and what was not seen does not leave the list', ()
   assert.equal(p.ISLAND.log.at(-1).text, '2 pedidos de compra');
 });
 
-test('only purchase requests and new versions start on, and silence keeps the list', () => {
+test('purchase requests, new versions and new patches start on, and silence keeps the list', () => {
   const p = page({ quietUntil: NOON + 1000 });
-  assert.deepEqual(Object.keys(p.state.notices).filter(kind => p.state.notices[kind].on), ['offer', 'version']);
+  assert.deepEqual(Object.keys(p.state.notices).filter(kind => p.state.notices[kind].on), ['offer', 'version', 'patch']);
   p.notify('trade'); assert.equal(p.ISLAND.log.length, 0);
   p.notify('offer'); assert.deepEqual([p.sounds.length, p.ISLAND.log.length], [0, 1]);
   const kept = page({ notices: { offer: { on: false, volume: 10 } } });
@@ -84,4 +84,11 @@ test('only the first crossing of the day warns, also after the app is opened aga
   again.price(1.1); assert.equal(again.sent.length, 1);
   again.MARKET.data.league = 'Other'; again.MARKET.data.at += 86400; again.price(.5); assert.equal(again.sent.length, 1);
   again.MARKET.data.league = 'New'; again.state.favorites = []; again.price(.5); assert.equal(again.sent.length, 1);
+});
+
+test('two new patches are one notice, which opens the newest', () => {
+  const p = page(); p.notify('patch', 1, { id: '8', text: 'Oito' }); assert.equal(p.sent.at(-1), 'Oito');
+  p.notify('patch', 1, { id: '9', text: 'Nove' }); assert.equal(p.sent.at(-1), '2 patches novos'); assert.equal(p.sounds.length, 1);
+  p.events['notice-opened']({ payload: 'patch' }); assert.deepEqual(list(p.went), [['patch', '9']]);
+  const off = page({ notices: { patch: { on: false } } }); off.notify('patch', 1, { id: '9', text: 'Nove' }); assert.equal(off.sent.length, 0);
 });

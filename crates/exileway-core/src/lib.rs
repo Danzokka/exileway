@@ -10,6 +10,7 @@ pub mod history;
 pub mod item_tags;
 pub mod ledger;
 pub mod library;
+pub mod patch_feed;
 pub mod patch_notes;
 pub mod planner;
 pub mod prices;

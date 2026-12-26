@@ -2,7 +2,7 @@
 As notas de patch são longas, e a pessoa só precisa saber o que mexe no personagem, nos guias e nos planos dela. Issue #37.
 
 ## What Changes
-- A pessoa cola as notas, e o app mostra o que cita algo dela e se o motor está atrás do patch. O aviso automático de patch novo espera uma fonte que permita a leitura (ver `design.md`).
+- O app busca as notas oficiais uma vez por dia, mostra em cada patch o que cita algo da pessoa e se o motor está atrás dele, e avisa quando sai um patch novo. A busca desliga em Configurações, e colar uma nota continua possível (fonte e risco em `design.md`).
 - A pedido, o assistente separa o que afeta a pessoa e propõe mudanças para aprovar.
 
 ## Capabilities
