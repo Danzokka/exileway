@@ -69,7 +69,7 @@ test('Portuguese is found in what the person reads, and nowhere else', () => {
   assert.match(portugueseIn('bad.html', '<p>\n<button aria-label="Fechar">', words).join(), /^ui\/bad\.html:2: /);
 });
 
-const speak = (system, names, scope = {}) => load(['util.js', 'app.js'], ['tr', 'fmt', 'LIST', 'plainNumber', 'readNumber', 'respellNumbers', 'state', 'useLanguage', ...names], { navigator: { language: system }, window: {}, document: {}, localStorage: {}, keepStash() {}, browserCopy: () => '', ...scope });
+const speak = (system, names, scope = {}) => load(['util.js', 'app.js'], ['tr', 'fmt', 'LIST', 'plainNumber', 'readNumber', 'respellNumbers', 'state', 'useLanguage', ...names], { navigator: { language: system }, window: {}, document: {}, localStorage: { getItem: () => null, setItem() {} }, keepStash() {}, browserCopy: () => '', ...scope });
 test('the system decides, English is the fallback, and the choice of the person wins', () => {
   const word = system => speak(system, []).tr('common.undo');
   assert.deepEqual(['pt-BR', 'pt-PT', 'en-GB', 'de-DE', 'ptx'].map(word), ['Desfazer', 'Desfazer', 'Undo', 'Undo', 'Undo']);
@@ -87,6 +87,8 @@ test('plural, numbers and lists follow the language, and data goes in as it came
 test('a number typed in one language is the same number in the other', () => {
   assert.deepEqual(['1.500', '1,5', '1.234,5', '35'].map(t => speak('pt-BR', []).readNumber(t)), [1500, 1.5, 1234.5, 35]);
   const en = speak('en-US', []); assert.deepEqual(['1,500', '1.5', '1,234.5', '35', ''].map(t => en.readNumber(t)), [1500, 1.5, 1234.5, 35, 0]);
+  // milhar não começa com zero
+  assert.deepEqual([speak('pt-BR', []), en].map(p => ['0.125', '0,125', '10.500', '10,500'].map(t => p.readNumber(t))), [[.125, .125, 10500, 10.5], [.125, .125, 10.5, 10500]]);
   Object.assign(en.state, { items: [{ text: 'x', price: '1.500' }, { text: 'y', price: '' }], budget: { min: '0,5', max: 'abc' }, death: { hit: { Fire: '2.000' } } });
   en.respellNumbers(); en.respellNumbers();
   same([en.state.items.map(i => i.price), en.state.budget, en.state.death.hit], [['1500', ''], { min: '0.5', max: 'abc' }, { Fire: '2000' }]);

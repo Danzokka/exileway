@@ -107,3 +107,10 @@ test('a suggestion of one item is that item, and the others are changes', () => 
   assert.deepEqual(plain(suggestedWish({ title: 'Anel', input: { items: [item] } }).thing), { item: { text: 'ring 5', base: '' } });
   assert.deepEqual(plain(suggestedWish({ title: 'Os dois', input: { items: [item], swap_support: { from: 'Heft', to: 'Clarity' }, mods: ['a', 'b'] } }).thing), { change: { swap: ['Heft', 'Clarity'], mods: 'a\nb', items: { 'Ring 1': 'ring 5' } } });
 });
+
+test('a second wish is saved while the first is still being measured, and a repeated click is not', async () => {
+  const w = wishlist(), first = ring(30);
+  w.WISHES.turn = new Promise(done => setTimeout(done, 30));
+  const saved = [w.saveWish(first), w.saveWish(first)]; saved.push(w.add(ring(40))); await Promise.all(saved);
+  assert.deepEqual([w.disk.wishes.map(x => x.name), w.visited], [['Ring 30', 'Ring 40'], []]);
+});

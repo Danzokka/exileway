@@ -1,5 +1,7 @@
 /* composer: text, attached context, menus of @ and /, queue and the send button */
 const DRAFT = { chips: [], screen: true, recall: -1, menu: null };
+/* o que estava equipado no outro build não segue na pergunta; o item copiado segue */
+FORGET.push(other => { if (other) DRAFT.chips = DRAFT.chips.filter(c => c.kind === 'item'); });
 const EFFORTS = () => ['low', 'standard', 'high'].map(id => [id, tr(`assistantComposer.effort_${id}`), tr(`assistantComposer.effort_note_${id}`)]);
 const effortNow = () => EFFORTS().find(e => e[0] === state.effort) || EFFORTS()[1];
 /* empty means the one of the account */
@@ -12,7 +14,7 @@ const COMMANDS_CHAT = () => Object.entries({ damage: 'k_dps', defence: 'k_ehp', 
 const screenContext = () => { const part = $('#side:not(.shut) h2')?.textContent; return PAGES[ROUTE.id] && { page: tr(`nav.${ROUTE.id}`), part }; };
 const MENTIONS = () => [
   ...Object.entries(D.gear).map(([slot, i]) => ({ kind: 'gear', group: tr('assistantComposer.equipped'), label: i.name, note: slotName(slot), icon: itemPic(i.name, i.base), body: `"${i.name}", equipped in ${slot}` })),
-  ...RATED.items.filter(i => !i.error).map(i => ({ kind: 'item', group: tr('assistantComposer.copied'), label: i.title, note: slotName(i.slot), icon: itemPic(i.title, i.base), body: `"${i.title}", an item the player copied and may buy:\n${state.items[i.index]?.text}` })),
+  ...RATED.items.filter(i => !i.error).map(i => ({ kind: 'item', group: tr('assistantComposer.copied'), label: i.title, note: slotName(i.slot), icon: itemPic(i.title, i.base), body: `"${i.title}", an item the player copied and may buy:\n${i.text}` })),
   ...D.groups.map(g => g.gems[0]).filter(Boolean).map(g => ({ kind: 'gem', group: 'Skills', label: g.name, note: tr('common.level_n', { level: g.level }), icon: gemPic(g.name), body: `the skill "${g.name}", level ${g.level}` }))
 ].filter((m, i, all) => all.findIndex(o => o.label === m.label) === i);
 

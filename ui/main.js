@@ -113,9 +113,8 @@ async function repaint() {
 /* data */
 const LIVE_ENGINE = { on: false, awaiting: false, modified: null, main: null, collecting: false };
 const idleMessage = () => ({ icon: `<i class="dot${LIVE_ENGINE.on ? '' : ' off'}"></i>`, text: tr('common.class_level', { name: D.char.asc || D.char.class, level: D.char.level }), value: tr('common.of_dps', { amount: fmt(D.base.CombinedDPS) }) });
-const labKey = () => `${D.build}|${D.modified}|${D.main}`;
 function adopt(data) {
-  D = data; T = null; LAB.result = null; $('#app').classList.remove('blank');
+  useCharacter(data); $('#app').classList.remove('blank');
   if (state.labOf !== labKey() || !state.lab?.swaps) { state.labOf = labKey(); state.lab = freshLab(); }
   if (!stageAt(state.stage)) state.stage = ''; if (!stageAt(state.treeStage)) state.treeStage = '';
   LIVE_ENGINE.modified = D.modified; LIVE_ENGINE.main = D.main; paintWho(); save(); route().then(watchPrices); setIdle(idleMessage());

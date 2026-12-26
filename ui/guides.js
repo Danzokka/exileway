@@ -13,21 +13,6 @@ function variantRoute(variant, atlas) {
   }).map(id => nodes.get(id)) }));
   return { stages, order: stages.flatMap(s => s.nodes.map(n => n.id)), gone, loose };
 }
-/* why a recommendation cannot ship; an empty list means it can */
-function variantProblems(variant, { sources }, atlas) {
-  const { gone, loose, order } = variantRoute(variant, atlas), problems = [];
-  if (!variant.version || !variant.checked) problems.push('no game version or date');
-  if (!order.length) problems.push('no points');
-  if (new Set(order).size !== order.length) problems.push('repeated point');
-  gone.forEach(id => problems.push(`missing point ${id}`));
-  loose.forEach(id => problems.push(`disconnected point ${id}`));
-  variant.stages.forEach(s => {
-    if (!s.why) problems.push(`no reason: ${s.title}`);
-    if (!s.sources?.length) problems.push(`no source: ${s.title}`);
-    s.sources?.forEach(id => { if (sources[id]?.checked !== 'read' || !httpsUrl(sources[id].url)) problems.push(`source not read: ${id}`); });
-  });
-  return problems;
-}
 
 const dayText = iso => new Date(`${iso}T00:00`).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 const olderPatch = source => !!source.patch && !source.patch.startsWith('1.');

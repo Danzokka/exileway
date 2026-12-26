@@ -119,7 +119,7 @@ PAGES.sales = {
     if (!LEDGER.data) return;
     $('[data-new-sale]').onclick = () => openNewSale();
     if ($('#sales')) onPick('sales', openSale);
-    const copied = part.startsWith('item-') && state.items[part.slice(5)]?.text;
+    const copied = part.startsWith('item-') && ratedItem(part.slice(5))?.text;
     if (copied) openNewSale(copied); else if (saleById(part)) { const row = $(`#sales [data-i="${CSS.escape(part)}"]`); row.scrollIntoView({ block: 'nearest' }); row.click(); $('#side button').focus(); }
   }
 };

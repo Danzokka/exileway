@@ -67,3 +67,8 @@ test('the balance adds up day by day, and what has no price does not count', () 
   const at = day => new Date(2026, 0, day, 12).getTime(), entry = (day, count, divine) => ({ at: at(day), count, divine });
   same(balanceByDay([entry(3, -1, 2), entry(1, 2, 3), entry(1, 1, 1), entry(4, 5, null)]), [{ day: '01/01', value: 7 }, { day: '03/01', value: 5 }, { day: '04/01', value: 5 }]);
 });
+
+test('the same day of two years is two points', () => {
+  const at = year => ({ at: +new Date(year, 4, 3), count: 1, divine: 2, category: 'farm' });
+  same(balanceByDay([at(2025), at(2026)]), [{ day: '03/05', value: 2 }, { day: '03/05', value: 4 }]);
+});

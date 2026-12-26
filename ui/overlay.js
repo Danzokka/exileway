@@ -46,7 +46,7 @@ const usesText = (step, prices) => `${step.times > 1 && step.price != null ? `${
 function priceText(divine, { exalted } = {}) {
   if (divine == null) return '';
   const [value, unit] = divine >= IN_DIVINE ? [divine, 'div'] : [divine * exalted, 'ex'];
-  return `${fmt(value, value < 10 ? 1 : 0)} ${unit}`;
+  return `${value < 1 ? exact(value) : fmt(value, value < 10 ? 1 : 0)} ${unit}`;
 }
 const aim = a => { const line = a.line.split('\n').join(', '); return `<li style="--k:${MOD_COLORS[modKind(line)] || '#a6abb5'}">${glyph(`m_${modKind(line)}`)}<span class="t2 Mexplicit">${esc(line)}</span>${a.tier ? `<span class="t${a.tier === 1 ? ' best' : ''}">T${a.tier}</span>` : '<span></span>'}<b>${gains(a.gain)}</b></li>`; };
 const coin = (src, n) => art(src) || `<span class="n">${n}</span>`;

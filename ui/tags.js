@@ -1,18 +1,18 @@
 /* etiquetas e notas da pessoa, nos itens medidos e nas pilhas do stash */
 const ITEM_TAGS = { items: new Map(), piles: {}, used: [], error: '', turn: Promise.resolve(), filter: { compare: '', stash: '' } };
 const NO_MARK = { tags: [], note: '' }, TAG_LENGTH = 40;
-const itemFound = item => ITEM_TAGS.items.get(state.items[item.index]?.text) || {};
+const itemFound = item => ITEM_TAGS.items.get(item.text) || {};
 const itemMark = item => itemFound(item).mark || NO_MARK;
 /* a pilha vai pelo nome em inglês, sem depender de onde o stash fica guardado */
 const pileMark = name => ITEM_TAGS.piles[name] || NO_MARK;
-const itemTarget = item => ({ name: item.title, item: { text: state.items[item.index].text, base: item.base || '' } });
+const itemTarget = item => ({ name: item.title, item: { text: item.text, base: item.base || '' } });
 const pileTarget = name => ({ name, pile: name });
 const markOf = target => (target.item ? ITEM_TAGS.items.get(target.item.text)?.mark : ITEM_TAGS.piles[target.pile]) || NO_MARK;
 
 /* lê, ou muda e lê, um pedido de cada vez: `change` parte sempre do que o pedido anterior deixou */
 function askTags(change = () => null) {
   const run = async () => {
-    const pieces = RATED.items.filter(i => !i.error && state.items[i.index]).map(i => itemTarget(i).item), view = await api.itemTags(pieces, change());
+    const pieces = RATED.items.filter(i => !i.error).map(i => itemTarget(i).item), view = await api.itemTags(pieces, change());
     pieces.forEach((piece, n) => ITEM_TAGS.items.set(piece.text, view.items[n]));
     Object.assign(ITEM_TAGS, { piles: view.piles, used: view.used, error: '' });
   };
@@ -51,9 +51,9 @@ const pileTags = name => { const shown = ITEM_TAGS.error ? '' : markHtml(pileMar
 function itemTags(item) {
   if (ITEM_TAGS.error) return '';
   const { mark, like } = itemFound(item);
-  if (like && !mark) return `<span>${tr('tags.looks_like', { name: esc(like.name), tags: like.tags.length ? esc(LIST.format(like.tags.map(tagName))) : tr('tags.a_note') })}</span>${button(tr('tags.same'), { icon: 'check', data: `data-tag-take="${item.index}"` })}${button(tr('tags.not_same'), { kind: 'gh', data: `data-tag-refuse="${item.index}"` })}`;
+  if (like && !mark) return `<span>${tr('tags.looks_like', { name: esc(like.name), tags: like.tags.length ? esc(LIST.format(like.tags.map(tagName))) : tr('tags.a_note') })}</span>${button(tr('tags.same'), { icon: 'check', data: `data-tag-take="${item.id}"` })}${button(tr('tags.not_same'), { kind: 'gh', data: `data-tag-refuse="${item.id}"` })}`;
   const shown = markHtml(itemMark(item));
-  return shown + tagButton(item.title, `data-tag-item="${item.index}"`, !shown);
+  return shown + tagButton(item.title, `data-tag-item="${item.id}"`, !shown);
 }
 
 let tagging = null;
@@ -63,7 +63,7 @@ function paintTagList() {
   box.innerHTML = [...new Set([...Object.keys(TAG_NAMES()), ...ITEM_TAGS.used])].map(t => `<button type="button" class="btn" data-tag="${esc(t)}" aria-pressed="${tags.includes(t)}">${glyph(tags.includes(t) ? 'check' : 'plus')}<span>${esc(tagName(t))}</span></button>`).join('');
   if (held) ($(`[data-tag="${CSS.escape(held)}"]`, box) || $('#tag-new')).focus();
   // a tela pode ter sido pintada de novo, e fechar devolve o foco ao botão que abriu
-  if (!sideOwner?.isConnected) sideOwner = $(tagging.item ? `[data-tag-item="${state.items.findIndex(i => i.text === tagging.item.text)}"]` : `[data-tag-pile="${CSS.escape(tagging.pile)}"]`);
+  if (!sideOwner?.isConnected) sideOwner = $(tagging.item ? `[data-tag-item="${itemId(tagging.item.text)}"]` : `[data-tag-pile="${CSS.escape(tagging.pile)}"]`);
 }
 function openTags(target) {
   tagging = target;
@@ -80,8 +80,8 @@ function openTags(target) {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-tag-pile],[data-tag-item],[data-tag-take],[data-tag-refuse]'); if (!b) return;
   if ('tagPile' in b.dataset) return openTags(pileTarget(b.dataset.tagPile));
-  const index = +(b.dataset.tagItem ?? b.dataset.tagTake ?? b.dataset.tagRefuse), item = RATED.items.find(i => i.index === index); if (!item) return;
-  const target = itemTarget(item), { like } = itemFound(item), settle = done => { $(`[data-tag-item="${index}"]`)?.focus(); return done; };
+  const item = ratedItem(b.dataset.tagItem ?? b.dataset.tagTake ?? b.dataset.tagRefuse); if (!item) return;
+  const target = itemTarget(item), { like } = itemFound(item), settle = done => { $(`[data-tag-item="${item.id}"]`)?.focus(); return done; };
   if ('tagItem' in b.dataset) openTags(target);
   else if ('tagTake' in b.dataset) editMark(target, () => ({ tags: like.tags, note: like.note })).then(settle);
   // a etiqueta vazia fica guardada para o app não perguntar de novo

@@ -18,7 +18,15 @@ state.tabs = state.tabs || [];
 state.favorites = state.favorites || [];
 state.convert = { n: '1', from: 'Divine Orb', to: 'Exalted Orb', ...state.convert };
 state.models = { claude: 'sonnet', ...state.models };
-const save = () => { try { localStorage.setItem(STORE, browserCopy()); } catch {} keepStash(); };
+let unsaved = false;
+const save = () => {
+  try { localStorage.setItem(STORE, browserCopy()); unsaved = false; } catch {
+    // uma vez só, porque cada tecla também guarda; são as conversas que enchem, e quem escolhe qual apagar é a pessoa
+    if (!unsaved) say({ icon: glyph('warn'), text: tr('app.storage_full'), value: tr('app.see_talks'), run: async () => { await openChat(); $('#chat-log')?.click(); } });
+    unsaved = true;
+  }
+  keepStash();
+};
 
 const ELEMENTS = () => [['Fire', tr('elements.Fire'), 'fire'], ['Cold', tr('elements.Cold'), 'cold'], ['Lightning', tr('elements.Lightning'), 'light'], ['Chaos', tr('elements.Chaos'), 'chaos']];
 const DAMAGES = () => [['Physical', tr('elements.Physical'), 'phys'], ...ELEMENTS()];
@@ -26,9 +34,12 @@ const ATTR = () => [['Str', tr('app.str'), 'str', 'a_str'], ['Dex', tr('app.dex'
 const RESIST_CAP = 75;
 const color = name => `var(--${name})`;
 const tip = (...parts) => parts.map(p => String(p).replace(/\|/g, '/')).join('|');
+/* troca o personagem em uso; nada do anterior pode aparecer no novo */
+function useCharacter(data) { const other = D?.build !== data.build; D = data; T = null; FORGET.forEach(forget => forget(other)); }
 const mainGroup = () => D.groups[D.main - 1];
 /* um grupo vazio do Path of Building conta na posição dos outros, mas não aparece */
 const filledGroups = () => D.groups.filter(g => g.gems.length);
+const labKey = () => `${D.build}|${D.modified}|${D.main}`;
 const mainGem = () => mainGroup().gems[0];
 const stageAt = name => D.stages.find(s => s.name === name);
 const cleanName = name => String(name).replace(/\s*\(.*\)$/, '');
@@ -139,11 +150,16 @@ const COIN_ART = { chaos: 'currencyrerollrare', exalted: 'currencyaddmodtorare',
 const coinPic = id => `<img class="cn" src="${POE_ART}${COIN_ART[id]}.webp" alt="">`;
 const quotePic = q => q?.icon ? `<img src="${esc(q.icon)}" alt="" loading="lazy">` : `<span class="big">${glyph('m_rar')}</span>`;
 /* in divine from one up, otherwise in exalted */
-function priceParts(divine, exalted) { const big = divine >= 1, value = big ? divine : divine * exalted; return [fmt(value, value < 10 ? 1 : 0), big ? 'divine' : 'exalted']; }
+function priceParts(divine, exalted) { const big = divine >= 1, value = big ? divine : divine * exalted; return [value < 1 ? exact(value) : fmt(value, value < 10 ? 1 : 0), big ? 'divine' : 'exalted']; }
 function priceHtml(divine, exalted = MARKET.data?.exalted || 0) { const [value, unit] = priceParts(divine, exalted); return `<span class="prc">${value}${coinPic(unit)}</span>`; }
 
 /* items the person copied, measured in the slot where they help most */
-const RATED = { items: [], error: '' };
+/* cada item medido leva o próprio texto e um número só dele, porque a lista pode mudar enquanto a tela ainda mostra a anterior */
+const RATED = { items: [], error: '' }, ITEM_IDS = new Map();
+const itemId = text => ITEM_IDS.get(text) ?? ITEM_IDS.set(text, ITEM_IDS.size).size - 1;
+const ratedItem = id => RATED.items.find(i => i.id === +id);
+const listedItem = item => state.items.find(i => i.text === item?.text);
+FORGET.push(() => { RATED.items = []; RATED.key = ''; });
 const FOUND_ART = {};
 /* icons of items that are not on the character arrive later */
 async function findArt(items = RATED.items) {
@@ -154,17 +170,19 @@ async function findArt(items = RATED.items) {
 }
 const splitItems = text => text.split(/\n(?=Item Class:)|\n---\n/).map(t => t.trim()).filter(Boolean);
 const MAX_ITEMS = 60;
-const ratedKey = () => JSON.stringify([D.build, D.modified, state.items.map(i => i.text)]);
+const ratedKey = () => JSON.stringify([labKey(), state.items.map(i => i.text)]);
 async function rateItems() {
   if (!state.items.length) { RATED.items = []; RATED.key = ''; return; }
   if (RATED.key === ratedKey()) return;
-  RATED.error = ''; const key = ratedKey();
+  RATED.error = ''; const key = ratedKey(), sent = state.items.map(i => i.text);
   try {
-    const { items } = await api.tool('rate_items', { items: state.items.map(i => i.text), goal: 'balanced', detail: true });
-    RATED.items = items.map(i => ({ ...i, price: state.items[i.index]?.price || '' }));
+    const { items } = await api.tool('rate_items', { items: sent, goal: 'balanced', detail: true });
+    // a lista ou o personagem mudou no meio: a resposta já não serve
+    if (key !== ratedKey()) return rateItems();
+    RATED.items = items.map(({ index, ...i }) => ({ ...i, id: itemId(sent[index]), text: sent[index], price: state.items[index].price }));
     RATED.key = key;
     findArt();
-  } catch (e) { RATED.error = errorText(e); }
+  } catch (e) { if (key !== ratedKey()) return rateItems(); RATED.error = errorText(e); }
 }
 /* returns the result of the last item added */
 async function addItems(text) {
@@ -172,24 +190,25 @@ async function addItems(text) {
   if (!fresh.length) return { item: null, good: 0, bad: 0 };
   state.items = [...state.items, ...fresh.filter(t => !known.has(t)).map(t => ({ text: t, price: '' }))].slice(-MAX_ITEMS); save();
   await rateItems();
-  const mine = RATED.items.filter(i => fresh.includes(state.items[i.index]?.text)), right = mine.filter(i => !i.error), kept = state.items[right.at(-1)?.index]?.text, counts = { good: right.length, bad: mine.length - right.length };
-  const unknown = new Set(RATED.items.filter(i => i.error).map(i => i.index));
-  if (unknown.size) { state.items = state.items.filter((_, i) => !unknown.has(i)); save(); await rateItems(); }
+  const mine = RATED.items.filter(i => fresh.includes(i.text)), right = mine.filter(i => !i.error), kept = right.at(-1)?.text, counts = { good: right.length, bad: mine.length - right.length };
+  const unknown = new Set(RATED.items.filter(i => i.error).map(i => i.text));
+  if (unknown.size) { state.items = state.items.filter(i => !unknown.has(i.text)); save(); await rateItems(); }
   ITEM_TAGS.filter.compare = ''; await needItemTags();
-  return { ...counts, item: kept ? RATED.items.find(i => state.items[i.index]?.text === kept) : mine.at(-1) || null };
+  return { ...counts, item: kept ? RATED.items.find(i => i.text === kept) : mine.at(-1) || null };
 }
 /* what leaves the list can come back, together with what arrived meanwhile */
-async function dropItems(gone, text) {
-  const was = state.items, keep = async items => { state.items = items; save(); await rateItems(); if (['compare', 'upgrades'].includes(ROUTE.id)) route(); };
-  await keep(was.filter((item, i) => !gone(i)));
-  say({ icon: glyph('trash'), text, value: tr('common.undo'), run: () => keep([...was, ...state.items.filter(i => !was.includes(i))]) });
+async function dropItems(out, text) {
+  const was = state.items, gone = was.filter(out); if (!gone.length) return;
+  const keep = async items => { state.items = items; save(); await rateItems(); if (['compare', 'upgrades'].includes(ROUTE.id)) await route(); };
+  await keep(was.filter(i => !gone.includes(i)));
+  say({ icon: glyph('trash'), text, value: tr('common.undo'), run: () => { const back = gone.filter(i => !listedItem(i)); return keep([...was.filter(i => back.includes(i) || state.items.includes(i)), ...state.items.filter(i => !was.includes(i))]); } });
 }
-const dropItem = index => dropItems(i => i === index, tr('app.left_list', { name: RATED.items.find(i => i.index === index)?.title || tr('app.item') }));
-/* número digitado no idioma `from`: 0 quando está vazio, NaN quando não é um número */
+const dropItem = item => dropItems(i => i.text === item.text, tr('app.left_list', { name: item.title || tr('app.item') }));
+/* número digitado no idioma `from`: 0 quando está vazio, NaN quando não é um número. Milhar não começa com zero: 0.125 e 0,125 são o mesmo número nos dois idiomas */
 function readNumber(text, from = language) {
   const t = String(text ?? '').trim();
   if (!t) return 0;
-  if ((from === 'pt' ? /^\d{1,3}(\.\d{3})+(,\d+)?$/ : /^\d{1,3}(,\d{3})+(\.\d+)?$/).test(t)) return +t.replace(from === 'pt' ? /\./g : /,/g, '').replace(',', '.');
+  if ((from === 'pt' ? /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/ : /^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/).test(t)) return +t.replace(from === 'pt' ? /\./g : /,/g, '').replace(',', '.');
   return /^\d+([.,]\d+)?$/.test(t) ? +t.replace(',', '.') : NaN;
 }
 /* "1.500" digitado em português seria 1,5 em inglês: o que está guardado como texto muda junto com o idioma */

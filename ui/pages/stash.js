@@ -54,7 +54,7 @@ PAGES.stash = {
     show(state.stashView || 'have'); onSeg('stash-view', show); paintStash(); onTagFilter('stash', piles().map(p => pileMark(p.name)));
     if ($('#stash-plot')) lineChart('stash-plot', { labels: state.stashLog.map(p => dayOf(p)), values: state.stashLog.map(p => p.worth), format: v => fmt(v, v < 10 ? 1 : 0), tip: i => [dayOf(state.stashLog[i], { year: 'numeric' }), [`${fmt(state.stashLog[i].worth, 2)} div`]] });
     onSteps($('#piles'), (name, n) => { if (!n) return drop(name); putPile(name, n); paintStash(); });
-    const back = (was, text, tabs) => { say({ icon: glyph('trash'), text, value: tr('common.undo'), run: () => { state.stash = { ...was, ...state.stash }; if (tabs) state.tabs = tabs; save(); if (ROUTE.id === 'stash') route(); } }); route(); };
+    const back = (was, text, tabs) => { say({ icon: glyph('trash'), text, value: tr('common.undo'), run: () => { state.stash = { ...was, ...state.stash }; if (tabs) state.tabs = [...tabs, ...state.tabs]; save(); if (ROUTE.id === 'stash') route(); } }); route(); };
     const drop = name => { const was = { ...state.stash }; delete state.stash[name]; save(); back({ [name]: was[name] || 1 }, tr('stash.left', { name })); };
     $('#page').onclick = e => { const open_ = e.target.closest('[data-open]'), out = e.target.closest('[data-out]'); if (ROUTE.id !== 'stash') return; if (open_) openQuote(open_.dataset.open); else if (out) drop(out.dataset.out); };
     $('#stash-clear').onclick = () => { const was = state.stash, tabs = state.tabs; state.stash = {}; state.tabs = []; save(); back(was, tr('stash.cleared'), tabs); };

@@ -71,8 +71,8 @@ function totalsIn(entries) {
 /* o saldo somado no fim de cada dia com lançamento, do primeiro ao último */
 function balanceByDay(entries) {
   const days = new Map(); let sum = 0;
-  [...entries].sort((a, b) => a.at - b.at).forEach(e => { sum += entryWorth(e); days.set(new Date(e.at).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' }), sum); });
-  return [...days].map(([day, value]) => ({ day, value }));
+  [...entries].sort((a, b) => a.at - b.at).forEach(e => { sum += entryWorth(e); const at = new Date(e.at); days.set(at.toDateString(), { day: at.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' }), value: sum }); });
+  return [...days.values()];
 }
 
 /* texto de fora que começa com um destes sinais viraria fórmula na planilha */
@@ -88,14 +88,13 @@ function ledgerCsv(entries) {
 
 const inDivine = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${exact(Math.abs(n))} div`;
 const netHtml = n => `<span class="${n > 0 ? 'ok' : n < 0 ? 'no' : 'd'}">${inDivine(n)}</span>`;
-const itemPicOf = name => quotePic(MARKET.byName?.get(name));
 /* a aba não tem nome, então vale o que mais vale nela */
 function tabTitle({ items, league, priced }) {
   const price = LEDGER.data.prices[league]?.[priced] || {}, names = Object.keys(items).sort((a, b) => (price[b] || 0) * items[b] - (price[a] || 0) * items[a]);
   return tr('ledger.tab_with', { items: esc(LIST.format(names.length > 2 ? [...names.slice(0, 2), tr('ledger.tab_more', { count: names.length - 2 })] : names)) });
 }
 const spanOf = s => [s.start, SESSIONS.list[SESSIONS.list.indexOf(s) - 1]?.start ?? Infinity];
-const moveRow = (item, count, divine, end = '', note = '') => `<div class="li mov">${itemPicOf(item)}<span class="t2"><b class="b">${esc(item)}</b> <span class="m">${sgn(count)}${note}</span></span><span class="r">${divine == null ? `<span class="d">${tr('common.no_price')}</span>` : netHtml(divine * count)}</span>${end}</div>`;
+const moveRow = (item, count, divine, end = '', note = '') => `<div class="li mov">${coinPicOf(item)}<span class="t2"><b class="b">${esc(item)}</b> <span class="m">${sgn(count)}${note}</span></span><span class="r">${divine == null ? `<span class="d">${tr('common.no_price')}</span>` : netHtml(divine * count)}</span>${end}</div>`;
 
 /* o painel da tela Sessão */
 function earningsHtml(s) {

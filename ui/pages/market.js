@@ -9,8 +9,6 @@ const pastPrices = q => [0, ...q.trend].map(by => q.divine * (1 + by / 100) / (1
 /* sem rede os preços podem ser de outro dia, e só a hora enganaria */
 const readAt = () => { const at = new Date(MARKET.data.at * 1000), old = at.toDateString() !== new Date().toDateString(); return tr(old ? 'market.at_day' : 'market.at_time', { day: at.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }), time: at.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) }); };
 const priceNote = q => priceParts(q.divine, MARKET.data.exalted).join(' ');
-/* três algarismos que contam, porque uma gema pode valer 0,0006 divine */
-const exact = n => n >= 100 ? fmt(n) : n.toLocaleString(locale(), { maximumSignificantDigits: 3 });
 
 /* Divine negociados por dia. Medido em 25/12/2026 em 663 itens da liga Conquerors of Wraeclast: abaixo de 2 o preço salta
    de 10% a 18% de um dia para o outro sem ser tendência; daí para cima o salto para de cair e fica perto de 9%.

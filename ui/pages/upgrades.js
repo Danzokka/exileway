@@ -7,6 +7,8 @@ const QUEUE_VIEWS = () => [['all', tr('upgrades.all')], ['dps', tr('upgrades.dam
 /* conjunto medido por último; `turn` descarta a resposta de um pedido antigo, e `error` é a chave de um texto ou o erro do Rust */
 const PIECE_SET = { answer: null, error: '', busy: false, turn: 0 };
 const BUDGET_COINS = COINS.slice(0, 2);
+const forgetSet = () => Object.assign(PIECE_SET, { answer: null, error: '', busy: false, turn: PIECE_SET.turn + 1 });
+FORGET.push(forgetSet, () => Object.assign(FOUND, { answer: null, error: '', busy: false, old: false, turn: FOUND.turn + 1 }));
 const setProblem = () => { const { error } = PIECE_SET; return !error ? '' : typeof error === 'string' ? tr(error) ?? error : errorText(error); };
 /* o espaço em que o item entra e a peça que sai dele */
 const placeText = item => { const slot = slotName(item.slot); return item.worn?.title ? tr('upgrades.replaces', { slot, item: item.worn.title }) : tr('upgrades.replaces_nothing', { slot }); };
@@ -31,13 +33,13 @@ function worthOf(i) {
   return price ? (part('CombinedDPS') + part('TotalEHP')) / price * (MARKET.data?.exalted || 1) : 0;
 }
 const setItems = () => RATED.items.filter(i => !i.error);
-const pickedItems = () => setItems().filter(i => state.pieceSet.picked.includes(state.items[i.index].text));
+const pickedItems = () => setItems().filter(i => state.pieceSet.picked.includes(i.text));
 /* os preços da lista estão em exalted */
 const budgetInExalted = () => readNumber(state.pieceSet.budget) * (state.pieceSet.coin === 'divine' ? MARKET.data?.exalted || NaN : 1);
 function setHtml() {
   const s = state.pieceSet, items = setItems(), a = PIECE_SET.answer, picked = pickedItems();
   if (!items.length) return `<p class="m">${tr('upgrades.set_none')}</p>`;
-  const rows = items.map(i => { const on = picked.includes(i), place = on && a?.pieces.find(p => a.sent[p.index] === i.index); return `<button type="button" class="li" data-piece="${i.index}" aria-pressed="${on}">${itemPic(i.title, i.base)}<span class="t2"><b>${esc(i.title)}</b> <span class="m">${esc(slotName(place ? place.slot : i.slot))}</span></span><span class="m">${priceOf(i) ? `${fmt(priceOf(i), priceOf(i) % 1 ? 1 : 0)} ex` : tr('common.no_price')}</span>${on ? `<span class="ok">${glyph('check')}</span>` : ''}</button>`; }).join('');
+  const rows = items.map(i => { const on = picked.includes(i), place = on && a?.pieces.find(p => a.sent[p.index] === i.text); return `<button type="button" class="li" data-piece="${i.id}" aria-pressed="${on}">${itemPic(i.title, i.base)}<span class="t2"><b>${esc(i.title)}</b> <span class="m">${esc(slotName(place ? place.slot : i.slot))}</span></span><span class="m">${priceOf(i) ? `${fmt(priceOf(i), priceOf(i) % 1 ? 1 : 0)} ex` : tr('common.no_price')}</span>${on ? `<span class="ok">${glyph('check')}</span>` : ''}</button>`; }).join('');
   return `<div class="budget-set"><div class="acts">${amount('set-budget', { value: s.budget, placeholder: tr('upgrades.budget_hint'), label: tr('upgrades.budget'), data: 'aria-describedby="set-note"' })}${select('set-coin', BUDGET_COINS, s.coin, { label: tr('upgrades.budget_coin') })}${button(tr('upgrades.set_find'), { icon: 'search', data: 'id="set-find"' })}</div>
     <span class="no" id="set-note" role="alert">${esc(setProblem())}</span><div id="set-items" role="group" aria-label="${tr('upgrades.set_items')}">${rows}</div><div id="set-result" role="status">${setResult()}</div></div>`;
 }
@@ -53,9 +55,9 @@ async function measureSet(budget) {
   if (!items.length) { Object.assign(PIECE_SET, got); return paintSet(); }
   Object.assign(PIECE_SET, got, { busy: true }); paintSet();
   try {
-    const goal = { dps: 'damage', ehp: 'defence' }[state.queueView] || 'balanced', sent = items.map(i => i.index);
-    got.answer = { ...await api.tool('measure_set', { goal, ...budget ? { budget } : {}, items: items.map(i => ({ text: state.items[i.index].text, ...priceOf(i) ? { price: priceOf(i) } : {} })) }), sent, budget };
-    if (budget && turn === PIECE_SET.turn) { state.pieceSet.picked = got.answer.pieces.map(p => state.items[sent[p.index]].text); save(); }
+    const goal = { dps: 'damage', ehp: 'defence' }[state.queueView] || 'balanced', sent = items.map(i => i.text);
+    got.answer = { ...await api.tool('measure_set', { goal, ...budget ? { budget } : {}, items: items.map(i => ({ text: i.text, ...priceOf(i) ? { price: priceOf(i) } : {} })) }), sent, budget };
+    if (budget && turn === PIECE_SET.turn) { state.pieceSet.picked = got.answer.pieces.map(p => sent[p.index]); save(); }
   } catch (e) { got.error = e; }
   if (turn === PIECE_SET.turn) { Object.assign(PIECE_SET, got); paintSet(); }
 }
@@ -64,7 +66,7 @@ function paintSet() {
   const held = document.activeElement?.closest('#piece-set') && (document.activeElement.dataset.piece ? `[data-piece="${document.activeElement.dataset.piece}"]` : document.activeElement.id && `#${document.activeElement.id}`);
   box.innerHTML = setHtml(); if (held) $(held, box)?.focus();
   if (!$('#set-budget')) return;
-  const forget = () => { PIECE_SET.turn++; Object.assign(PIECE_SET, { answer: null, error: '', busy: false }); save(); };
+  const forget = () => { forgetSet(); save(); };
   $('#set-budget').oninput = e => { state.pieceSet.budget = e.target.value; markNumber(e.target); save(); };
   $('#set-budget').onkeydown = e => { if (e.key === 'Enter') $('#set-find').click(); };
   onSelect('set-coin', BUDGET_COINS, coin => { state.pieceSet.coin = coin; forget(); paintSet(); });
@@ -76,7 +78,7 @@ function paintSet() {
   };
   $('#set-items').onclick = e => {
     const b = e.target.closest('[data-piece]'); if (!b) return;
-    const { text } = state.items[+b.dataset.piece], s = state.pieceSet;
+    const { text } = ratedItem(b.dataset.piece), s = state.pieceSet;
     s.picked = s.picked.includes(text) ? s.picked.filter(t => t !== text) : [...s.picked, text]; forget(); measureSet();
   };
 }

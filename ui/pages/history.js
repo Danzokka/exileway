@@ -44,7 +44,7 @@ async function paintCompared() {
 const pastRow = (v, last) => `<button type="button" class="li pastr" data-i="${v.at}" aria-pressed="false"><span><b class="b">${savedAt(v.at)}</b><small class="m">${tr('common.level_n', { level: v.level })}</small></span><span class="acts">${last ? tag('check', tr('history.current'), 'ok') : ''}${pastTag(v)}</span><span class="r">${hasStats(v) ? `${tr('history.row_dps', { amount: fmt(v.stats.CombinedDPS) })}<br>${tr('history.row_ehp', { amount: fmt(v.stats.TotalEHP) })}` : `<span class="m">${tr('history.no_numbers')}</span>`}</span></button>`;
 let pastChart;
 function paintPastList() {
-  const list = $('#past-list'); if (!list) return;
+  const list = $('#past-list'); if (!list || !PAST.list) return;
   const open = $('[aria-pressed=true]', list)?.dataset.i, held = list.contains(document.activeElement) && document.activeElement.dataset.i;
   list.innerHTML = [...PAST.list].reverse().map((v, i) => pastRow(v, !i)).join('');
   if (open) $(`[data-i="${open}"]`, list)?.setAttribute('aria-pressed', 'true');

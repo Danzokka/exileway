@@ -27,12 +27,20 @@ function tabChanges() {
   gone.forEach(name => { next[name] = others(name) ? Math.max(0, pileOf(name) - old[name]) : 0; });
   return { at, now, next, gone, unnamed };
 }
+/* tira só o que esta aba mudou: o que foi contado depois dela fica */
+function takeTabBack({ now, next }, { old, piles, countedAt }, savedAt) {
+  const at = state.tabs.indexOf(now); if (at < 0) return; // a mesma aba já foi lida de novo
+  if (old) state.tabs[at] = old; else state.tabs.splice(at, 1);
+  const date = state.stashAt === savedAt ? countedAt : state.stashAt;
+  Object.entries(next).forEach(([name, n]) => { const since = pileOf(name) - n; if (!since || state.tabs.some(t => t !== old && name in t)) putPile(name, Math.max(0, (piles[name] || 0) + since)); });
+  state.stashAt = date; save();
+}
 function saveTab() {
-  const { at, now, next, unnamed } = tabChanges(), was = { stash: { ...state.stash }, tabs: [...state.tabs], stashAt: state.stashAt }, kept = keepCount(now, state.tabs[at], unnamed);
+  const read = tabChanges(), { at, now, next, unnamed } = read, was = { old: state.tabs[at], piles: { ...state.stash }, countedAt: state.stashAt }, kept = keepCount(now, was.old, unnamed);
   Object.entries(next).forEach(([name, n]) => putPile(name, n));
   if (at < 0) state.tabs.push(now); else state.tabs[at] = now;
-  save(); closeTab(); route();
-  say({ icon: glyph('check'), text: tr('tab.saved', { n: Object.keys(now).length }), value: tr('common.undo'), run: () => { Object.assign(state, was); save(); kept.then(count => count && editLedger(dropCount(count))); if (ROUTE.id === 'stash') route(); } });
+  save(); const savedAt = state.stashAt; closeTab(); route();
+  say({ icon: glyph('check'), text: tr('tab.saved', { n: Object.keys(now).length }), value: tr('common.undo'), run: () => { takeTabBack(read, was, savedAt); kept.then(count => count && editLedger(dropCount(count))); if (ROUTE.id === 'stash') route(); } });
 }
 
 async function readPicture(file) {

@@ -1,5 +1,7 @@
 /* what the log of the game says about the character in use */
 const GAME = { state: 'off' };
+/* o nível do outro build não vale para o novo */
+FORGET.push(other => { if (other) { Object.keys(GAME).forEach(k => delete GAME[k]); GAME.state = 'off'; checkGame(); } });
 const LOG_READS = () => tr('game.log_reads');
 const levelsText = () => tr('game.levels', GAME);
 
@@ -16,8 +18,8 @@ function paintGame() {
   if (note) box.innerHTML = `${note[0]}<span>${note[1]}</span><div class="acts">${note[2]}</div>`;
 }
 async function checkGame() {
-  const before = JSON.stringify(GAME);
-  try { const now = await api.gameCheck(); Object.keys(GAME).forEach(k => delete GAME[k]); Object.assign(GAME, now); } catch { return; }
+  const before = JSON.stringify(GAME), of = D?.build;
+  try { const now = await api.gameCheck(); if (D?.build !== of) return; Object.keys(GAME).forEach(k => delete GAME[k]); Object.assign(GAME, now); } catch { return; }
   if (JSON.stringify(GAME) === before) return;
   paintGame(); if ($('#game-box')) { paintGameBox(); paintNotices(); }
   const mark = `${D?.build}|${GAME.level}`;

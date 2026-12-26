@@ -72,10 +72,10 @@ function respecBlocksHtml() {
 /* uma etapa por pedido: o motor fica livre entre elas, e parar vale na etapa seguinte */
 async function measureRespec() {
   if (RESPEC.running) return;
-  RESPEC.running = true; RESPEC.failed = null;
+  let now; RESPEC.running = true; RESPEC.failed = null;
   try {
     while (ROUTE.id === 'respec' && !RESPEC.held && RESPEC.plan && !LIVE_ENGINE.collecting) {
-      const { plan, now } = RESPEC, all = plan.steps.length;
+      const { plan } = RESPEC, all = plan.steps.length; now = RESPEC.now;
       // a árvore final vem logo depois da de hoje, porque ela diz o que falta antes de gastar
       const at = !now[0] ? 0 : !now[all] ? all : now.findIndex((r, i) => i && !r); if (at < 0 || !all) break;
       paintRespec();
@@ -84,7 +84,11 @@ async function measureRespec() {
       if (result.loose) throw { loose: { at, n: result.loose.length } };
       now[at] = result;
     }
-  } catch (e) { RESPEC.failed = e; RESPEC.held = true; }
+  } catch (e) {
+    // o erro de um plano que já saiu da tela não para o de agora
+    if (now && now !== RESPEC.now) { RESPEC.running = false; return measureRespec(); }
+    RESPEC.failed = e; RESPEC.held = true;
+  }
   RESPEC.running = false;
   if (ROUTE.id === 'respec') paintRespec();
 }

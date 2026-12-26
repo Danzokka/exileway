@@ -1,7 +1,9 @@
 /* um golpe recebido: a pessoa digita o que o Death Recap mostrou, e o motor diz o que cada defesa segurou */
 /* `error` é uma função que escreve o erro, para ele seguir a troca de idioma */
 const DEATH = { found: null, effects: null, busy: '', error: null, turn: 0 };
-const deathState = () => { if (state.death?.key !== labKey()) { state.death = { key: labKey(), hit: {}, after: true, ...pickHit(state.death), active: {}, marked: [] }; Object.assign(DEATH, { found: null, effects: null, error: null }); } return state.death; };
+const forgetDeath = () => Object.assign(DEATH, { found: null, effects: null, busy: '', error: null, turn: DEATH.turn + 1 });
+FORGET.push(forgetDeath);
+const deathState = () => { if (state.death?.key !== labKey()) { state.death = { key: labKey(), hit: {}, after: true, ...pickHit(state.death), active: {}, marked: [] }; } return state.death; };
 /* outro personagem não herda os efeitos ligados, só o golpe digitado */
 const pickHit = old => old ? { hit: old.hit, after: old.after } : {};
 const HIT_MOST = 1e7;
@@ -72,12 +74,12 @@ function paintEffects() {
   if (held) $(`[data-effect="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
 }
 async function askDeath(what) {
-  const f = state.death, args = hitArgs(f);
+  const args = hitArgs(state.death);
   if (!args) { DEATH.error = () => tr('death.needs_value', { most: HIT_MOST }); DEATH.found = null; return paintDeath(); }
   const turn = ++DEATH.turn; DEATH.busy = what; DEATH.error = null; paintDeath();
   try {
     const answer = await api.tool('explain_hit', { ...args, effects: what === 'effects' });
-    if (turn !== DEATH.turn || f !== state.death) return;
+    if (turn !== DEATH.turn) return;
     if (what === 'effects') DEATH.effects = answer.effects; else DEATH.found = answer;
   } catch (e) { if (turn !== DEATH.turn) return; DEATH.error = () => errorText(e); DEATH.found = null; }
   DEATH.busy = ''; if (ROUTE.id === 'death') paintDeath();
@@ -97,7 +99,7 @@ PAGES.death = {
   run() {
     const f = state.death, page = $('.dth');
     /* outro golpe pode ter outros efeitos que importam; uma resposta a caminho também deixa de valer */
-    const forget = () => { DEATH.turn++; DEATH.busy = ''; DEATH.effects = null; DEATH.found = null; DEATH.error = null; paintDeath(); };
+    const forget = () => { forgetDeath(); paintDeath(); };
     $$('[data-hit-kind]').forEach(box => { box.oninput = () => { markNumber(box); f.hit = { ...f.hit, [box.dataset.hitKind]: box.value }; save(); if (DEATH.found || DEATH.effects || DEATH.error || DEATH.busy) forget(); }; box.onkeydown = e => { if (e.key === 'Enter') askDeath('hit'); }; });
     onSeg('hit-after', k => { const asked = DEATH.found; f.after = k === 'after'; save(); forget(); if (asked) askDeath('hit'); });
     $('#death-run').onclick = () => askDeath('hit');

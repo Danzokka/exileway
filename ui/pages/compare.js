@@ -6,9 +6,9 @@ function openItem(item) {
   openSide(slotName(item.slot), itemSheet({ name: item.title, base: item.base, rarity, detail: item.detail, quality: item.detail.quality, ilvl: item.detail.level }, {
     extra: `${item.skipped ? `<p class="wa">${tr('compare.ignored_why', { ignored: ignoredText(item), mods: esc(LIST.format(item.skipped)) })}</p>` : ''}<div class="vals"><span style="--k:var(--ac)">${glyph('k_dps')}DPS <b>${by('CombinedDPS')}</b></span><span style="--k:var(--plain)">${glyph('k_ehp')}${tr('common.ehp')} <b>${by('TotalEHP')}</b></span>${lack ? `${lack}<span class="m">${tr('compare.needs_requirement')}</span>` : ''}</div>`,
     actions: `${button(tr('compare.test'), { icon: 'swap', data: 'data-try' })}${wishButton()}${button(tr('compare.drop_item'), { icon: 'trash', kind: 'gh', data: 'data-drop' })}` }));
-  $('#side [data-try]').onclick = () => { startLab({ slot: item.slot, item: state.items[item.index].text }); };
+  $('#side [data-try]').onclick = () => { startLab({ slot: item.slot, item: item.text }); };
   $('#side [data-wish]').onclick = () => saveWish(itemWish(item, 'queue'));
-  $('#side [data-drop]').onclick = () => dropItem(item.index);
+  $('#side [data-drop]').onclick = () => dropItem(item);
 }
 function openPaste(quiet) {
   openSide(tr('common.measure_item'), `<section class="sec" style="border:0"><div class="field">${area('paste', { placeholder: tr('compare.paste_hint'), label: tr('compare.item_text') })}<span class="no" id="paste-note" role="alert"></span></div><div class="acts">${button(tr('compare.measure'), { kind: 'pri', data: 'id="paste-go" disabled' })}<span class="m">${keyCaps('Ctrl+Enter')}</span></div>${CHOICES?.captureKey ? `<p class="m" style="margin-top:16px">${tr('compare.faster', { keys: keyCaps(CHOICES.captureKey) })}</p>` : ''}</section>`);
@@ -53,10 +53,10 @@ PAGES.compare = {
     const label = (l, icon, c) => `<span class="rl">${tinted(icon, c)}${l}</span>`;
     const score = i => { const dps = gainOf(i), ehp = pct(i.now.TotalEHP + i.delta.TotalEHP, i.now.TotalEHP), part = (v, l) => `<span><b class="${v > .05 ? 'ok' : v < -.05 ? 'no' : 'm'}">${Math.abs(v) < .05 ? tr('compare.same') : `${sgn(v, 1)}%`}</b> <small>${l}</small></span>`; return part(dps, 'DPS') + part(ehp, tr('compare.score_ehp')); };
     return `<section class="pan"><div class="cmp" style="--n:${cols.length}"><span class="hd0"></span><div class="cmh hd0 ${lit(null)}">${itemPic(worn?.name, worn?.base)}<b class="t2 b ${esc(worn?.rarity || '')}">${esc(worn?.name || tr('compare.empty'))}</b><span></span><span class="m">${tr('compare.worn', { slot: esc(slotName(slot).toLowerCase()) })}</span>${best ? '' : `<div class="tags">${tag('check', tr('compare.still_best'), 'ok')}</div>`}</div>
-      ${items.map(i => `<div class="cmh hd0 ${lit(i)}">${itemPic(i.title, i.base)}<b class="t2 b ${RARITIES[i.rarity] || ''}">${esc(i.title)}</b>${button('', { icon: 'x', kind: 'gh', name: tr('compare.drop', { name: esc(i.title) }), data: `data-drop="${i.index}"` })}<span class="t2 m">${esc(i.base)}</span><div class="score">${score(i)}</div><div class="tags">${i === best ? tag('check', tr('compare.best'), 'ok') : ''}${lackTags(i.missing)}${i.skipped ? `<span data-tip="${esc(tip(tr('compare.pob_unread'), ...i.skipped))}">${tag('warn', ignoredText(i), 'wa')}</span>` : ''}</div></div>`).join('')}
+      ${items.map(i => `<div class="cmh hd0 ${lit(i)}">${itemPic(i.title, i.base)}<b class="t2 b ${RARITIES[i.rarity] || ''}">${esc(i.title)}</b>${button('', { icon: 'x', kind: 'gh', name: tr('compare.drop', { name: esc(i.title) }), data: `data-drop="${i.id}"` })}<span class="t2 m">${esc(i.base)}</span><div class="score">${score(i)}</div><div class="tags">${i === best ? tag('check', tr('compare.best'), 'ok') : ''}${lackTags(i.missing)}${i.skipped ? `<span data-tip="${esc(tip(tr('compare.pob_unread'), ...i.skipped))}">${tag('warn', ignoredText(i), 'wa')}</span>` : ''}</div></div>`).join('')}
       ${COMPARED().filter(r => !same(r)).map(([k, l, icon, c]) => label(l, icon, c) + cols.map(o => cell(o, k)).join('')).join('')}
       ${label(tr('compare.quality_runes'), 'm_dot', 'rare')}${cols.map((c, i) => `<span class="${lit(c)}">${extras(i ? c : worn)}</span>`).join('')}
-      ${label(tr('common.price'), 'm_rar', 'gold')}<span class="cv m ${lit(null)}">${tr('compare.yours')}</span>${items.map(i => `<span class="cv ${lit(i)}">${priceField(i)}<span data-worth="${i.index}">${worthText(i)}</span>${wishButton(`data-wish-item="${i.index}"`)}${button(tr('compare.sell'), { icon: 'tag', kind: 'gh', data: `data-go="sales/item-${i.index}"` })}</span>`).join('')}
+      ${label(tr('common.price'), 'm_rar', 'gold')}<span class="cv m ${lit(null)}">${tr('compare.yours')}</span>${items.map(i => `<span class="cv ${lit(i)}">${priceField(i)}<span data-worth="${i.id}">${worthText(i)}</span>${wishButton(`data-wish-item="${i.id}"`)}${button(tr('compare.sell'), { icon: 'tag', kind: 'gh', data: `data-go="sales/item-${i.id}"` })}</span>`).join('')}
       ${ITEM_TAGS.error ? '' : `${label(tr('compare.tags'), 'tag', 'ink2')}<span class="cv ${lit(null)}"></span>${items.map(i => `<div class="cv ${lit(i)}">${itemTags(i)}</div>`).join('')}`}
       ${label(tr('compare.mods'), 'm_attr', 'ink2')}${cols.map((c, i) => `<div class="cmods ${lit(c)}">${mods(i ? c : worn)}</div>`).join('')}</div></section>
       <p class="m">${equal.length ? `${tr('compare.unchanged', { stats: LIST.format(unchanged) })} ` : ''}${tr('compare.quality_note')}</p>${[note, ITEM_TAGS.error].filter(Boolean).map(text => `<p class="wa">${esc(text)}</p>`).join('')}`;
@@ -67,14 +67,18 @@ PAGES.compare = {
     $('#compare-clear')?.addEventListener('click', () => dropItems(() => true, tr('compare.cleared')));
     if (slots.length) onSelect('compare-slot', slotOptions(slots), k => { state.compareSlot = k; save(); go('compare'); });
     onTagFilter('compare', measured().map(itemMark));
-    $$('[data-drop]').forEach(b => { b.onclick = () => dropItem(+b.dataset.drop); });
-    $$('[data-price]').forEach(box => { box.oninput = () => { const index = +box.dataset.price, item = RATED.items.find(i => i.index === index); item.price = state.items[index].price = box.value; markNumber(box); save(); $(`[data-worth="${index}"]`).innerHTML = worthText(inSlot(item, comparedSlot()) || item); }; });
-    $$('[data-pricing]').forEach(b => { b.onclick = () => { const index = +b.dataset.pricing; state.pricing = state.items[index].text; go('compare'); setTimeout(() => $(`#price-${index}`)?.focus(), 60); }; });
+    $$('[data-drop]').forEach(b => { b.onclick = async () => {
+      const at = $$('[data-drop]').indexOf(b), item = ratedItem(b.dataset.drop); if (!item) return;
+      await dropItem(item);
+      if (document.activeElement === document.body) ($$('#page [data-drop]')[at] || $$('#page [data-drop]').at(-1) || $('#compare-add'))?.focus({ preventScroll: true });
+    }; });
+    $$('[data-price]').forEach(box => { box.oninput = () => { const item = ratedItem(box.dataset.price), mine = listedItem(item); if (!mine) return; item.price = mine.price = box.value; markNumber(box); save(); $(`[data-worth="${item.id}"]`).innerHTML = worthText(inSlot(item, comparedSlot()) || item); }; });
+    $$('[data-pricing]').forEach(b => { b.onclick = () => { const id = b.dataset.pricing; state.pricing = ratedItem(id)?.text; go('compare'); setTimeout(() => $(`#price-${id}`)?.focus(), 60); }; });
     $$('[data-price]').forEach(box => { box.onkeydown = e => { if (e.key === 'Enter') box.blur(); }; box.onblur = () => { state.pricing = ''; save(); if (!box.value.trim()) setTimeout(() => { if (ROUTE.id === 'compare' && !$('#page').contains(document.activeElement)) go('compare'); }, 120); }; });
     if (part === 'paste') openPaste(); else if (slots.length && $('#page').clientWidth > 1500 && !$('#side:not(.shut) #tag-editor')) openPaste(true);
   }
 };
 const slotOptions = slots => slots.map(s => [s, slotName(s), { icon: itemPic(D.gear[s]?.name, D.gear[s]?.base), note: esc(D.gear[s]?.name || tr('compare.empty_slot')), end: String(taggedItems().filter(i => inSlot(i, s)).length) }]);
 /* a button until there is a price, so an empty field never fills the table */
-const priceField = i => i.price || state.pricing === state.items[i.index]?.text ? amount(`price-${i.index}`, { value: i.price, placeholder: '0', label: tr('compare.price_of', { name: esc(i.title) }), end: coinPic('exalted'), data: `data-price="${i.index}" aria-invalid="${Number.isNaN(readNumber(i.price))}"` }) : button(tr('compare.add_price'), { icon: 'plus', kind: 'gh', data: `data-pricing="${i.index}"` });
+const priceField = i => i.price || state.pricing === i.text ? amount(`price-${i.id}`, { value: i.price, placeholder: '0', label: tr('compare.price_of', { name: esc(i.title) }), end: coinPic('exalted'), data: `data-price="${i.id}" aria-invalid="${Number.isNaN(readNumber(i.price))}"` }) : button(tr('compare.add_price'), { icon: 'plus', kind: 'gh', data: `data-pricing="${i.id}"` });
 const worthText = item => priceOf(item) ? `<span class="m">${tr('compare.per_ex', { amount: sgn(item.delta.CombinedDPS / priceOf(item), 1) || '0' })}</span>` : '';

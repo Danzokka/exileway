@@ -7,7 +7,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 /* a tela sem janela, com um arquivo de etiquetas de mentira no lugar do Rust */
 function tags(like = null) {
   const kept = {}, said = [], sent = [];
-  const state = { items: [{ text: 'one' }, { text: 'two' }] }, item = index => ({ index, title: `Item ${index}`, base: 'Test Base' });
+  const state = { items: [{ text: 'one' }, { text: 'two' }] }, item = id => ({ id, text: state.items[id].text, title: `Item ${id}`, base: 'Test Base' });
   const itemTags = async (items, change) => {
     if (change) { sent.push(change); const { target, mark } = change, key = target.item?.text ?? `pile ${target.pile}`; if (mark) kept[key] = mark; else delete kept[key]; }
     return { items: items.map(i => ({ mark: kept[i.text] ?? null, like: kept[i.text] ? null : like })), piles: Object.fromEntries(Object.entries(kept).filter(([k]) => k.startsWith('pile ')).map(([k, v]) => [k.slice(5), v])), used: Object.values(kept).flatMap(m => m.tags) };
@@ -40,7 +40,7 @@ test('an item that changed only gets the question', async () => {
 });
 
 test('the filter shows only what has the tag and ends when nothing has it', async () => {
-  const t = tags(), first = t.itemTarget(t.item(0)), list = [t.item(0), t.item(1)], shown = () => plain(t.byTag('compare', list, t.itemMark).map(i => i.index));
+  const t = tags(), first = t.itemTarget(t.item(0)), list = [t.item(0), t.item(1)], shown = () => plain(t.byTag('compare', list, t.itemMark).map(i => i.id));
   await t.addTag(first, 'sell'); t.ITEM_TAGS.filter.compare = 'sell';
   assert.deepEqual(shown(), [0]);
   await t.dropTag(first, 'sell');

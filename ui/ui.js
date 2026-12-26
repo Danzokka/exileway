@@ -154,7 +154,8 @@ const stepper = (key, value, label) => `<div class="stepr" data-step="${esc(key)
 /* calls `change(key, value)` when a stepper inside the box gets another whole number */
 function onSteps(box, change) {
   const put = (owner, n) => { const field = $('input', owner), value = Math.max(0, Math.min(999999, Math.round(n))); field.value = fmt(value); field.dataset.was = value; change(owner.dataset.step, value); };
-  const now = owner => readNumber($('input', owner).value) || 0;
+  // o que não é número volta ao valor de antes
+  const now = owner => { const { value, dataset, defaultValue } = $('input', owner), n = readNumber(value); return Number.isNaN(n) ? +(dataset.was ?? readNumber(defaultValue)) : n; };
   box.addEventListener('click', e => { const b = e.target.closest('[data-by]'), owner = b?.closest('[data-step]'); if (owner) put(owner, now(owner) + +b.dataset.by); });
   box.addEventListener('change', e => { const owner = e.target.closest('[data-step]'); if (owner) put(owner, now(owner)); });
   box.addEventListener('keydown', e => { const owner = e.target.closest('input') && e.target.closest('[data-step]'), by = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (owner && by) { e.preventDefault(); put(owner, now(owner) + by); } });

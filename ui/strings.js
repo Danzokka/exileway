@@ -48,7 +48,6 @@ function actionText(a) {
   const text = ACTIONS[a.kind](a);
   return { ...text, cost: costText(a.cost), effects: a.effects.map((e, i) => e.stat ? effectText(e) : text.effects?.[i] || effectText(e)) };
 }
-const linkName = link => link.slot ? slotName(link.slot).toLowerCase() : link.label;
 
 /* o código que não está nos textos mostra a mensagem que veio com ele */
 function errorText(e) {

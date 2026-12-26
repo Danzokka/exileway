@@ -1,5 +1,5 @@
 /* lista de desejos: o que a pessoa quer comprar ou fazer, medido de novo no personagem em uso */
-const WISHES = { list: [], error: '', turn: Promise.resolve(), now: new Map(), key: '', measuring: 0, failed: '', open: '', saving: false };
+const WISHES = { list: [], error: '', turn: Promise.resolve(), now: new Map(), key: '', measuring: 0, failed: '', open: '', saving: new Set() };
 const WISH_JOBS = 20, DAY_MS = 864e5;
 const WISH_ORIGINS = () => ({ compare: tr('nav.compare'), queue: tr('wishlist.from_queue'), assistant: tr('wishlist.from_assistant'), guide: tr('wishlist.from_guide') });
 const wishById = id => WISHES.list.find(w => w.id === id);
@@ -81,8 +81,9 @@ async function needWishGains() {
 
 /* guarda, com o ganho medido agora; o que já está na lista é aberto no lugar */
 async function saveWish(draft) {
-  if (WISHES.saving) return;
-  WISHES.saving = true;
+  // só o clique repetido no mesmo desejo é ignorado
+  const thing = JSON.stringify(draft.thing); if (WISHES.saving.has(thing)) return;
+  WISHES.saving.add(thing);
   try {
     const wish = { id: String(Date.now()), at: Date.now(), rarity: '', reason: '', price: null, gain: null, bought: null, build: D.build, skill: mainGem().name, ...draft };
     const got = (await measureWishes([wish])).get(wish.id);
@@ -94,10 +95,10 @@ async function saveWish(draft) {
     const kept = await askWishes(() => ({ kind: 'put', wish })), open = () => { if (CHAT_COVERS.matches && chatOpen()) closeChat(); go('wishlist', kept); };
     if (kept === wish.id) { say({ icon: glyph('wish'), text: tr('wishlist.saved', { name: wish.name }), value: tr('common.open'), run: open }); if (ROUTE.id === 'wishlist') route(); }
     else { say({ icon: glyph('wish'), text: tr('wishlist.known', { name: wishById(kept).name }) }); open(); }
-  } catch (e) { complain(e); } finally { WISHES.saving = false; }
+  } catch (e) { complain(e); } finally { WISHES.saving.delete(thing); }
 }
 const wishButton = (data = 'data-wish') => button(tr('wishlist.add'), { icon: 'wish', kind: 'gh', data });
-const itemWish = (item, origin) => ({ origin, name: item.title, thing: { item: { text: state.items[item.index].text, base: item.base || '' } }, price: priceOf(item) || null, reason: placeText(item) });
+const itemWish = (item, origin) => ({ origin, name: item.title, thing: { item: { text: item.text, base: item.base || '' } }, price: priceOf(item) || null, reason: placeText(item) });
 const actionWish = (action, { title, why }) => ({ origin: 'queue', name: title, reason: why, thing: { change: { ...action.apply, ...action.gem && { gem: action.gem } } } });
 /* sem base ou sem mods não há o que medir, e fica só o nome */
 const guideWish = (it, stage) => ({ origin: 'guide', name: it.name, reason: `${D.plan.title}, ${stageName(stage.name)}`, named: { slot: it.slot, name: it.name }, thing: it.base && it.mods.length ? { item: { text: [`Rarity: ${it.rarity.toUpperCase()}`, it.name, it.base, 'Implicits: 0', ...it.mods].join('\n'), base: it.base } } : { named: { slot: it.slot, name: it.name } } });
@@ -193,6 +194,6 @@ PAGES.wishlist = {
   }
 };
 document.addEventListener('click', e => {
-  const index = e.target.closest('[data-wish-item]')?.dataset.wishItem, item = index && RATED.items.find(i => i.index === +index);
+  const id = e.target.closest('[data-wish-item]')?.dataset.wishItem, item = id && ratedItem(id);
   if (item) saveWish(itemWish(item, 'compare'));
 });

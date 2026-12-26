@@ -3,7 +3,8 @@ const ENEMIES = () => ['map', 'map_boss', 'pinnacle', 'uber'].map(k => [k, tr(`f
 const NOT_CONDITIONS = ['ignoreJewelLimits', 'enemyMaxResist'];
 const OPPOSITES = { conditionFullLife: 'conditionLowLife', conditionLowLife: 'conditionFullLife' };
 const MAX_METRES = 10, MOST_HITS = 10, MEASURED_AT_ONCE = 6, SMALLEST_GAIN = .05;
-const FIGHT = { now: null, busy: false, measuring: false, error: '', turn: 0, timer: 0 };
+/* `measuring` é a luta que está sendo medida, para a de outro personagem não segurar a de agora */
+const FIGHT = { now: null, measuring: null, error: '', turn: 0, timer: 0 };
 const freshFight = () => ({ key: labKey(), enemy: 'pinnacle', distance: 20, uptime: 100, hits: 1, active: null, options: null, average: null, timing: {}, seconds: 20, life: '', took: '', rate: '' });
 function fightState() { if (state.fight?.key !== labKey()) { state.fight = freshFight(); FIGHT.now = null; } else if (!state.fight.timing) state.fight = { ...freshFight(), ...state.fight }; return state.fight; }
 const conditions = () => (state.fight.options || []).filter(o => !NOT_CONDITIONS.includes(o.id));
@@ -11,7 +12,7 @@ const conditionName = o => CONDITION_NAMES()[o.id] || o.label.replace(/\?$/, '')
 const metres = units => fmt(units / 10, units % 10 ? 1 : 0);
 
 async function runFight() {
-  const f = fightState(), turn = ++FIGHT.turn; FIGHT.busy = true; FIGHT.error = '';
+  const f = fightState(), turn = ++FIGHT.turn; FIGHT.error = '';
   try {
     const now = await api.tool('fight_damage', fightArgs(f));
     if (turn !== FIGHT.turn || f !== state.fight) return false;
@@ -19,7 +20,6 @@ async function runFight() {
     f.options ??= now.options;
     f.average = now.simulation?.average ?? 0; save();
   } catch (e) { if (turn === FIGHT.turn) FIGHT.error = e; }
-  if (turn === FIGHT.turn) FIGHT.busy = false;
   return turn === FIGHT.turn;
 }
 const conditionRow = o => {
@@ -52,6 +52,21 @@ function paintFight() {
     <div class="note">${lasts ? tag('m_mana', lasts < 60 ? tr('fight.mana_ends', { time: fmt(lasts, lasts < 10 ? 1 : 0) }) : tr('fight.mana_lasts'), lasts < 60 ? 'wa' : 'ok') : tag('m_mana', tr('fight.mana_free'), 'ok')}</div></div>`;
 }
 
+/* small batches, so other screens can use the engine in between */
+async function measureConditions() {
+  const f = state.fight; if (FIGHT.measuring === f || FIGHT.error) return;
+  const waiting = () => conditions().filter(o => o.gain == null).slice(0, MEASURED_AT_ONCE).map(o => o.id);
+  FIGHT.measuring = f;
+  try {
+    for (let ids = waiting(); ids.length && ROUTE.id === 'fight' && f === state.fight; ids = waiting()) {
+      paintConditions();
+      const { options } = await api.tool('fight_damage', { measure: ids }), gains = new Map(options.map(o => [o.id, o.gain]));
+      f.options = f.options.map(o => ids.includes(o.id) ? { ...o, gain: gains.get(o.id) ?? 0 } : o); save();
+    }
+  } catch (e) { if (f === state.fight) complain(e); }
+  if (FIGHT.measuring === f) { FIGHT.measuring = null; paintConditions(); }
+}
+
 PAGES.fight = {
   top: () => `<span class="m t2">${esc(mainGem().name)}</span><span class="sp"></span>${button(tr('fight.reset'), { icon: 'refresh', kind: 'gh', data: 'id="fight-reset"' })}`,
   html() {
@@ -78,18 +93,7 @@ PAGES.fight = {
     $('#fight-reset').onclick = () => { state.fight = { ...freshFight(), options: f.options }; FIGHT.now = null; save(); go('fight'); };
     (async () => {
       if (!FIGHT.now) { const shots = $('#hits-row').hidden; if (!await runFight()) return; if (shots && FIGHT.now?.projectiles > 1 && ROUTE.id === 'fight') return route(); paintFight(); paintConditions(); paintSim(); }
-      if (FIGHT.measuring || FIGHT.error) return;
-      // small batches, so other screens can use the engine in between
-      const waiting = () => conditions().filter(o => o.gain == null).slice(0, MEASURED_AT_ONCE).map(o => o.id);
-      FIGHT.measuring = true;
-      try {
-        for (let ids = waiting(); ids.length && ROUTE.id === 'fight' && f === state.fight; ids = waiting()) {
-          paintConditions();
-          const { options } = await api.tool('fight_damage', { measure: ids }), gains = new Map(options.map(o => [o.id, o.gain]));
-          f.options = f.options.map(o => ids.includes(o.id) ? { ...o, gain: gains.get(o.id) ?? 0 } : o); save();
-        }
-      } catch (e) { complain(e); }
-      FIGHT.measuring = false; paintConditions();
+      measureConditions();
     })();
   }
 };

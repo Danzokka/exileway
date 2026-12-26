@@ -6,7 +6,22 @@ const { load } = require('./load.js');
 
 const read = name => JSON.parse(readFileSync(join(__dirname, '../../ui', name), 'utf8'));
 const atlas = read('atlas.json'), data = read('recommendations.json');
-const { variantRoute, variantProblems, goalName } = load(['util.js', 'guides.js'], ['variantRoute', 'variantProblems', 'goalName'], { document: { addEventListener() {} }, button: () => '' });
+const { variantRoute, goalName, httpsUrl } = load(['util.js', 'guides.js'], ['variantRoute', 'goalName', 'httpsUrl'], { document: { addEventListener() {} }, button: () => '' });
+/* por que uma recomendação não pode sair; a lista vazia diz que pode */
+function variantProblems(variant, { sources }, atlas) {
+  const { gone, loose, order } = variantRoute(variant, atlas), problems = [];
+  if (!variant.version || !variant.checked) problems.push('no game version or date');
+  if (!order.length) problems.push('no points');
+  if (new Set(order).size !== order.length) problems.push('repeated point');
+  gone.forEach(id => problems.push(`missing point ${id}`));
+  loose.forEach(id => problems.push(`disconnected point ${id}`));
+  variant.stages.forEach(s => {
+    if (!s.why) problems.push(`no reason: ${s.title}`);
+    if (!s.sources?.length) problems.push(`no source: ${s.title}`);
+    s.sources?.forEach(id => { if (sources[id]?.checked !== 'read' || !httpsUrl(sources[id].url)) problems.push(`source not read: ${id}`); });
+  });
+  return problems;
+}
 const problems = (variant, tree = atlas) => [...variantProblems(variant, data, tree)];
 const changed = change => { const copy = structuredClone(data.variants[0]); change(copy); return problems(copy); };
 

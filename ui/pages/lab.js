@@ -21,6 +21,7 @@ function testsHtml() {
 }
 /* drops the measure on screen and the one on its way */
 function forgetLab() { clearTimeout(LAB.timer); LAB.seq++; LAB.result = null; }
+FORGET.push(() => { forgetLab(); LAB.piece = null; });
 const freshLab = () => ({ on: [], mods: '', slot: Object.keys(D.gear)[0] || 'Weapon 1', item: '', swaps: {}, gem: mainGem().level, level: D.char.level });
 /* a ready made gem swap lives with the other swaps, so a socket never holds two answers */
 const actionOn = i => { const l = state.lab, swap = D.actions[i].apply?.swap; return swap ? l.swaps[swap[0]] === swap[1] : l.on.includes(i); };
@@ -53,8 +54,8 @@ function labResult(now, { busy, error } = {}) {
 const bareLine = line => line.replace(/\{[^}]*\}/g, '').replace(/ \((fractured|desecrated|crafted|implicit|rune|enchant)\)$/, '').replace(/(\d)\(-?[\d.]+--?[\d.]+\)/g, '$1').trim();
 /* starts a scenario over; what was there comes back with one click */
 function startLab(fresh, action, text = tr('lab.new_scenario')) {
-  const was = state.lab, had = labChanges().length; state.lab = { ...freshLab(), ...fresh }; action?.(); LAB.piece = null; forgetLab(); save(); paintCards(); go('lab');
-  if (had) say({ icon: glyph('refresh'), text, value: tr('common.undo'), run: () => { state.lab = was; LAB.piece = null; forgetLab(); save(); paintCards(); go('lab'); } });
+  const was = state.lab, of = labKey(), had = labChanges().length; state.lab = { ...freshLab(), ...fresh }; action?.(); LAB.piece = null; forgetLab(); save(); paintCards(); go('lab');
+  if (had) say({ icon: glyph('refresh'), text, value: tr('common.undo'), run: () => { if (of !== labKey()) return complain(tr('lab.other_character')); state.lab = was; LAB.piece = null; forgetLab(); save(); paintCards(); go('lab'); } });
 }
 const itemLines = () => state.lab.item.split('\n');
 const labSlots = () => Object.keys(D.gear).map(s => [s, slotName(s), { icon: itemPic(D.gear[s].name, D.gear[s].base), note: esc(D.gear[s].name) }]);
@@ -165,7 +166,7 @@ PAGES.lab = {
       const text = l.item.trim(); if (!text) { LAB.piece = null; paintPiece(); return measure(); }
       if (keep) measure();
       let piece = null; try { [piece] = (await api.tool('rate_items', { items: [text], goal: 'balanced', detail: true })).items; } catch {}
-      if (l.item.trim() !== text) return;
+      if (l !== state.lab || l.item.trim() !== text) return;
       LAB.piece = piece && !piece.error ? piece : null;
       if (LAB.piece && !keep) putSlot(piece.slot);
       if (LAB.piece) { FOUND_ART[piece.title] ??= await api.icon(piece).catch(() => null); paintPiece(); }
@@ -191,7 +192,7 @@ PAGES.lab = {
       else if (b.id === 'lab-out-item') { LAB.piece = null; putItem(''); }
       else if (b.id === 'lab-put') addLine();
       else if (b.dataset.cut) { const lines = itemLines(); lines.splice(lines.findLastIndex(x => bareLine(x) === b.dataset.cut), 1); putItem(lines.join('\n'), l.slot); }
-      else if (b.id === 'lab-copied') openMenu(b, RATED.items.filter(i => !i.error).map(i => [String(i.index), i.title, { icon: itemPic(i.title, i.base), note: esc(slotName(i.slot)), end: gainText(gainOf(i)) }]), { width: 300, pick: k => putItem(state.items[+k].text) });
+      else if (b.id === 'lab-copied') openMenu(b, RATED.items.filter(i => !i.error).map(i => [String(i.id), i.title, { icon: itemPic(i.title, i.base), note: esc(slotName(i.slot)), end: gainText(gainOf(i)) }]), { width: 300, pick: k => putItem(ratedItem(k).text) });
     };
     const addLine = () => { const line = $('#lab-add').value.trim(); if (line) putItem(`${l.item.trimEnd()}\n${line}`, l.slot); };
     $('#lab-piece').onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'lab-add') { e.preventDefault(); addLine(); } };

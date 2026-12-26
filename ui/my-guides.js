@@ -1,5 +1,7 @@
 /* guias de craft que a pessoa monta de um vídeo: ler a legenda, revisar o que o assistente montou e guardar */
 const MY_GUIDES = { list: [], error: '', review: null };
+/* os passos na ordem do vídeo, para o Desfazer devolver cada um ao seu lugar */
+const ALL_STEPS = new WeakMap();
 const GUIDE_MAKER = { reading: false, seen: null, error: null };
 const YT_DLP_PAGE = 'https://github.com/yt-dlp/yt-dlp/wiki/Installation';
 const captionKind = kind => tr(`myGuides.captions_${kind}`);
@@ -141,9 +143,10 @@ function openReview(card, scroll = 0) {
       $(`#gn-${usedNames(g).indexOf(to)}`)?.focus({ preventScroll: true });
     };
   });
+  const all = ALL_STEPS.get(g) || [...g.steps]; ALL_STEPS.set(g, all);
   $$('[data-cut]', box).forEach(b => { b.onclick = () => {
     const i = +b.dataset.cut, [gone] = g.steps.splice(i, 1); save(); again(); $('#guide-ok').focus({ preventScroll: true });
-    say({ icon: glyph('trash'), text: tr('myGuides.step_cut', { step: i + 1 }), value: tr('common.undo'), run: () => { if (card.guide !== g || card.state) return; g.steps.splice(i, 0, gone); save(); again(); } });
+    say({ icon: glyph('trash'), text: tr('myGuides.step_cut', { step: i + 1 }), value: tr('common.undo'), run: () => { if (card.guide !== g || card.state) return; g.steps = all.filter(s => s === gone || g.steps.includes(s)); save(); again(); } });
   }; });
   $('#guide-ok').onclick = () => approveGuide(card);
   $('#guide-no').onclick = () => { closeSide(); discardGuide(card); };
