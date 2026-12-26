@@ -205,7 +205,7 @@ pub enum Change {
 pub(crate) struct Known {
     pob: HashSet<String>,
     prices: HashSet<String>,
-    mods: HashSet<String>,
+    pub(crate) mods: HashSet<String>,
 }
 
 impl Known {
@@ -264,7 +264,7 @@ impl Known {
 }
 
 /// O mod sem os valores: `+(5-8) to Strength` e `+# to Strength` são o mesmo.
-fn template(line: &str) -> String {
+pub(crate) fn template(line: &str) -> String {
     static NUMBER: OnceLock<Regex> = OnceLock::new();
     let number = NUMBER.get_or_init(|| Regex::new(r"\(?-?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?\)?").expect("fixed pattern"));
     number.replace_all(line.trim(), "#").to_lowercase()

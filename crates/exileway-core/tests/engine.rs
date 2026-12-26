@@ -2,7 +2,7 @@
 #![cfg(unix)]
 
 use exileway_core::library::{self, Source};
-use exileway_core::{history, planner, respec, sequence, Root, Tools};
+use exileway_core::{history, planner, public_build, respec, sequence, Root, Tools};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -647,4 +647,84 @@ fn a_temporary_effect_counts_only_when_the_player_turns_it_on() {
     assert_eq!((&without["alive"], &with["alive"]), (&json!(false), &json!(true)));
     assert!(with["types"][0]["resist"].as_f64() > without["types"][0]["resist"].as_f64());
     fs::remove_dir_all(root.as_path()).unwrap();
+}
+
+/// Um save com o nome, a conta, o e-mail, a pasta e o telefone de alguém em todo lugar que aceita texto.
+fn personal_save([name, account, mail, folder, phone]: [&str; 5]) -> String {
+    let all = format!("{name} {account} {mail} {folder} {phone}");
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+<Build level="60" targetVersion="0_1" className="Monk" ascendClassName="None" mainSocketGroup="1" viewMode="TREE" characterName="{name}" buildName="{all}"><PlayerStat stat="{name}" value="1"/></Build>
+<Import lastAccountHash="{account}" lastCharacterHash="{name}" lastRealm="PoE2" lastLeague="{name} (PL{phone})" exportParty="false"/>
+<Notes>{all} 2026-12-24</Notes>
+<Party><ImportedText>{all}</ImportedText></Party>
+<Skills activeSkillSet="1"><SkillSet id="1" title="{all}">
+<Skill enabled="true" mainActiveSkill="1" label="{all}"><Gem nameSpec="Ice Strike" level="10" quality="0" enabled="true" count="1" note="{all}"/><Gem nameSpec="{name}" level="1" quality="0" enabled="true" count="1"/></Skill>
+<Skill enabled="true" label="{mail}"><Gem nameSpec="{all}" level="1" quality="0" enabled="true" count="1"/></Skill>
+</SkillSet></Skills>
+<Tree activeSpec="1"><Spec title="{all}" treeVersion="1_0" classId="10" ascendClassId="0" nodes="4,16,{phone}"><URL>https://example.invalid/{account}</URL></Spec></Tree>
+<Items activeItemSet="1">
+<Item id="1">Rarity: RARE
+{name}
+Gold Ring
+Crafted by: {all}
+Unique ID: {account}
+Item Level: 80
+Quality: 0
+LevelReq: 40
+Implicits: 1
+(6-15)% increased Rarity of Items found
++50 to maximum Life
+{{custom}}{all}
+Bought from {name}
++{phone} to maximum Life</Item>
+<Item id="2">Rarity: MAGIC
+{name}'s Gold Ring of {account}
+Implicits: 0
++20 to Strength</Item>
+<Item id="3">Rarity: UNIQUE
+{name}
+Mail Belt
+Implicits: 0
++30 to Dexterity</Item>
+<ItemSet id="1" title="{all}"><Slot name="Ring 1" itemId="1" itemPbURL="https://example.invalid/{account}" note="{all}"/><Slot name="Ring 2" itemId="2"/><Slot name="Belt" itemId="3"/><Slot name="{name}" itemId="1"/></ItemSet>
+</Items>
+<Config activeConfigSet="1"><ConfigSet id="1" title="{all}"><Input name="customMods" string="{all}"/><Input name="{name}" string="{mail}"/></ConfigSet></Config>
+</PathOfBuilding2>"#
+    )
+}
+
+#[test]
+#[ignore = "needs vendor/"]
+fn a_public_build_says_nothing_about_the_person() {
+    let root = root("public");
+    let people = [
+        ["Zefirino Quaresma", "ZefiQua#7781", "zefirino@correio.invalid", "/home/zefirino/Documentos", "5511999990000"],
+        ["Hermengarda", "Garda#0042", "garda@posta.invalid", r"C:\Users\Hermengarda", "351912345678"],
+    ];
+    let mut tools = Tools::new(root.clone());
+    let made = people.map(|person| {
+        let file = root.as_path().join("builds").join(format!("{} 60.xml", person[0]));
+        fs::write(&file, personal_save(person)).unwrap();
+        public_build::make(&mut tools, &file).unwrap()
+    });
+    let text = json!(made[0]).to_string();
+    for word in ["zefi", "quaresma", "7781", "invalid", "@", "/", "\\\\", "home", "documentos", "55119", "crafted by", "bought", "2026"] {
+        assert!(!text.to_lowercase().contains(word), "{word}: {text}");
+    }
+    // Duas pessoas com o mesmo personagem dão o mesmo arquivo: nada nele depende de quem é.
+    assert_eq!(made[0], made[1]);
+    assert_eq!(public_build::read(&text).unwrap(), made[0]);
+
+    let build = &made[0];
+    assert_eq!((build.class.as_str(), build.level, &build.nodes[..]), ("Monk", 60, &[4, 16][..]));
+    assert_eq!((build.skills.len(), build.skills[0].main, build.skills[0].gems[0].name.as_str()), (1, true, "Ice Strike"));
+    let ring = &build.items.iter().find(|e| e.slot == "Ring 1").unwrap().item;
+    assert_eq!((ring.base.as_str(), &ring.name, ring.item_level), ("Gold Ring", &None, Some(80)));
+    assert_eq!((ring.implicits.len(), &ring.mods[..]), (1, &["+50 to maximum Life".to_string()][..]));
+    assert_eq!(build.items.len(), 3);
+    // A vida vem do telefone, e por isso fica de fora.
+    assert!(!build.stats.contains_key("Life") && build.stats["Mana"] > 0.0 && build.engine.pob.len() == 40);
+    fs::remove_dir_all(&root).unwrap();
 }

@@ -3,7 +3,7 @@
 - [ ] 1.2 Página de download
 
 ## 2. Builds
-- [ ] 2.1 Formato público sem dado pessoal, com teste
+- [x] 2.1 Formato público sem dado pessoal, com teste
 - [ ] 2.2 Publicar, abrir e apagar
 - [ ] 2.3 Denúncia e retirada
 

@@ -65,6 +65,7 @@ The app **does not call the trade API or the account API**: it only builds links
     exway rate item1.txt item2.txt              # or "-" to read from standard input
     exway lookup execute --kind support
     exway ask "what is holding my damage back?"
+    exway public                                # what a public page would show; nothing is sent
     exway builds | use NAME | plans | collect
     exway --help
 

@@ -13,6 +13,7 @@ pub mod library;
 pub mod patch_notes;
 pub mod planner;
 pub mod prices;
+pub mod public_build;
 pub mod respec;
 pub mod sales;
 pub mod share;

@@ -65,6 +65,7 @@ O `exway.exe` fica na pasta do app.
     exway rate item1.txt item2.txt              # ou "-" para ler da entrada
     exway lookup execute --kind support
     exway ask "o que trava o meu dano?"
+    exway public                                # o que uma página pública mostraria; nada é enviado
     exway builds | use NOME | plans | collect
     exway --help
 

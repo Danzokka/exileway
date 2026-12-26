@@ -2,6 +2,7 @@
 
 ## Próxima versão
 
+- Terminal: `exway public` mostra o build no formato que uma página pública poderá usar, com classe, árvore, gemas, itens e números medidos, sem nome do personagem, conta, notas nem outro texto seu. Nada é enviado: ainda não existe site nem botão de publicar.
 - Idioma: em Configurações, escolha português, inglês ou seguir o sistema. Vale na hora em todas as telas, no painel do assistente e no cartão sobre o jogo, com números e datas no formato do idioma, sem perder o que você estava digitando. Se o jogo copiar um item em outro idioma, o app explica que precisa do texto em inglês.
 - O ícone da bandeja e o instalador falam português ou inglês. A bandeja segue a escolha de Configurações, na hora, e o instalador segue o Windows. O Livro-caixa agora exporta como `exileway-ledger.csv`, e o README ganhou uma versão em inglês.
 - Telas cheias: o E se guarda os testes da sessão e volta a qualquer um com um clique, a busca da Fila mostra a peça que você usa hoje, Mapas compara uma sessão com a outra e o Livro-caixa mostra o saldo dia a dia. Gemas e Troca de build não deixam mais um buraco no meio da tela.

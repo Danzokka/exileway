@@ -1,6 +1,6 @@
 use crate::format::whole;
 use anyhow::{Context, Result};
-use exileway_core::{collect, planner, Root, Settings};
+use exileway_core::{collect, planner, public_build, Root, Settings, Tools};
 use std::path::PathBuf;
 
 /// The build given on the command line, or the active one.
@@ -48,5 +48,13 @@ pub(crate) fn recollect(root: &Root, name: Option<&str>) -> Result<()> {
     })?;
     eprintln!();
     println!("panels recalculated: {} DPS", whole(dps));
+    Ok(())
+}
+
+pub(crate) fn print_public(root: &Root, name: Option<&str>) -> Result<()> {
+    let build = build_path(root, name)?;
+    eprintln!("loading Path of Building…");
+    let public = public_build::make(&mut Tools::new(root.clone()), &build)?;
+    println!("{}", serde_json::to_string_pretty(&public)?);
     Ok(())
 }

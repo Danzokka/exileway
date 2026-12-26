@@ -32,6 +32,8 @@ pub(crate) enum Command {
     Collect,
     /// Builds saved in Path of Building and the one in use
     Builds,
+    #[command(about = "Print the build as a public page would show it, without personal data; nothing is sent")]
+    Public,
     /// Choose the build used by the app and by this command
     Use {
         /// Build name, as listed by `builds`

@@ -16,8 +16,8 @@ use std::sync::{Mutex, PoisonError};
 
 const FILE: &str = "patch-notes.json";
 const VERSIONS: &str = "vendor/pob/src/GameVersions.lua";
-const BASES: &str = "vendor/pob/src/Data/Bases";
-const UNIQUES: [&str; 2] = ["vendor/pob/src/Data/Uniques", "vendor/pob/src/Data/Uniques/Special"];
+pub(crate) const BASES: &str = "vendor/pob/src/Data/Bases";
+pub(crate) const UNIQUES: [&str; 2] = ["vendor/pob/src/Data/Uniques", "vendor/pob/src/Data/Uniques/Special"];
 const MAX_BYTES: usize = 1024 * 1024;
 const MAX_LINK: usize = 500;
 /// Só o começo traz o título com a versão; mais abaixo pode haver outras citadas.
@@ -165,7 +165,7 @@ fn version(text: &str) -> Option<String> {
 }
 
 /// A mesma versão que o motor informa em `catalog`, sem precisar abri-lo.
-fn engine_patch(root: &Root) -> Result<String> {
+pub(crate) fn engine_patch(root: &Root) -> Result<String> {
     let path = root.as_path().join(VERSIONS);
     let text = fs::read_to_string(&path).map_err(Error::file(&path))?;
     let list = text.split_once("treeVersionList = {").and_then(|(_, rest)| rest.split_once('}')).map_or("", |(list, _)| list);
@@ -380,19 +380,19 @@ pub(crate) fn item_names(root: &Root) -> Result<Vec<String>> {
     let unique = Regex::new(r"\[\[\r?\n([^\r\n]+)").expect("fixed pattern");
     let mut found = Vec::new();
     for (folder, pattern) in [(BASES, &base)].into_iter().chain(UNIQUES.map(|folder| (folder, &unique))) {
-        let folder = root.as_path().join(folder);
-        for file in fs::read_dir(&folder).map_err(Error::file(&folder))?.flatten().map(|entry| entry.path()) {
-            if file.extension().is_some_and(|kind| kind == "lua") {
-                found.extend(names_in(&file, pattern)?);
-            }
+        for text in lua_texts(root.as_path(), folder)? {
+            found.extend(pattern.captures_iter(&text).map(|found| found[1].trim().to_string()));
         }
     }
     Ok(found)
 }
 
-fn names_in(file: &Path, pattern: &Regex) -> Result<Vec<String>> {
-    let text = fs::read_to_string(file).map_err(Error::file(file))?;
-    Ok(pattern.captures_iter(&text).map(|found| found[1].trim().to_string()).collect())
+/// O texto de cada arquivo de dados de uma pasta do Path of Building.
+pub(crate) fn lua_texts(root: &Path, folder: &str) -> Result<Vec<String>> {
+    let folder = root.join(folder);
+    let files = fs::read_dir(&folder).map_err(Error::file(&folder))?.flatten().map(|entry| entry.path());
+    let files = files.filter(|file| file.extension().is_some_and(|kind| kind == "lua"));
+    files.map(|file| fs::read_to_string(&file).map_err(Error::file(&file))).collect()
 }
 
 #[cfg(test)]

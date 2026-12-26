@@ -226,12 +226,17 @@ fn turn() -> MutexGuard<'static, ()> {
     TURN.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// A linha `POB=<commit>` do motor que acompanha o app.
+pub(crate) fn pinned_engine() -> &'static str {
+    PINNED.lines().find(|line| line.starts_with("POB=")).unwrap_or(PINNED)
+}
+
 /// Identifica o Path of Building e a ponte com ele: qualquer um dos dois pode mudar um número.
 /// O que define os números: o motor e a skill principal escolhida no app. Se um dos dois muda, a versão é medida de novo.
 fn engine(root: &Root, build: &Path) -> Result<String> {
     let path = root.as_path().join(BRIDGE);
     let bridge = fs::read_to_string(&path).map_err(Error::file(&path))?;
-    let pinned = PINNED.lines().find(|line| line.starts_with("POB=")).unwrap_or(PINNED);
+    let pinned = pinned_engine();
     let chosen = Settings::load(root).main_skills.remove(&*build.file_stem().unwrap_or_default().to_string_lossy());
     Ok(folder_name(&format!("{pinned}\n{bridge}\n{}", chosen.map_or_else(String::new, |main| main.gem))))
 }

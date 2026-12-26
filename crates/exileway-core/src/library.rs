@@ -20,8 +20,8 @@ const LABEL: &str = "reference.json";
 /// O build como chegou, para quando a conversão aprender algo novo.
 const ORIGINAL: &str = "original.xml";
 pub(crate) const POB_STAGE: &str = "Build";
-const TREE: &str = "vendor/pob/src/TreeData/1_0/tree.lua";
-const GEMS: &str = "vendor/pob/src/Data/Gems.lua";
+pub(crate) const TREE: &str = "vendor/pob/src/TreeData/1_0/tree.lua";
+pub(crate) const GEMS: &str = "vendor/pob/src/Data/Gems.lua";
 const MAX_BYTES: usize = 1024 * 1024;
 const MAX_FILES: usize = 100;
 const MAX_NAME: usize = 100;

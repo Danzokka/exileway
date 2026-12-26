@@ -39,6 +39,7 @@ fn main() -> Result<()> {
         }
         Command::Collect => library::recollect(&root, build),
         Command::Builds => library::list_builds(&root),
+        Command::Public => library::print_public(&root, build),
         Command::Use { name } => library::choose_build(&root, &name),
         Command::Plans { follow } => library::plans(&root, follow),
         Command::Ask { question, agent } => tools::ask(&root, &question.join(" "), agent),
