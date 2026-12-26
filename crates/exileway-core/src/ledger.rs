@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
 const FILE: &str = "ledger.json";
-const EXPORT: &str = "exileway-livro-caixa";
+const EXPORT: &str = "exileway-ledger";
 
 /// Uma aba contada inteira. Só quantidades: o preço fica em [`Ledger::prices`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

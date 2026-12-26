@@ -56,68 +56,68 @@ async function needSessions() {
 }
 const sessionShown = () => SESSIONS.list.find(s => s.start === SESSIONS.at) || SESSIONS.list[0];
 const NO_SESSIONS = {
-  ask: () => empty('Quer um resumo de cada sessão?', LOG_READS, button('Permitir', { kind: 'pri', data: 'data-game="allow"' })),
-  off: () => empty('A leitura do log está desligada', 'Sem ela o app não sabe quais mapas você fez.', button('Abrir Configurações', { data: 'data-go="settings"' })),
-  missing: () => empty('Não achei o log do jogo', 'Diga em Configurações onde fica a pasta do Path of Exile 2.', button('Abrir Configurações', { data: 'data-go="settings"' })),
-  on: () => empty('Nenhuma sessão ainda', 'Jogue um pouco e volte aqui. Por enquanto só reconheço o jogo em inglês.')
+  ask: () => empty(tr('session.ask'), LOG_READS(), button(tr('common.allow'), { kind: 'pri', data: 'data-game="allow"' })),
+  off: () => empty(tr('session.off'), tr('session.off_note'), button(tr('session.open_settings'), { data: 'data-go="settings"' })),
+  missing: () => empty(tr('session.missing'), tr('session.missing_note'), button(tr('session.open_settings'), { data: 'data-go="settings"' })),
+  on: () => empty(tr('session.none'), tr('session.none_note'))
 };
-const sessionsMissing = () => !TAURI ? empty('Abra pelo aplicativo', 'As sessões só existem no app instalado.')
-  : SESSIONS.error ? empty('Não deu para abrir as sessões', `${esc(SESSIONS.error)} O app não troca o que está guardado.`)
+const sessionsMissing = () => !TAURI ? empty(tr('common.open_app'), tr('session.only_app'))
+  : SESSIONS.error ? empty(tr('session.cannot_open'), `${esc(SESSIONS.error)} ${tr('ledger.kept_safe')}`)
   : SESSIONS.list.length ? '' : NO_SESSIONS[SESSIONS.told.state]();
 const runSessions = () => { $('#page').onclick = async e => { if (!['session', 'maps'].includes(ROUTE.id) || !e.target.closest('[data-game]')) return; await onGame(e); route(); }; };
 const sessionNotes = () => {
   const { names, state: reading } = SESSIONS.told;
-  return `${reading === 'on' ? '' : `<p class="m">A leitura do log parou. Aqui está só o que já tinha sido lido.</p>`}${names.length ? '' : `<section class="gnote">${navIcon('character')}<span><b>De quem são as mortes e os níveis?</b><small>O log mostra o grupo todo. Ligue o personagem do jogo ao seu build para contar só os seus.</small></span><div class="acts">${button('Escolher', { data: 'data-go="settings"' })}</div></section>`}`;
+  return `${reading === 'on' ? '' : `<p class="m">${tr('session.stopped')}</p>`}${names.length ? '' : `<section class="gnote">${navIcon('character')}<span><b>${tr('session.whose')}</b><small>${tr('session.whose_note')}</small></span><div class="acts">${button(tr('session.choose'), { data: 'data-go="settings"' })}</div></section>`}`;
 };
 
 /* o maior golpe de cada tipo que o personagem em uso aguenta, do mais fraco para o mais forte */
 function weakest() {
   const now = D.maxhit[D.char.level] || D.base;
-  return ranks(DAMAGES().map(([k, l, c]) => ({ icon: tinted(`m_${c}`, c), label: `${l}${k === 'Physical' ? '' : ` <span class="m">resistência ${fmt(D.base[`${k}Resist`])}%</span>`}`, value: now[`${k}MaximumHitTaken`], color: color(c) })).sort((a, b) => a.value - b.value));
+  return ranks(DAMAGES().map(([k, l, c]) => ({ icon: tinted(`m_${c}`, c), label: k === 'Physical' ? l : tr('session.kind_resist', { kind: l, resist: fmt(D.base[`${k}Resist`]) }), value: now[`${k}MaximumHitTaken`], color: color(c) })).sort((a, b) => a.value - b.value));
 }
-const deathRow = d => `<div class="li sesr"><span><b class="b">${esc(d.name || 'Área desconhecida')}</b>${d.level ? ` <span class="m">área de nível ${d.level}</span>` : ''}</span><span class="r m">${esc(d.who)}, ${hourOf(d.at)}</span></div>`;
+const deathRow = d => `<div class="li sesr"><span><b class="b">${esc(d.name || tr('session.unknown_area'))}</b>${d.level ? ` <span class="m">${tr('session.area_level', { level: d.level })}</span>` : ''}</span><span class="r m">${esc(d.who)}, ${hourOf(d.at)}</span></div>`;
 function deathsHtml(s) {
-  if (!SESSIONS.told.names.length) return '<p class="m">Sem saber qual personagem é o seu, o app não conta mortes.</p>';
-  if (!s.deaths.length) return '<p class="m">Nenhuma morte nesta sessão.</p>';
+  if (!SESSIONS.told.names.length) return `<p class="m">${tr('session.no_names')}</p>`;
+  if (!s.deaths.length) return `<p class="m">${tr('session.no_deaths_here')}</p>`;
   const other = GAME.name && !s.deaths.some(d => d.who === GAME.name);
-  return `<div class="note">${tag('warn', 'O log não diz o que matou você.', 'wa')}</div><div class="sesl">${[...s.deaths].reverse().map(deathRow).join('')}</div>
-    <h3 class="sesh">Defesas mais fracas</h3><p class="m">O maior golpe que ${esc(D.build)} aguenta hoje, pelo save${other ? '. Quem morreu foi outro personagem' : ''}.</p>${weakest()}<div class="acts">${button('Entender o golpe que matou', { data: 'data-go="death"' })}</div>`;
+  return `<div class="note">${tag('warn', tr('session.log_silent'), 'wa')}</div><div class="sesl">${[...s.deaths].reverse().map(deathRow).join('')}</div>
+    <h3 class="sesh">${tr('session.weakest')}</h3><p class="m">${tr('session.biggest_hit', { build: esc(D.build) })}${other ? ` ${tr('session.other_died')}` : ''}</p>${weakest()}<div class="acts">${button(tr('session.explain'), { data: 'data-go="death"' })}</div>`;
 }
 function sessionHtml(s) {
   const n = s.maps.length, inMaps = mapTime(s), known = SESSIONS.told.names.length, rest_ = s.time - inMaps - s.hideout;
   const fact = (label, value) => `<div><span class="m">${label}</span><b>${value}</b></div>`;
-  const parts = [{ label: 'Mapas', value: inMaps, color: 'var(--ac)' }, { label: 'Hideout', value: s.hideout, color: 'var(--gold)' }, { label: 'Cidade, campanha e outras áreas', value: rest_, color: 'var(--ink3)' }].filter(p => p.value > 0).map(p => ({ ...p, text: lasted(p.value) }));
-  const levels = s.levels.map(l => `<div class="li sesr"><span><b class="b">Nível ${l.level}</b></span><span class="r m">${esc(l.who)}, ${hourOf(l.at)}</span></div>`).join('');
-  return `${sessionNotes()}<section class="pan"><div class="in"><div class="sesf">${fact('Mapas', fmt(n))}${fact('Mapas por hora', n ? fmt(n / (s.time / HOUR), 1) : '—')}${fact('Tempo por mapa', n ? lasted(inMaps / n) : '—')}${fact('No hideout', lasted(s.hideout))}${fact('Mortes', known ? fmt(s.deaths.length) : '—')}${fact('Níveis', known ? fmt(s.levels.length) : '—')}</div>${share(parts)}${legend(parts)}</div></section>
+  const parts = [{ label: tr('nav.maps'), value: inMaps, color: 'var(--ac)' }, { label: tr('session.hideout'), value: s.hideout, color: 'var(--gold)' }, { label: tr('session.elsewhere'), value: rest_, color: 'var(--ink3)' }].filter(p => p.value > 0).map(p => ({ ...p, text: lasted(p.value) }));
+  const levels = s.levels.map(l => `<div class="li sesr"><span><b class="b">${tr('session.reached', { level: l.level })}</b></span><span class="r m">${esc(l.who)}, ${hourOf(l.at)}</span></div>`).join('');
+  return `${sessionNotes()}<section class="pan"><div class="in"><div class="sesf">${fact(tr('nav.maps'), fmt(n))}${fact(tr('session.maps_per_hour'), n ? fmt(n / (s.time / HOUR), 1) : '—')}${fact(tr('session.time_per_map'), n ? lasted(inMaps / n) : '—')}${fact(tr('session.in_hideout'), lasted(s.hideout))}${fact(tr('session.deaths'), known ? fmt(s.deaths.length) : '—')}${fact(tr('session.levels'), known ? fmt(s.levels.length) : '—')}</div>${share(parts)}${legend(parts)}</div></section>
     ${earningsHtml(s)}
-    <div class="row sess">${panel('Mapas desta sessão', n ? [...s.maps].reverse().map(m => `<div class="li sesr"><span><b class="b">${esc(m.name)}</b> <span class="m">nível ${m.level}</span></span><span class="r">${m.deaths ? `<span class="no">${plural(m.deaths, 'morte')}</span> ` : ''}${lasted(m.time)} <span class="m">às ${hourOf(m.at)}</span></span></div>`).join('') : '<div class="in"><p class="m">Nenhum mapa nesta sessão.</p></div>', { flush: true })}
-    <div class="stack">${panel('Mortes', deathsHtml(s))}${levels ? panel('Níveis', levels, { flush: true }) : ''}</div></div>`;
+    <div class="row sess">${panel(tr('session.maps_here'), n ? [...s.maps].reverse().map(m => `<div class="li sesr"><span><b class="b">${esc(m.name)}</b> <span class="m">${tr('common.level_n', { level: m.level })}</span></span><span class="r">${m.deaths ? `<span class="no">${tr('session.n_deaths', { n: m.deaths })}</span> ` : ''}${lasted(m.time)} <span class="m">${tr('ledger.at', { time: hourOf(m.at) })}</span></span></div>`).join('') : `<div class="in"><p class="m">${tr('session.no_maps_here')}</p></div>`, { flush: true })}
+    <div class="stack">${panel(tr('session.deaths'), deathsHtml(s))}${levels ? panel(tr('session.levels'), levels, { flush: true }) : ''}</div></div>`;
 }
 PAGES.session = {
   need: () => Promise.all([needSessions(), needLedger()]),
   top() {
     const s = sessionShown(); if (!s) return '<span class="sp"></span>';
     const live = SESSIONS.told.playing && s === SESSIONS.list[0];
-    return `<span class="m t2">${lasted(s.time)} de jogo${live ? ', em andamento' : `, até ${hourOf(s.end)}`}</span><span class="sp"></span>${select('session-at', sessionOptions(), String(s.start), { label: 'Sessão' })}`;
+    return `<span class="m t2">${tr(live ? 'session.top_live' : 'session.top', { time: lasted(s.time), end: hourOf(s.end) })}</span><span class="sp"></span>${select('session-at', sessionOptions(), String(s.start), { label: tr('nav.session') })}`;
   },
   html: () => sessionsMissing() || sessionHtml(sessionShown()),
   run() { runSessions(); runEarnings(); if (SESSIONS.list.length) onSelect('session-at', sessionOptions(), at => { SESSIONS.at = +at; route(); }); }
 };
-const sessionOptions = () => SESSIONS.list.map(s => [String(s.start), sessionName(s), { end: plural(s.maps.length, 'mapa') }]);
+const sessionOptions = () => SESSIONS.list.map(s => [String(s.start), sessionName(s), { end: tr('session.n_maps', { n: s.maps.length }) }]);
 
 /* uma sessão ao lado da outra, para ver se o ritmo e as mortes mudaram */
 function sessionLine(s) {
   const n = s.maps.length, known = SESSIONS.told.names.length;
-  return `<button type="button" class="li sesr" data-at="${s.start}"><span><b class="b">${sessionName(s)}</b> <span class="m">${lasted(s.time)} de jogo</span></span><span class="r">${n ? `${fmt(n / (s.time / HOUR), 1)} <span class="m">mapas por hora</span>` : '<span class="m">nenhum mapa</span>'}${known ? `, ${s.deaths.length ? `<span class="no">${plural(s.deaths.length, 'morte')}</span>` : '<span class="m">sem mortes</span>'}` : ''}</span></button>`;
+  return `<button type="button" class="li sesr" data-at="${s.start}"><span><b class="b">${sessionName(s)}</b> <span class="m">${tr('session.played', { time: lasted(s.time) })}</span></span><span class="r">${n ? tr('session.rate', { rate: fmt(n / (s.time / HOUR), 1) }) : `<span class="m">${tr('session.no_maps')}</span>`}${known ? `, ${s.deaths.length ? `<span class="no">${tr('session.n_deaths', { n: s.deaths.length })}</span>` : `<span class="m">${tr('session.no_deaths')}</span>`}` : ''}</span></button>`;
 }
 PAGES.maps = {
   need: needSessions,
-  top: () => `<span class="m t2">${SESSIONS.list.length ? `${plural(SESSIONS.list.length, 'sessão', 'sessões')}, os que mais matam primeiro` : ''}</span><span class="sp"></span>`,
+  top: () => `<span class="m t2">${SESSIONS.list.length ? tr('session.maps_top', { n: SESSIONS.list.length }) : ''}</span><span class="sp"></span>`,
   html() {
     const missing = sessionsMissing(), rows = missing ? [] : mapsIn(SESSIONS.list), known = SESSIONS.told?.names.length;
     if (missing) return missing;
-    if (!rows.length) return empty('Nenhum mapa ainda', 'Os mapas que você fizer aparecem aqui.');
-    return `${sessionNotes()}${panel('Todos os mapas', `<table class="pastn"><thead><tr><th scope="col">Mapa</th><th scope="col">Nível</th><th scope="col">Vezes</th><th scope="col">Tempo médio</th><th scope="col">Mortes</th></tr></thead><tbody>${rows.map(m => `<tr><th scope="row">${esc(m.name)}</th><td>${m.low === m.high ? m.low : `${m.low} a ${m.high}`}</td><td>${fmt(m.runs)}</td><td>${lasted(m.time / m.runs)}</td><td>${known ? fmt(m.deaths) : '—'}</td></tr>`).join('')}</tbody></table>`)}${panel('Sessão por sessão', `<div id="by-session">${SESSIONS.list.slice(0, 20).map(sessionLine).join('')}</div>`, { flush: true })}`;
+    if (!rows.length) return empty(tr('session.no_maps_yet'), tr('session.no_maps_yet_note'));
+    return `${sessionNotes()}${panel(tr('session.all_maps'), `<table class="pastn"><thead><tr>${['session.map', 'common.level', 'session.runs', 'session.average_time', 'session.deaths'].map(key => `<th scope="col">${tr(key)}</th>`).join('')}</tr></thead><tbody>${rows.map(m => `<tr><th scope="row">${esc(m.name)}</th><td>${m.low === m.high ? m.low : tr('session.level_range', { low: m.low, high: m.high })}</td><td>${fmt(m.runs)}</td><td>${lasted(m.time / m.runs)}</td><td>${known ? fmt(m.deaths) : '—'}</td></tr>`).join('')}</tbody></table>`)}${panel(tr('session.by_session'), `<div id="by-session">${SESSIONS.list.slice(0, 20).map(sessionLine).join('')}</div>`, { flush: true })}`;
   },
   run() { runSessions(); $('#by-session')?.addEventListener('click', e => { const b = e.target.closest('[data-at]'); if (b) { SESSIONS.at = +b.dataset.at; go('session'); } }); }
 };
@@ -129,17 +129,17 @@ setInterval(async () => {
 }, 5000);
 listen('game-closed', async () => {
   if (!D) return; await needSessions(); const s = SESSIONS.list[0]; if (['session', 'maps'].includes(ROUTE.id)) route();
-  if (s && SESSIONS.told.state === 'on') say({ icon: navIcon('session'), text: `Sessão de ${lasted(s.time)}, ${plural(s.maps.length, 'mapa')}`, value: 'Ver resumo', run: () => { SESSIONS.at = 0; go('session'); } });
+  if (s && SESSIONS.told.state === 'on') say({ icon: navIcon('session'), text: tr('session.ended', { time: lasted(s.time), n: s.maps.length }), value: tr('session.see_summary'), run: () => { SESSIONS.at = 0; go('session'); } });
 });
 
 /* o app junto com o jogo, em Configurações; só no Windows */
-const ON_GAME = [['off', 'Não fazer nada'], ['window', 'Mostrar a janela'], ['overlay', 'Deixar só os atalhos prontos']];
-const presenceSection = () => CHOICES.presence ? section_('computer', 'Junto com o jogo', 'O app olha só o nome dos programas abertos. Ele não abre nem lê o jogo.', '<div class="stack" style="gap:8px" id="presence-box"></div>') : '';
+const ON_GAME = () => ['off', 'window', 'overlay'].map(k => [k, tr(`session.on_game_${k}`)]);
+const presenceSection = () => CHOICES.presence ? section_('computer', tr('session.presence'), tr('session.presence_note'), '<div class="stack" style="gap:8px" id="presence-box"></div>') : '';
 function paintPresence() {
   const box = $('#presence-box'); if (!box) return;
   const { onGame: act, startWithSystem: auto } = CHOICES.settings, tray = act !== 'off';
-  box.innerHTML = `<div class="field"><span class="m">Quando o jogo abrir</span>${select('set-on-game', ON_GAME, act, { label: 'Quando o jogo abrir', full: true })}</div><p class="m">${tray ? 'Fechar a janela deixa o app na bandeja, ao lado do relógio. Para sair, clique com o botão direito no ícone e escolha Sair.' : 'Fechar a janela encerra o app.'}</p>
-    <div class="krow gamerow">${glyph('computer')}<span><b>Abrir com o Windows</b><small class="m">${tray ? 'Começa na bandeja, sem mostrar a janela' : 'Abre a janela quando você entra no Windows'}</small></span><button type="button" role="switch" aria-checked="${auto}" aria-label="Abrir com o Windows" id="set-auto"><span class="swt" style="display:block"><i></i></span></button></div>`;
+  box.innerHTML = `<div class="field"><span class="m">${tr('session.on_game')}</span>${select('set-on-game', ON_GAME(), act, { label: tr('session.on_game'), full: true })}</div><p class="m">${tr(tray ? 'session.close_to_tray' : 'session.close_quits')}</p>
+    <div class="krow gamerow">${glyph('computer')}<span><b>${tr('session.autostart')}</b><small class="m">${tr(tray ? 'session.autostart_tray' : 'session.autostart_window')}</small></span><button type="button" role="switch" aria-checked="${auto}" aria-label="${tr('session.autostart')}" id="set-auto"><span class="swt" style="display:block"><i></i></span></button></div>`;
   const put = async (change, id) => { try { await api.choose({ ...CHOICES.settings, ...change }); Object.assign(CHOICES.settings, change); } catch (e) { complain(e); } paintPresence(); $(id)?.focus({ preventScroll: true }); };
-  onSelect('set-on-game', ON_GAME, k => put({ onGame: k }, '#set-on-game')); $('#set-auto').onclick = () => put({ startWithSystem: !auto }, '#set-auto');
+  onSelect('set-on-game', ON_GAME(), k => put({ onGame: k }, '#set-on-game')); $('#set-auto').onclick = () => put({ startWithSystem: !auto }, '#set-auto');
 }

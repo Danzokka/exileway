@@ -1,4 +1,7 @@
 Unicode true
+; o primeiro idioma vale para quem não tem o Windows em nenhum deles
+LoadLanguageFile "${NSISDIR}\Contrib\Language files\English.nlf"
+LoadLanguageFile "${NSISDIR}\Contrib\Language files\PortugueseBR.nlf"
 !include LogicLib.nsh
 !include FileFunc.nsh
 !ifndef NAME
@@ -13,6 +16,11 @@ Unicode true
 !endif
 !define KEYS "Software\Microsoft\Windows\CurrentVersion\Uninstall"
 !define UNINSTALL "${KEYS}\${NAME}"
+
+LangString CopyFailed ${LANG_ENGLISH} "Could not copy your ${OLD} data. ${OLD} is still installed, and nothing was deleted."
+LangString CopyFailed ${LANG_PORTUGUESEBR} "Não consegui copiar os seus dados do ${OLD}. Ele continua instalado, e nada foi apagado."
+LangString FolderFailed ${LANG_ENGLISH} "Could not prepare your data folder. Close ${NAME} and try again. Nothing was deleted."
+LangString FolderFailed ${LANG_PORTUGUESEBR} "Não consegui preparar a pasta dos seus dados. Feche o ${NAME} e tente de novo. Nada foi apagado."
 
 Name "${NAME}"
 OutFile "${OUTFILE}"
@@ -75,7 +83,7 @@ Function MoveFromOld
     !insertmacro CopyOld "cache"
     !insertmacro CopyOld "settings.json"
     ${If} ${Errors}
-      MessageBox MB_OK|MB_ICONSTOP "Não consegui copiar os seus dados do ${OLD}. Ele continua instalado, e nada foi apagado." /SD IDOK
+      MessageBox MB_OK|MB_ICONSTOP $(CopyFailed) /SD IDOK
       SetErrorLevel 2
       Abort
     ${EndIf}
@@ -91,7 +99,7 @@ Function RenameUi
   ClearErrors
   Rename "$INSTDIR\design" "$INSTDIR\ui"
   ${If} ${Errors}
-    MessageBox MB_OK|MB_ICONSTOP "Não consegui preparar a pasta dos seus dados. Feche o ${NAME} e tente de novo. Nada foi apagado." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP $(FolderFailed) /SD IDOK
     SetErrorLevel 2
     Abort
   ${EndIf}

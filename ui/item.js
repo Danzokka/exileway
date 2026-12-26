@@ -18,7 +18,7 @@ const tierTone = ({ tier, of }) => !tier || of < 2 ? '' : tier === 1 ? 'best' : 
 function tierTag(mod) {
   const { tier, of } = mod;
   if (!tier || of < 2) return '';
-  return `<span class="t ${tierTone(mod)}" data-tip="${esc(tier === 1 ? `O melhor de ${of} tiers` : `${tier}º melhor de ${of} tiers`)}">T${tier}</span>`;
+  return `<span class="t ${tierTone(mod)}" data-tip="${esc(tr(tier === 1 ? 'item.best_tier' : 'item.tier_place', { tier, of }))}">T${tier}</span>`;
 }
 const AFFIX_LIMIT = { Rare: 3, Magic: 1 };
 /* prefixes and suffixes as marks: gold for T1, blue for a high tier, hollow for a free place */
@@ -26,31 +26,31 @@ function affixMarks(item) {
   const limit = AFFIX_LIMIT[item?.rarity], { mods } = item ? detailOf(item) : { mods: [] };
   if (!limit || !mods.length || mods.some(m => !m.affix)) return '';
   const side = affix => { const mine = mods.filter(m => m.affix === affix).sort((a, b) => (a.tier || 99) - (b.tier || 99)); return `<span>${Array.from({ length: Math.max(limit, mine.length) }, (_, i) => `<u class="${mine[i] ? tierTone(mine[i]) : 'free'}"></u>`).join('')}</span>`; };
-  const of = affix => mods.filter(m => m.affix === affix), names = list => list.map(m => m.tier ? `T${m.tier}` : 'sem tier').join(', ') || 'livres';
-  return `<span class="afx" data-tip="${esc(tip('Tiers dos mods', `Prefixos: ${names(of('Prefix'))}`, `Sufixos: ${names(of('Suffix'))}`))}">${side('Prefix')}${side('Suffix')}</span>`;
+  const of = affix => mods.filter(m => m.affix === affix), names = list => list.map(m => m.tier ? `T${m.tier}` : tr('item.no_tier')).join(', ') || tr('item.all_free');
+  return `<span class="afx" data-tip="${esc(tip(tr('item.mod_tiers'), tr('item.prefix_tiers', { tiers: names(of('Prefix')) }), tr('item.suffix_tiers', { tiers: names(of('Suffix')) })))}">${side('Prefix')}${side('Suffix')}</span>`;
 }
-const rangeText = ranges => (ranges || []).filter(([a, b]) => a !== b).map(([a, b]) => `${fmt(a, a % 1 ? 1 : 0)} a ${fmt(b, b % 1 ? 1 : 0)}`).join(' e ');
-const modRow = (mod, kind = mod.origin || 'explicit') => `<div class="mod">${modGlyph(mod.line)}<div><p class="M${esc(kind)}">${esc(mod.line)}</p>${(note => note && `<small>${esc(note)}</small>`)([mod.name, rangeText(mod.ranges), ORIGIN_NAMES()[mod.origin], mod.worst && `ou T${mod.worst}`].filter(Boolean).join(', '))}</div>${tierTag(mod)}</div>`;
+const rangeText = ranges => (ranges || []).filter(([a, b]) => a !== b).map(([a, b]) => tr('item.range', { from: fmt(a, a % 1 ? 1 : 0), to: fmt(b, b % 1 ? 1 : 0) })).reduce((first, second) => first ? tr('item.ranges', { first, second }) : second, '');
+const modRow = (mod, kind = mod.origin || 'explicit') => `<div class="mod">${modGlyph(mod.line)}<div><p class="M${esc(kind)}">${esc(mod.line)}</p>${(note => note && `<small>${esc(note)}</small>`)([mod.name, rangeText(mod.ranges), ORIGIN_NAMES()[mod.origin], mod.worst && tr('item.or_tier', { tier: mod.worst })].filter(Boolean).join(', '))}</div>${tierTag(mod)}</div>`;
 const runeRow = rune => `<div class="mod">${picture(artOf('items', rune.name)) || glyph('m_dot')}<div><p class="Mrune">${esc(rune.name)}</p><small>${rune.lines.map(esc).join('<br>')}</small></div></div>`;
 const section = (title, rows, note = '') => rows.length ? `<section class="sec"><h3>${title}<span>${note}</span></h3>${rows.join('')}</section>` : '';
 
 /* prefixes and suffixes apart; what the engine cannot tell goes together */
 function modSections(rarity, detail) {
   const of = affix => detail.mods.filter(m => (m.affix || '') === affix), unknown = of(''), limit = AFFIX_LIMIT[rarity];
-  const free = affix => { const left = limit - of(affix).length; return unknown.length || !limit ? '' : left > 0 ? plural(left, 'livre') : 'completos'; };
-  return section('Implícito', detail.implicits.map(line => modRow({ line }, 'implicit')))
-    + section('Prefixos', of('Prefix').map(m => modRow(m)), free('Prefix')) + section('Sufixos', of('Suffix').map(m => modRow(m)), free('Suffix')) + section(limit ? 'Outros mods' : 'Modificadores', unknown.map(m => modRow(m)));
+  const free = affix => { const left = limit - of(affix).length; return unknown.length || !limit ? '' : left > 0 ? tr('item.free', { n: left }) : tr('item.full'); };
+  return section(tr('item.implicit'), detail.implicits.map(line => modRow({ line }, 'implicit')))
+    + section(tr('item.prefixes'), of('Prefix').map(m => modRow(m)), free('Prefix')) + section(tr('item.suffixes'), of('Suffix').map(m => modRow(m)), free('Suffix')) + section(tr(limit ? 'item.other_mods' : 'item.modifiers'), unknown.map(m => modRow(m)));
 }
 const plainDetail = item => ({ runes: [], sockets: 0, implicits: item.implicits || [], mods: (item.mods || []).map(line => ({ line })) });
 const detailOf = item => item.detail || plainDetail(item);
 
-const DEFENCES = { Armour: ['arm', 'Armadura', '--plain'], Evasion: ['eva', 'Evasão', '--dex'], 'Energy Shield': ['es', 'Escudo', '--es'] };
+const DEFENCES = () => ({ Armour: ['arm', tr('common.armour'), '--plain'], Evasion: ['eva', tr('common.evasion'), '--dex'], 'Energy Shield': ['es', tr('common.es'), '--es'] });
 function itemSheet(item, { extra = '', actions = '' } = {}) {
-  const detail = detailOf(item), quality = +item.quality || 0, defences = Object.entries(item.defence || {}).filter(([k]) => DEFENCES[k]);
-  const facts = [item.ilvl && `Nível do item ${esc(item.ilvl)}`, item.req && `exige ${esc(item.req)}`].filter(Boolean).join(', ');
-  const values = [quality && `<span>Qualidade <b class="Mexplicit">+${quality}%</b></span>`, ...defences.map(([k, v]) => { const [icon, name, color] = DEFENCES[k]; return `<span style="--k:var(${color})">${glyph('m_' + icon)}${name} <b>${fmt(+v)}</b></span>`; })].filter(Boolean).join('');
-  return `<div class="it"><div class="pic">${itemPic(item.name, item.base)}</div><div><h2 class="${esc(item.rarity)}">${esc(item.name)}</h2>${item.base && item.base !== item.name ? `<p>${esc(item.base)}</p>` : ''}<p>${facts}${detail.corrupted ? `${facts ? ', ' : ''}<span class="Mcorrupted">corrompido</span>` : ''}</p>${affixMarks(item)}</div></div>
-    ${values && `<div class="vals">${values}</div>`}${extra}${section('Runas', detail.runes.map(runeRow), detail.sockets ? plural(detail.sockets, 'soquete') : '')}${modSections(item.rarity, detail)}${actions && `<section class="sec"><div class="acts">${actions}</div></section>`}`;
+  const detail = detailOf(item), quality = +item.quality || 0, looks = DEFENCES(), defences = Object.entries(item.defence || {}).filter(([k]) => looks[k]);
+  const facts = [item.ilvl && tr('item.item_level', { level: esc(item.ilvl) }), item.req && tr('item.requires', { level: esc(item.req) })].filter(Boolean).join(', ');
+  const values = [quality && `<span>${tr('item.quality')} <b class="Mexplicit">+${quality}%</b></span>`, ...defences.map(([k, v]) => { const [icon, name, color] = looks[k]; return `<span style="--k:var(${color})">${glyph('m_' + icon)}${name} <b>${fmt(+v)}</b></span>`; })].filter(Boolean).join('');
+  return `<div class="it"><div class="pic">${itemPic(item.name, item.base)}</div><div><h2 class="${esc(item.rarity)}">${esc(item.name)}</h2>${item.base && item.base !== item.name ? `<p>${esc(item.base)}</p>` : ''}<p>${facts}${detail.corrupted ? `${facts ? ', ' : ''}<span class="Mcorrupted">${tr('item.corrupted')}</span>` : ''}</p>${affixMarks(item)}</div></div>
+    ${values && `<div class="vals">${values}</div>`}${extra}${section(tr('common.runes'), detail.runes.map(runeRow), detail.sockets ? tr('item.sockets', { n: detail.sockets }) : '')}${modSections(item.rarity, detail)}${actions && `<section class="sec"><div class="acts">${actions}</div></section>`}`;
 }
 
 /* how much of a stat the item gives in its own text */

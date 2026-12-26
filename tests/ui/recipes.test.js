@@ -2,21 +2,20 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const vm = require('node:vm');
+const { load } = require('./load.js');
 
-const read = name => readFileSync(join(__dirname, '../../ui', name), 'utf8');
-const data = JSON.parse(read('crafts.json')), scope = vm.createContext({ PAGES: {}, addEventListener: () => {} });
-vm.runInContext(`${read('pages/recipes.js')};Object.assign(globalThis,{RECIPE_GROUPS,RECIPE_BUDGETS,RECIPE_RARITY,recipesFor,recipeAuthors,sourceAt,slotGroup})`, scope);
+const data = JSON.parse(readFileSync(join(__dirname, '../../ui/crafts.json'), 'utf8'));
+const scope = load(['util.js', 'pages/recipes.js'], ['RECIPE_GROUPS', 'RECIPE_BUDGETS', 'RECIPE_RARITY', 'recipesFor', 'recipeAuthors', 'sourceAt', 'slotGroup'], { PAGES: {}, addEventListener: () => {} });
 
 test('every craft falls in a group, and each group has one', () => {
   const found = new Set(data.crafts.flatMap(c => c.slots.map(s => scope.slotGroup(s.slot))));
-  assert.deepEqual([...found, 'all'].sort(), Object.keys(scope.RECIPE_GROUPS).sort());
+  assert.deepEqual([...found, 'all'].sort(), Array.from(scope.RECIPE_GROUPS(), ([group]) => group).sort());
   assert.equal(scope.slotGroup('Body Armour (evasion)'), 'armour');
   assert.equal(scope.slotGroup('Two-Handed Mace'), 'weapon');
 });
 
 test('every budget and rarity has a text', () => data.crafts.forEach(c => {
-  assert.ok(scope.RECIPE_BUDGETS[c.budget], c.id); assert.ok(scope.RECIPE_RARITY[c.base.rarity], `${c.id}: ${c.base.rarity}`);
+  assert.ok(scope.RECIPE_BUDGETS()[c.budget], c.id); assert.ok(scope.RECIPE_RARITY()[c.base.rarity], `${c.id}: ${c.base.rarity}`);
 }));
 
 test('filters keep what was asked, best supported first', () => {

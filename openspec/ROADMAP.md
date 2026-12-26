@@ -52,7 +52,7 @@ Abrir para a comunidade.
 | Change | O que entrega | Issues | Depende de |
 |---|---|---|---|
 | [`first-minutes`](changes/first-minutes/proposal.md) | Instalar e entender o app nos primeiros minutos | #17 | `publish-on-r2` |
-| [`english-app`](changes/english-app/proposal.md) | App em inglês | #16 | nada |
+| [`english-app`](changes/english-app/proposal.md) | App em inglês | #16 | pronto; falta conferir no Windows: idioma do sistema, bandeja, instalador e jogo em outro idioma |
 | [`accessible-text-and-tree`](changes/accessible-text-and-tree/proposal.md) | Árvore em alto contraste e texto ajustável | #24 | pronto; falta conferir com o Narrador e o cartão a 150% no Windows |
 | [`area-guide`](changes/area-guide/proposal.md) | Guia da área e notas do atlas | #25 | pronto; falta conferir no Windows com o jogo |
 

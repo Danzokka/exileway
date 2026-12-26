@@ -1,24 +1,19 @@
 /* composer: text, attached context, menus of @ and /, queue and the send button */
 const DRAFT = { chips: [], screen: true, recall: -1, menu: null };
-const EFFORTS = [['low', 'Rápido', 'Responde logo, para dúvida simples'], ['standard', 'Equilibrado', 'O padrão do agente'], ['high', 'Profundo', 'Pensa mais, para planejar a build']];
-const MODEL_NOTES = { haiku: 'O mais leve, para dúvida rápida', sonnet: 'Bom para quase tudo', opus: 'Gasta mais do seu plano', fable: 'O que mais gasta do seu plano' };
+const EFFORTS = () => ['low', 'standard', 'high'].map(id => [id, tr(`assistantComposer.effort_${id}`), tr(`assistantComposer.effort_note_${id}`)]);
+const effortNow = () => EFFORTS().find(e => e[0] === state.effort) || EFFORTS()[1];
 /* empty means the one of the account */
 const modelOf = id => state.models[id] ?? '';
-const modelOptions = a => [...(a?.models || []).map(m => [m.id, m.name, { note: MODEL_NOTES[m.id] || '' }]), ['', 'O padrão da conta', { note: `O que estiver escolhido no ${esc(a?.name || 'agente')}` }]];
+const modelOptions = a => [...(a?.models || []).map(m => [m.id, m.name, { note: tr(`assistantComposer.model_${m.id}`) || '' }]), ['', tr('assistantComposer.default_model'), { note: tr('assistantComposer.default_note', { name: esc(a?.name || tr('assistantComposer.default_agent')) }) }]];
 const modelName = a => a?.models?.find(m => m.id === modelOf(a.agent))?.name;
 function setModel(agent, id) { state.models = { ...state.models, [agent]: id }; save(); paintAgent(); }
-const COMMANDS_CHAT = [
-  ['dano', 'O que mais trava o dano', 'O que mais trava o meu dano hoje? Teste as opções e me sugira a melhor mudança.', 'k_dps'],
-  ['defesa', 'Como morrer menos', 'Do que eu morro mais fácil hoje? Olhe resistências, vida efetiva e recuperação e sugira o que mudar.', 'k_ehp'],
-  ['comprar', 'O que comprar primeiro', 'O que eu compro primeiro para melhorar a minha build? Meça os espaços e monte a busca no trade.', 'search'],
-  ['guia', 'Comparar com a build que sigo', 'Compare o meu personagem com a build que eu sigo e diga o que falta, em ordem de ganho.', 'k_node'],
-  ['spirit', 'Arrumar o Spirit', 'Organize as minhas reservas de Spirit: o que manter ligado, o que desligar e quanto isso muda.', 'k_spirit']
-];
+/* [palavra depois da barra, nome, pergunta, ícone] */
+const COMMANDS_CHAT = () => Object.entries({ damage: 'k_dps', defence: 'k_ehp', buy: 'search', guide: 'k_node', spirit: 'k_spirit' }).map(([id, icon]) => [tr(`assistantComposer.word_${id}`), tr(`assistantComposer.title_${id}`), tr(`assistantComposer.ask_${id}`), icon]);
 const screenContext = () => { const part = $('#side:not(.shut) h2')?.textContent; return PAGES[ROUTE.id] && { page: tr(`nav.${ROUTE.id}`), part }; };
 const MENTIONS = () => [
-  ...Object.entries(D.gear).map(([slot, i]) => ({ kind: 'gear', group: 'Equipados', label: i.name, note: slotName(slot), icon: itemPic(i.name, i.base), body: `"${i.name}", equipped in ${slot}` })),
-  ...RATED.items.filter(i => !i.error).map(i => ({ kind: 'item', group: 'Copiados', label: i.title, note: slotName(i.slot), icon: itemPic(i.title, i.base), body: `"${i.title}", an item the player copied and may buy:\n${state.items[i.index]?.text}` })),
-  ...D.groups.map(g => g.gems[0]).filter(Boolean).map(g => ({ kind: 'gem', group: 'Skills', label: g.name, note: `nível ${g.level}`, icon: gemPic(g.name), body: `the skill "${g.name}", level ${g.level}` }))
+  ...Object.entries(D.gear).map(([slot, i]) => ({ kind: 'gear', group: tr('assistantComposer.equipped'), label: i.name, note: slotName(slot), icon: itemPic(i.name, i.base), body: `"${i.name}", equipped in ${slot}` })),
+  ...RATED.items.filter(i => !i.error).map(i => ({ kind: 'item', group: tr('assistantComposer.copied'), label: i.title, note: slotName(i.slot), icon: itemPic(i.title, i.base), body: `"${i.title}", an item the player copied and may buy:\n${state.items[i.index]?.text}` })),
+  ...D.groups.map(g => g.gems[0]).filter(Boolean).map(g => ({ kind: 'gem', group: 'Skills', label: g.name, note: tr('common.level_n', { level: g.level }), icon: gemPic(g.name), body: `the skill "${g.name}", level ${g.level}` }))
 ].filter((m, i, all) => all.findIndex(o => o.label === m.label) === i);
 
 function promptOf(text, chips, screen) {
@@ -28,18 +23,20 @@ function promptOf(text, chips, screen) {
 }
 
 const composerHtml = () => `<form class="cpr" id="cpr"><div class="cbn" id="cpr-note" role="status"></div><div id="cpr-queue"></div>
-  <div class="cbox"><div class="chips" id="cpr-chips"></div><textarea id="ask" rows="1" spellcheck="false" aria-label="Pergunta para o assistente" aria-controls="cpr-menu"></textarea>
-  <div class="cbar">${button('', { icon: 'at', kind: 'gh', name: 'Citar um item ou skill', data: 'id="cpr-add" data-put="@" data-tip="Citar um item ou skill|Ou digite @"' })}${button('', { icon: 'slash', kind: 'gh', name: 'Perguntas prontas', data: 'id="cpr-cmd" data-put="/" data-tip="Perguntas prontas|Ou digite / no começo"' })}<button type="button" class="btn gh" id="cpr-agent" aria-haspopup="menu"></button><span class="sp"></span><span class="d ctime" id="cpr-time"></span><button type="submit" class="send" id="send"></button></div></div></form>`;
+  <div class="cbox"><div class="chips" id="cpr-chips"></div><textarea id="ask" rows="1" spellcheck="false" aria-label="${tr('assistantComposer.question')}" aria-controls="cpr-menu"></textarea>
+  <div class="cbar">${button('', { icon: 'at', kind: 'gh', name: tr('assistantComposer.mention'), data: `id="cpr-add" data-put="@" data-tip="${tr('assistantComposer.mention_tip')}"` })}${button('', { icon: 'slash', kind: 'gh', name: tr('assistantComposer.ready'), data: `id="cpr-cmd" data-put="/" data-tip="${tr('assistantComposer.ready_tip')}"` })}<button type="button" class="btn gh" id="cpr-agent" aria-haspopup="menu"></button><span class="sp"></span><span class="d ctime" id="cpr-time"></span><button type="submit" class="send" id="send"></button></div></div></form>`;
 
+/* um item colado pode não ter nome */
+const chipName = c => c.label || tr('assistantComposer.pasted_item');
 function paintChips() {
   const box = $('#cpr-chips'); if (!box) return;
   const screen = DRAFT.screen && screenContext();
-  box.innerHTML = (screen ? `<span class="cp" data-tip="${esc(tip('O assistente sabe que tela está aberta', 'Tire se a pergunta for sobre outra coisa'))}">${navIcon(ROUTE.id)}<span class="t2">${esc(screen.part || screen.page)}</span><button type="button" data-chip="screen" aria-label="Tirar a tela do contexto">${glyph('x')}</button></span>` : '')
-    + DRAFT.chips.map((c, i) => `<span class="cp">${c.icon}<span class="t2">${esc(c.label)}</span><button type="button" data-chip="${i}" aria-label="Tirar ${esc(c.label)}">${glyph('x')}</button></span>`).join('');
+  box.innerHTML = (screen ? `<span class="cp" data-tip="${esc(tip(tr('assistantComposer.knows_screen'), tr('assistantComposer.knows_screen_note')))}">${navIcon(ROUTE.id)}<span class="t2">${esc(screen.part || screen.page)}</span><button type="button" data-chip="screen" aria-label="${tr('assistantComposer.drop_screen')}">${glyph('x')}</button></span>` : '')
+    + DRAFT.chips.map((c, i) => `<span class="cp">${c.icon}<span class="t2">${esc(chipName(c))}</span><button type="button" data-chip="${i}" aria-label="${tr('assistantComposer.drop_chip', { name: esc(chipName(c)) })}">${glyph('x')}</button></span>`).join('');
 }
 function paintQueue() {
   const box = $('#cpr-queue'); if (!box) return;
-  box.innerHTML = CHAT.queue.map((a, i) => a.talk !== TALK.current ? '' : `<div class="qrow${a.held ? ' held' : ''}">${glyph(a.held ? 'k_clock' : 'queue')}<span class="t2">${esc(a.text)}</span>${a.held ? '<small class="m">Esperando você</small>' : ''}${button(a.held ? 'Enviar' : 'Enviar agora', { kind: 'gh', data: `data-q="now" data-n="${i}"` })}${button('', { icon: 'edit', kind: 'gh', name: 'Editar', data: `data-q="edit" data-n="${i}"` })}${button('', { icon: 'x', kind: 'gh', name: a.held ? 'Descartar' : 'Tirar da fila', data: `data-q="drop" data-n="${i}"` })}</div>`).join('');
+  box.innerHTML = CHAT.queue.map((a, i) => a.talk !== TALK.current ? '' : `<div class="qrow${a.held ? ' held' : ''}">${glyph(a.held ? 'k_clock' : 'queue')}<span class="t2">${esc(a.text)}</span>${a.held ? `<small class="m">${tr('assistantComposer.waiting')}</small>` : ''}${button(a.held ? tr('assistantComposer.send') : tr('assistantComposer.send_now'), { kind: 'gh', data: `data-q="now" data-n="${i}"` })}${button('', { icon: 'edit', kind: 'gh', name: tr('assistantComposer.edit'), data: `data-q="edit" data-n="${i}"` })}${button('', { icon: 'x', kind: 'gh', name: a.held ? tr('common.discard') : tr('assistantComposer.unqueue'), data: `data-q="drop" data-n="${i}"` })}</div>`).join('');
 }
 const clock = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
 let ticking = 0;
@@ -47,25 +44,25 @@ let ticking = 0;
 function paintBusy() {
   const mine = running(TALK.current), open = $('#chat-open'), send = $('#send');
   open.classList.toggle('busy', !!CHAT.run); open.classList.toggle('new', CHAT.unread);
-  open.setAttribute('aria-label', CHAT.run ? 'Assistente, trabalhando' : CHAT.unread ? 'Assistente, resposta nova' : 'Assistente');
+  open.setAttribute('aria-label', CHAT.run ? tr('assistantComposer.working') : CHAT.unread ? tr('assistantComposer.new_answer') : tr('shell.assistant'));
   if (!send) return;
   const text = $('#ask').value.trim(), stop = mine && !text;
   send.className = `send${stop ? ' stop' : ''}`; send.disabled = !stop && !text || !!CHAT.run?.stopped && stop;
-  send.setAttribute('aria-label', stop ? 'Parar' : CHAT.run ? 'Pôr na fila' : 'Enviar'); send.innerHTML = stop ? '<i></i>' : glyph(CHAT.run ? 'queue' : 'up');
-  $('#ask').placeholder = mine ? 'Enter põe na fila, Esc para a resposta' : CHAT.run ? 'Outra conversa está respondendo, Enter põe na fila' : TALK.current.msgs.length ? 'Continue a conversa' : 'Pergunte, ou digite @ e /';
+  send.setAttribute('aria-label', stop ? tr('assistantComposer.stop') : CHAT.run ? tr('assistantComposer.queue') : tr('assistantComposer.send')); send.innerHTML = stop ? '<i></i>' : glyph(CHAT.run ? 'queue' : 'up');
+  $('#ask').placeholder = tr(mine ? 'assistantComposer.hint_running' : CHAT.run ? 'assistantComposer.hint_elsewhere' : TALK.current.msgs.length ? 'assistantComposer.hint_more' : 'assistantComposer.hint_first');
   clearInterval(ticking);
-  const tick = () => { const box = $('#cpr-time'); if (box) box.textContent = mine && CHAT.run ? CHAT.run.stopped ? 'Parando' : clock(Math.round((Date.now() - CHAT.run.started) / 1000)) : ''; };
+  const tick = () => { const box = $('#cpr-time'); if (box) box.textContent = mine && CHAT.run ? CHAT.run.stopped ? tr('assistantComposer.stopping') : clock(Math.round((Date.now() - CHAT.run.started) / 1000)) : ''; };
   tick(); if (mine) ticking = setInterval(tick, 1000);
   $('#talk')?.classList.toggle('live', !!mine); paintNote();
 }
 function paintNote() {
   const box = $('#cpr-note'), other = CHAT.agents.find(a => a.agent !== CHAT.limit?.agent); if (!box) return;
   const at = CHAT.limit?.at && new Date(CHAT.limit.at * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
-  box.innerHTML = CHAT.limit ? `<span>${esc(CHAT.agents.find(a => a.agent === CHAT.limit.agent)?.name || 'O agente')} chegou no limite de uso${at ? `. Volta às ${at}` : ''}.</span>${other ? button(`Usar o ${esc(other.name)}`, { data: `data-use="${other.agent}"` }) : ''}` : '';
+  box.innerHTML = CHAT.limit ? `<span>${tr(at ? 'assistantComposer.limit_until' : 'assistantComposer.limit', { name: esc(CHAT.agents.find(a => a.agent === CHAT.limit.agent)?.name || tr('assistantComposer.the_agent')), time: at })}</span>${other ? button(tr('assistantComposer.use_agent', { name: esc(other.name) }), { data: `data-use="${other.agent}"` }) : ''}` : '';
 }
 function paintAgent() {
-  const box = $('#cpr-agent'), effort = EFFORTS.find(e => e[0] === state.effort) || EFFORTS[1];
-  if (box) box.innerHTML = `${agentMark(agent().agent)}<span>${esc(modelName(agent()) || agent().name)}</span><span class="m" style="display:flex;align-items:center;gap:5px">${levelMark(EFFORTS.indexOf(effort) + 1)}${effort[1]}</span>${glyph('down')}`;
+  const box = $('#cpr-agent'), effort = effortNow();
+  if (box) box.innerHTML = `${agentMark(agent().agent)}<span>${esc(modelName(agent()) || agent().name)}</span><span class="m" style="display:flex;align-items:center;gap:5px">${levelMark(EFFORTS().findIndex(e => e[0] === effort[0]) + 1)}${effort[1]}</span>${glyph('down')}`;
 }
 function pickAgent(id) {
   if (id === agent().agent) return;
@@ -74,9 +71,9 @@ function pickAgent(id) {
   TALK.current.agent = id; save(); drawTalk(true); paintQueue(); paintAgent(); paintBusy();
 }
 function openAgentMenu(owner) {
-  const html = () => { const on = agent().agent, effort = EFFORTS.find(e => e[0] === state.effort) || EFFORTS[1]; return `<small class="ph">Agente</small>${CHAT.agents.map(a => `<button type="button" class="apick" role="menuitemradio" aria-checked="${a.agent === on}" data-use="${esc(a.agent)}">${agentMark(a.agent)}<span><b>${esc(a.name)}</b><small>versão ${esc(shortVersion(a.version))}</small></span>${glyph('check')}</button>`).join('')}
-    ${agent().models?.length ? `<small class="ph">Modelo</small><div class="mdls">${modelOptions(agent()).map(([id, name, { note }]) => `<button type="button" role="menuitemradio" aria-checked="${id === modelOf(on)}" data-model="${esc(id)}"><span><b>${esc(name)}</b><small>${note}</small></span>${glyph('check')}</button>`).join('')}</div>` : ''}
-    <small class="ph">Esforço</small><div class="effs">${EFFORTS.map(([k, name], i) => `<button type="button" role="menuitemradio" aria-checked="${k === effort[0]}" data-effort="${k}">${levelMark(i + 1)}${name}</button>`).join('')}</div><p class="m">${effort[2]}.${TALK.current.msgs.length && CHAT.agents.length > 1 ? ' Trocar de agente começa outra conversa.' : ''}</p>`; };
+  const html = () => { const on = agent().agent, effort = effortNow(); return `<small class="ph">${tr('settings.agent')}</small>${CHAT.agents.map(a => `<button type="button" class="apick" role="menuitemradio" aria-checked="${a.agent === on}" data-use="${esc(a.agent)}">${agentMark(a.agent)}<span><b>${esc(a.name)}</b><small>${tr('settings.version', { version: esc(shortVersion(a.version)) })}</small></span>${glyph('check')}</button>`).join('')}
+    ${agent().models?.length ? `<small class="ph">${tr('settings.model')}</small><div class="mdls">${modelOptions(agent()).map(([id, name, { note }]) => `<button type="button" role="menuitemradio" aria-checked="${id === modelOf(on)}" data-model="${esc(id)}"><span><b>${esc(name)}</b><small>${note}</small></span>${glyph('check')}</button>`).join('')}</div>` : ''}
+    <small class="ph">${tr('assistantComposer.effort')}</small><div class="effs">${EFFORTS().map(([k, name], i) => `<button type="button" role="menuitemradio" aria-checked="${k === effort[0]}" data-effort="${k}">${levelMark(i + 1)}${name}</button>`).join('')}</div><p class="m">${effort[2]}.${TALK.current.msgs.length && CHAT.agents.length > 1 ? ` ${tr('assistantComposer.switching')}` : ''}</p>`; };
   const box = popover(owner, html(), { width: 320 });
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('model' in b.dataset) { setModel(agent().agent, b.dataset.model); box.innerHTML = html(); $('.mdls [aria-checked=true]', box).focus({ focusVisible: false }); } else if (b.dataset.effort) { state.effort = b.dataset.effort; save(); paintAgent(); box.innerHTML = html(); $(`[data-effort="${state.effort}"]`, box).focus({ focusVisible: false }); } else { pickAgent(b.dataset.use); closePopover(true); } };
 }
@@ -84,7 +81,7 @@ function openAgentMenu(owner) {
 /* menu of @ and /, driven from the field */
 function trigger() {
   const box = $('#ask'), before = box.value.slice(0, box.selectionStart), mention = before.match(/(?:^|\s)@([^@\n]{0,30})$/), command = box.value.match(/^\/(\S*)$/);
-  if (command) { const q = plainText(command[1]); return { from: 0, rows: COMMANDS_CHAT.filter(([id, label]) => plainText(`${id} ${label}`).includes(q)).map(([id, label, text, icon]) => ({ icon: glyph(icon), label, note: `/${id}`, text })) }; }
+  if (command) { const q = plainText(command[1]); return { from: 0, rows: COMMANDS_CHAT().filter(([id, label]) => plainText(`${id} ${label}`).includes(q)).map(([id, label, text, icon]) => ({ icon: glyph(icon), label, note: `/${id}`, text })) }; }
   if (mention && D) { const q = plainText(mention[1]), rows = MENTIONS().filter(m => plainText(`${m.label} ${m.note}`).includes(q)); return rows.length ? { from: before.length - mention[1].length - 1, rows } : null; }
   return null;
 }
@@ -129,8 +126,8 @@ function pasteAsk(e) { if (attachItems(e.clipboardData.getData('text/plain'))) e
 /* a pergunta fica pronta e só a pessoa envia; o que ela já escreveu continua no campo */
 function attachItems(text) {
   const items = splitItems(text).filter(t => /^(Item Class|Rarity):/.test(t)); if (!items.length) return false;
-  items.forEach(t => { const lines = t.split('\n').map(l => l.trim()), name = lines[lines.findIndex(l => l.startsWith('Rarity:')) + 1] || 'Item colado'; addChip({ kind: 'item', label: name, icon: itemPic(name), body: `"${name}", an item the player pasted:\n${t}` }); });
-  if ($('#ask')?.value.trim() === '') fillAsk(items.length > 1 ? 'Qual desses itens vale mais para mim?' : 'Esse item vale a pena para mim?');
+  items.forEach(t => { const lines = t.split('\n').map(l => l.trim()), name = lines[lines.findIndex(l => l.startsWith('Rarity:')) + 1] || ''; addChip({ kind: 'item', label: name, icon: itemPic(name), body: `"${name || 'Pasted item'}", an item the player pasted:\n${t}` }); });
+  if ($('#ask')?.value.trim() === '') fillAsk(tr(items.length > 1 ? 'assistantComposer.worth_many' : 'assistantComposer.worth_one'));
   return true;
 }
 
@@ -154,7 +151,7 @@ function wireComposer() {
     if (b.dataset.chip === 'screen') { DRAFT.screen = false; paintChips(); } else if (b.dataset.chip) { DRAFT.chips.splice(+b.dataset.chip, 1); paintChips(); }
     else if (b.dataset.use) pickAgent(b.dataset.use);
     else if (b.id === 'cpr-agent') openAgentMenu(b);
-    else if (b.id === 'cpr-cmd') { if (!box.value.trim()) { box.value = '/'; box.focus(); changedAsk(); } else say({ icon: glyph('slash'), text: 'As perguntas prontas entram com o campo vazio' }, { log: false }); }
+    else if (b.id === 'cpr-cmd') { if (!box.value.trim()) { box.value = '/'; box.focus(); changedAsk(); } else say({ icon: glyph('slash'), text: tr('assistantComposer.ready_empty') }, { log: false }); }
     else if (b.id === 'cpr-add') { box.focus(); const at = box.selectionStart, gap = at && !/\s$/.test(box.value.slice(0, at)) ? ' ' : ''; box.setRangeText(`${gap}@`, at, box.selectionEnd, 'end'); changedAsk(); }
     else if (b.dataset.q) {
       const ask = CHAT.queue[+b.dataset.n];

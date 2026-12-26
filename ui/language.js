@@ -18,3 +18,15 @@ function tr(key, params = {}) {
 }
 /* 'system' segue o Windows, com inglês quando não há tradução */
 function useLanguage(choice) { language = LOCALES[choice] ? choice : systemLanguage(); }
+
+/* crafts.json, areas.json e recommendations.json são escritos em português. O texto é trocado no próprio objeto lido, para as telas não mudarem, e o original fica aqui para a troca de idioma */
+const CONTENT = { places: [], en: null };
+async function paintContent() {
+  if (language === 'en' && CONTENT.places.length) CONTENT.en ??= await (await fetch('lang/content.en.json')).json();
+  CONTENT.places.forEach(([home, key, text]) => { home[key] = language === 'en' ? CONTENT.en[text] ?? text : text; });
+}
+async function readContent(file) {
+  const data = await (await fetch(file)).json();
+  const keep = home => Object.entries(home).forEach(([key, value]) => { if (typeof value === 'string') CONTENT.places.push([home, key, value]); else if (value) keep(value); });
+  keep(data); await paintContent(); return data;
+}

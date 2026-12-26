@@ -30,6 +30,8 @@ jobs:
           npm ci --prefix tests/ui/screens --ignore-scripts --no-audit --no-fund
           node tests/ui/screens/measure.js
           node tests/ui/screens/measure.js --empty
+          node tests/ui/screens/measure.js --lang=en
+          node tests/ui/screens/measure.js --lang=en --empty
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked

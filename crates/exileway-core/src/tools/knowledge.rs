@@ -70,8 +70,8 @@ pub(super) fn stash(root: &Root, args: &Value) -> Result<Value> {
     let kept = stash::open(root, None)?;
     if kept.piles.is_empty() {
         return Ok(nothing(
-            "Nothing was counted yet. In the ExileWay app, open Stash and choose Ler uma aba to read a whole tab from a picture, add an item \
-            by hand with Somar um item, or point at a pile in the game and press the item shortcut (Alt+X unless changed in Configurações).",
+            "Nothing was counted yet. In the ExileWay app, open Stash and read a whole tab from a picture, add an item \
+            by hand, or point at a pile in the game and press the item shortcut (Alt+X unless changed in the settings).",
         ));
     }
     let league = root.active_build().and_then(|build| Ok(Character::load(&build)?.league)).ok();
@@ -104,7 +104,7 @@ pub(super) fn saved_builds(root: &Root, args: &Value) -> Result<Value> {
     }
     if builds.is_empty() {
         return Ok(nothing(
-            "No saved builds yet. In the ExileWay app, open Builds guardados and add one from .build files of the game planner, or from a Path of \
+            "No saved builds yet. In the ExileWay app, open Saved builds (Builds guardados in Portuguese) and add one from .build files of the game planner, or from a Path of \
             Building code or link.",
         ));
     }

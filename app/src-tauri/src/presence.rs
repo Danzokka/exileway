@@ -4,15 +4,15 @@ use crate::error::{CommandError, Result};
 use crate::native::{self, Calls};
 use crate::state::Lab;
 use crate::MAIN_WINDOW;
-use exileway_core::{OnGame, Settings};
+use exileway_core::{Language, OnGame, Settings};
 use std::env;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
-use tauri::menu::MenuBuilder;
+use tauri::menu::{Menu, MenuBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, Wry};
 
 const TRAY: &str = "tray";
 const OPEN: &str = "open";
@@ -31,7 +31,7 @@ pub(crate) fn starts_hidden(settings: &Settings) -> bool {
 }
 
 pub(crate) fn start(app: &AppHandle, settings: &Settings, calls: Calls) {
-    let _ = follow(app, settings.on_game);
+    let _ = follow(app, settings);
     if starts_hidden(settings) && !in_tray(app) {
         show_window(app);
     }
@@ -51,7 +51,7 @@ pub(crate) fn apply(app: &AppHandle, old: &Settings, new: &Settings) -> Result<(
         let command = format!("\"{}\" {BY_SYSTEM}", program.display());
         native::start_with_system(new.start_with_system.then_some(command.as_str())).map_err(failed)?;
     }
-    follow(app, new.on_game).map_err(|e| CommandError::new("tray_failed", e))
+    follow(app, new).map_err(|e| CommandError::new("tray_failed", e))
 }
 
 /// Com a bandeja, fechar a janela só a esconde.
@@ -65,16 +65,33 @@ pub(crate) fn show_window(app: &AppHandle) {
     }
 }
 
-fn follow(app: &AppHandle, on_game: OnGame) -> tauri::Result<()> {
-    if on_game == OnGame::Off {
+/// Os textos da bandeja: abrir e sair.
+fn texts(language: Language, system_in_portuguese: bool) -> [&'static str; 2] {
+    if language == Language::Pt || language == Language::System && system_in_portuguese {
+        ["Abrir o ExileWay", "Sair"]
+    } else {
+        ["Open ExileWay", "Quit"]
+    }
+}
+
+fn menu(app: &AppHandle, language: Language) -> tauri::Result<Menu<Wry>> {
+    let [open, quit] = texts(language, native::speaks_portuguese());
+    MenuBuilder::new(app).text(OPEN, open).text(QUIT, quit).build()
+}
+
+fn follow(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {
+    if settings.on_game == OnGame::Off {
         app.remove_tray_by_id(TRAY);
         return Ok(());
     }
+    if let Some(tray) = app.tray_by_id(TRAY) {
+        return tray.set_menu(Some(menu(app, settings.language)?));
+    }
     // No Linux o ícone depende de uma biblioteca que pode faltar, e a falta dela derruba o app.
-    if !cfg!(windows) || in_tray(app) {
+    if !cfg!(windows) {
         return Ok(());
     }
-    let menu = MenuBuilder::new(app).text(OPEN, "Abrir o ExileWay").text(QUIT, "Sair").build()?;
+    let menu = menu(app, settings.language)?;
     let mut tray = TrayIconBuilder::with_id(TRAY).tooltip("ExileWay").menu(&menu).show_menu_on_left_click(false);
     if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
@@ -118,4 +135,16 @@ fn watch(app: &AppHandle) {
         }
         WATCHING.store(false, SeqCst);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_tray_speaks_the_chosen_language() {
+        let quit = |language, system| texts(language, system)[1];
+        assert_eq!((quit(Language::Pt, false), quit(Language::En, true)), ("Sair", "Quit"));
+        assert_eq!((quit(Language::System, true), quit(Language::System, false)), ("Sair", "Quit"));
+    }
 }

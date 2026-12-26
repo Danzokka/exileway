@@ -6,26 +6,20 @@ const SCROLL = { follow: true, frame: 0 };
 const chatOpen = () => !$('#chat').classList.contains('shut');
 const setChatWidth = px => { $('#app').style.setProperty('--chat', `${px}px`); };
 
+const SCREEN_ASKS = { leveling: 'k_node', gear: 'm_arm', gems: 'm_level', tree: 'k_node', atlas: 'm_all', lab: 'k_up', compare: 'm_arm' };
 function starters() {
   const spirit = D.base.SpiritUnreserved, low = ELEMENTS().map(([k, l]) => [l, D.base[`${k}Resist`]]).filter(([, v]) => v < RESIST_CAP).sort((a, b) => a[1] - b[1])[0];
-  const here = {
-    leveling: ['k_node', 'O que falta para a próxima etapa', 'Em ordem de ganho', 'O que falta para eu chegar na próxima etapa da build que eu sigo? Em ordem de ganho.'],
-    gear: ['m_arm', 'Qual peça trocar primeiro', 'Mede cada espaço', 'Qual peça eu troco primeiro? Meça os espaços e diga onde está o maior ganho.'],
-    gems: ['m_level', 'Revisar os meus suportes', 'Testa trocas na skill principal', 'Revise os suportes da minha skill principal e sugira a melhor troca.'],
-    tree: ['k_node', 'Onde gastar os próximos pontos', 'Compara com o guia', 'Onde eu gasto os meus próximos pontos da árvore?'],
-    atlas: ['m_all', 'Que caminho do atlas seguir', 'Para o que você faz hoje', 'Que caminho da árvore do atlas faz mais sentido para o meu personagem hoje?'],
-    lab: ['k_up', 'Achar a melhor combinação', 'Testa mudanças juntas', 'Qual combinação de mudanças grátis rende mais no meu personagem?'],
-    compare: ['m_arm', 'Qual desses itens levar', 'Dano, defesa e requisitos', 'Dos itens que eu copiei, qual vale mais para mim? Olhe dano, defesa e requisitos.']
-  }[ROUTE.id];
-  return [here, spirit < 0 && ['k_spirit', 'Arrumar o Spirit', `Passou ${fmt(-spirit)} do que você tem`, COMMANDS_CHAT[4][2]], ['k_dps', 'O que mais trava o meu dano', 'Testa suportes, peças e mods', COMMANDS_CHAT[0][2]],
-    low && ['k_ehp', `Subir a resistência a ${low[0].toLowerCase()}`, `Está em ${fmt(low[1])}%`, `A minha resistência a ${low[0].toLowerCase()} está em ${fmt(low[1])}%. Qual o jeito mais barato de subir?`], ['search', 'O que comprar primeiro', 'Monta a busca no trade', COMMANDS_CHAT[2][2]]].filter(Boolean).slice(0, 4);
+  const screen = ROUTE.id, here = SCREEN_ASKS[screen] && [SCREEN_ASKS[screen], tr(`assistantPanel.title_${screen}`), tr(`assistantPanel.note_${screen}`), tr(`assistantPanel.ask_${screen}`)];
+  const resist = low && { element: low[0].toLowerCase(), percent: fmt(low[1]) };
+  return [here, spirit < 0 && ['k_spirit', tr('assistantComposer.title_spirit'), tr('assistantPanel.over_spirit', { amount: fmt(-spirit) }), tr('assistantComposer.ask_spirit')], ['k_dps', tr('assistantPanel.my_damage'), tr('assistantPanel.my_damage_note'), tr('assistantComposer.ask_damage')],
+    low && ['k_ehp', tr('assistantPanel.resist', resist), tr('assistantPanel.resist_note', resist), tr('assistantPanel.resist_ask', resist)], ['search', tr('assistantComposer.title_buy'), tr('assistantPanel.buy_note'), tr('assistantComposer.ask_buy')]].filter(Boolean).slice(0, 4);
 }
 /* the first suggestion stands out, the others are a list */
 const leadAsk = ([icon, title, note, ask]) => `<button type="button" class="lead" data-ask="${esc(ask)}">${glyph(icon).replace('class="g"', 'class="g lk"')}<span><b>${esc(title)}</b><small>${esc(note)}</small></span>${glyph('right')}</button>`;
-const emptyTalk = () => `<div class="hello"><h2>O que a gente ajusta hoje?</h2>${D ? leadAsk(starters()[0]) : ''}<div class="hi">${D ? starters().slice(1).map(([icon, title, note, ask]) => `<button type="button" data-ask="${esc(ask)}">${glyph(icon)}<span><b>${esc(title)}</b><small>${esc(note)}</small></span></button>`).join('') : ''}</div><p class="pre">${agentMark(agent().agent)}<span>As perguntas e os dados do personagem vão para a sua conta do ${esc(agent().name)}. Em Configurações você escolhe o que mais ele pode ler.</span></p></div>`;
+const emptyTalk = () => `<div class="hello"><h2>${tr('assistantPanel.hello')}</h2>${D ? leadAsk(starters()[0]) : ''}<div class="hi">${D ? starters().slice(1).map(([icon, title, note, ask]) => `<button type="button" data-ask="${esc(ask)}">${glyph(icon)}<span><b>${esc(title)}</b><small>${esc(note)}</small></span></button>`).join('') : ''}</div><p class="pre">${agentMark(agent().agent)}<span>${tr('assistantPanel.privacy', { name: esc(agent().name) })}</span></p></div>`;
 
 /* messages */
-const chipRow = chips => chips?.length ? `<div class="chips">${chips.map(c => `<span class="cp">${c.kind === 'gem' ? gemPic(c.label) : itemPic(c.label)}<span class="t2">${esc(c.label)}</span></span>`).join('')}</div>` : '';
+const chipRow = chips => chips?.length ? `<div class="chips">${chips.map(c => `<span class="cp">${c.kind === 'gem' ? gemPic(c.label) : itemPic(c.label)}<span class="t2">${esc(chipName(c))}</span></span>`).join('')}</div>` : '';
 function msgNode(m) {
   const node = document.createElement('div'); NODES.set(m, node); node.msg = m;
   if (m.role === 'user') { node.className = 'me'; node.innerHTML = `${chipRow(m.chips)}<p>${esc(m.text)}</p>`; }
@@ -54,9 +48,9 @@ function paintMsg(m, now) {
   return pending;
 }
 function tailHtml(m, live, waiting) {
-  if (live) return waiting ? '<p class="think"><i class="spin"></i><span>Pensando</span></p>' : '';
+  if (live) return waiting ? `<p class="think"><i class="spin"></i><span>${tr('assistantPanel.thinking')}</span></p>` : '';
   const took = m.ms ? clock(Math.max(1, Math.round(m.ms / 1000))) : '', text = m.parts.some(p => p.kind === 'text');
-  return `${m.error && !(m.limited && CHAT.limit) ? `<p class="fail" role="alert">${glyph('x')}<span>${esc(m.error)}</span></p>` : ''}${usedHtml(m)}<div class="foot">${took ? `<span class="d">${m.stopped ? `Você parou depois de ${took}` : `Levou ${took}`}</span>` : ''}<span class="sp"></span>${text ? button('', { icon: 'copy', kind: 'gh', name: 'Copiar a resposta', data: 'data-m="copy" data-tip="Copiar"' }) : ''}${button('', { icon: 'refresh', kind: 'gh', name: 'Perguntar de novo', data: 'data-m="again" data-tip="Perguntar de novo"' })}</div>`;
+  return `${m.error && !(m.limited && CHAT.limit) ? `<p class="fail" role="alert">${glyph('x')}<span>${esc(errorText(m.error))}</span></p>` : ''}${usedHtml(m)}<div class="foot">${took ? `<span class="d">${tr(m.stopped ? 'assistantPanel.stopped_after' : 'assistantPanel.took', { time: took })}</span>` : ''}<span class="sp"></span>${text ? button('', { icon: 'copy', kind: 'gh', name: tr('assistantPanel.copy_answer'), data: `data-m="copy" data-tip="${tr('assistantPanel.copy')}"` }) : ''}${button('', { icon: 'refresh', kind: 'gh', name: tr('assistantPanel.ask_again'), data: `data-m="again" data-tip="${tr('assistantPanel.ask_again')}"` })}</div>`;
 }
 /* cards show what is in the scenario and in the list now */
 function paintCards() { TALK.current?.msgs.forEach(m => { if (m.role !== 'user' && m !== CHAT.run?.msg && NODES.get(m)?.isConnected) paintMsg(m, performance.now()); }); }
@@ -71,7 +65,7 @@ function followTalk() {
 }
 function drawTalk(end) {
   const talk = $('#talk'), { msgs, title } = TALK.current; if (!talk) return;
-  $('#chat-title').textContent = title || 'Assistente';
+  $('#chat-title').textContent = title || tr('shell.assistant');
   talk.classList.toggle('none', !msgs.length);
   if (!msgs.length) talk.innerHTML = emptyTalk();
   else { talk.replaceChildren(...msgs.map(msgNode)); const now = performance.now(); let more = false; msgs.forEach(m => { if (m.role !== 'user') more = paintMsg(m, now) || more; }); if (more) paintRun(); }
@@ -95,25 +89,25 @@ async function onTalkClick(e) {
 
 /* header */
 function openHistory(owner) {
-  const rows = () => state.talks.length ? state.talks.map((t, i, all) => `${i && ago(all[i - 1].at) === ago(t.at) ? '' : `<small class="ph">${capital(ago(t.at))}</small>`}<div class="hrow"><button type="button" data-talk="${t.id}" ${t === TALK.current ? 'aria-current="true"' : ''}>${agentMark(t.agent)}<span class="t2">${esc(t.title || 'Conversa')}</span><small>${CHAT.run?.talk === t ? 'trabalhando' : new Date(t.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}</small></button>${button('', { icon: 'trash', kind: 'gh', name: `Apagar ${esc(t.title)}`, data: `data-drop="${t.id}"${CHAT.run?.talk === t ? ' disabled' : ''}` })}</div>`).join('') : '<p class="d">As conversas ficam guardadas aqui, só neste computador.</p>';
+  const rows = () => state.talks.length ? state.talks.map((t, i, all) => `${i && ago(all[i - 1].at) === ago(t.at) ? '' : `<small class="ph">${capital(ago(t.at))}</small>`}<div class="hrow"><button type="button" data-talk="${t.id}" ${t === TALK.current ? 'aria-current="true"' : ''}>${agentMark(t.agent)}<span class="t2">${esc(t.title || tr('assistantPanel.untitled'))}</span><small>${CHAT.run?.talk === t ? tr('assistantPanel.working') : new Date(t.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}</small></button>${button('', { icon: 'trash', kind: 'gh', name: tr('assistantPanel.erase_talk', { name: esc(t.title || tr('assistantPanel.untitled')) }), data: `data-drop="${t.id}"${CHAT.run?.talk === t ? ' disabled' : ''}` })}</div>`).join('') : `<p class="d">${tr('assistantPanel.no_talks')}</p>`;
   const box = popover(owner, rows(), { width: 340 });
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.drop) { if (CHAT.run?.talk.id === b.dataset.drop) return; const was = TALK.current, bringBack = dropTalk(b.dataset.drop); box.innerHTML = rows(); say({ icon: glyph('trash'), text: 'Conversa apagada', value: 'Desfazer', run: async () => { await openChat(); showTalk(bringBack()); } }); if (TALK.current !== was) showTalk(TALK.current); return; }
+    if (b.dataset.drop) { if (CHAT.run?.talk.id === b.dataset.drop) return; const was = TALK.current, bringBack = dropTalk(b.dataset.drop); box.innerHTML = rows(); say({ icon: glyph('trash'), text: tr('assistantPanel.talk_erased'), value: tr('common.undo'), run: async () => { await openChat(); showTalk(bringBack()); } }); if (TALK.current !== was) showTalk(TALK.current); return; }
     closePopover(); showTalk(talkById(b.dataset.talk));
   };
 }
 function showTalk(talk) { TALK.current = talk; state.talk = talk.msgs.length ? talk.id : null; DRAFT.screen = true; CHAT.unread = false; save(); drawTalk(true); paintChips(); paintQueue(); paintAgent(); paintBusy(); $('#ask').focus(); }
 
 function drawChat() {
-  const box = $('#chat'), head = extra => `<header class="chd">${navIcon('assistant')}<h2 class="t2" id="chat-title">Assistente</h2>${extra}${button('', { icon: 'x', kind: 'gh', name: 'Fechar o assistente', data: 'id="chat-x"' })}</header>`;
-  if (!CHAT.agents) box.innerHTML = `<div class="cin">${head('')}<div class="void"><i class="spin"></i><p>Procurando os agentes deste computador</p></div></div>`;
+  const box = $('#chat'), head = extra => `<header class="chd">${navIcon('assistant')}<h2 class="t2" id="chat-title">${tr('shell.assistant')}</h2>${extra}${button('', { icon: 'x', kind: 'gh', name: tr('assistantPanel.close'), data: 'id="chat-x"' })}</header>`;
+  if (!CHAT.agents) box.innerHTML = `<div class="cin">${head('')}<div class="void"><i class="spin"></i><p>${tr('assistantPanel.looking')}</p></div></div>`;
   else if (!CHAT.agents.length) {
-    box.innerHTML = `<div class="cin">${head('')}${empty('Conecte um agente', `O assistente usa o ${extLink('https://code.claude.com/docs', 'Claude Code')} ou o ${extLink('https://developers.openai.com/codex', 'Codex')} da sua conta. Instale um deles e entre pelo terminal. O app não pede nem guarda chave.`, button('Procurar de novo', { icon: 'refresh', data: 'id="chat-again"' }))}</div>`;
+    box.innerHTML = `<div class="cin">${head('')}${empty(tr('assistantPanel.connect'), tr('assistantPanel.connect_note', { claude: extLink('https://code.claude.com/docs', 'Claude Code'), codex: extLink('https://developers.openai.com/codex', 'Codex') }), button(tr('assistantPanel.look_again'), { icon: 'refresh', data: 'id="chat-again"' }))}</div>`;
     $('#chat-again').onclick = () => { CHAT.agents = null; openChat(); };
   } else {
     TALK.current ||= talkById(state.talk) || newTalk();
-    box.innerHTML = `<div class="cin">${head(`${button('', { icon: 'k_clock', kind: 'gh', name: 'Conversas', data: 'id="chat-log" data-tip="Conversas"' })}${button('', { icon: 'edit', kind: 'gh', name: 'Nova conversa', data: 'id="chat-new" data-tip="Nova conversa"' })}`)}<div class="talk" id="talk" role="log" aria-live="off" tabindex="0"></div><button type="button" class="btn ic" id="to-end" aria-label="Ir para o fim">${glyph('down')}</button>${composerHtml()}</div>`;
+    box.innerHTML = `<div class="cin">${head(`${button('', { icon: 'k_clock', kind: 'gh', name: tr('assistantPanel.talks'), data: `id="chat-log" data-tip="${tr('assistantPanel.talks')}"` })}${button('', { icon: 'edit', kind: 'gh', name: tr('assistantPanel.new_talk'), data: `id="chat-new" data-tip="${tr('assistantPanel.new_talk')}"` })}`)}<div class="talk" id="talk" role="log" aria-live="off" tabindex="0"></div><button type="button" class="btn ic" id="to-end" aria-label="${tr('assistantPanel.to_end')}">${glyph('down')}</button>${composerHtml()}</div>`;
     const talk = $('#talk');
     $('#chat-log').onclick = e => openHistory(e.currentTarget); $('#chat-new').onclick = () => showTalk(newTalk());
     talk.onclick = onTalkClick; talk.onscroll = () => { SCROLL.follow = talk.scrollHeight - talk.scrollTop - talk.clientHeight <= FOLLOW_WITHIN; $('#to-end').classList.toggle('show', !SCROLL.follow); };

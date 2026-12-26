@@ -10,7 +10,7 @@ function applyLook(next) {
   page.dataset.contrast = highContrast() ? 'high' : LOOK.contrast === 'off' ? 'off' : 'normal';
   page.dataset.font = LOOK.easyFont ? 'easy' : 'normal'; page.dataset.text = LOOK.textSize > 100 ? 'large' : 'normal';
   useLanguage(LOOK.language);
-  if (page.lang !== locale()) { page.lang = locale(); paintFixed(); if (typeof repaint === 'function') return repaint(); }
+  if (page.lang !== locale()) { page.lang = locale(); paintFixed(); return paintContent().then(() => { if (typeof repaint === 'function') return repaint(); }); }
   // a árvore e os gráficos leem as cores e as larguras ao desenhar
   if (JSON.stringify(page.dataset) !== before && typeof route === 'function') document.fonts.ready.then(route);
 }

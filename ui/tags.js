@@ -29,7 +29,7 @@ async function editMark(target, edit) {
 }
 const addTag = (target, name) => editMark(target, mark => ({ ...mark, tags: [...mark.tags, name] }));
 async function dropTag(target, name) {
-  if (await editMark(target, mark => ({ ...mark, tags: mark.tags.filter(t => t !== name) }))) say({ icon: glyph('tag'), text: `${tagName(name)} saiu de ${target.name}`, value: 'Desfazer', run: () => addTag(target, name) });
+  if (await editMark(target, mark => ({ ...mark, tags: mark.tags.filter(t => t !== name) }))) say({ icon: glyph('tag'), text: tr('tags.dropped', { tag: tagName(name), name: target.name }), value: tr('common.undo'), run: () => addTag(target, name) });
 }
 /* o que a pessoa digitou, ou a etiqueta que já existe com esse nome */
 function tagFrom(text) {
@@ -40,20 +40,20 @@ function tagFrom(text) {
 /* filtro de cada tela; quando ninguém mais tem a etiqueta, ele deixa de valer */
 const filterTag = (page, marks) => { const name = ITEM_TAGS.filter[page]; return marks.some(m => m.tags.includes(name)) ? name : ''; };
 const byTag = (page, list, mark) => { const name = filterTag(page, list.map(mark)); return name ? list.filter(x => mark(x).tags.includes(name)) : list; };
-const filterOptions = marks => [['', 'Todas as etiquetas'], ...[...new Set(marks.flatMap(m => m.tags))].map(t => [t, tagName(t)]).sort((a, b) => a[1].localeCompare(b[1]))];
-const tagFilter = (page, marks) => { const options = filterOptions(marks); return options.length > 1 ? select('tag-filter', options, filterTag(page, marks), { label: 'Filtrar por etiqueta' }) : ''; };
+const filterOptions = marks => [['', tr('tags.all')], ...[...new Set(marks.flatMap(m => m.tags))].map(t => [t, tagName(t)]).sort((a, b) => a[1].localeCompare(b[1]))];
+const tagFilter = (page, marks) => { const options = filterOptions(marks); return options.length > 1 ? select('tag-filter', options, filterTag(page, marks), { label: tr('tags.filter') }) : ''; };
 const onTagFilter = (page, marks) => { if ($('#tag-filter')) onSelect('tag-filter', filterOptions(marks), name => { ITEM_TAGS.filter[page] = name; route(); }); };
 
 const markHtml = ({ tags, note }) => tags.map(t => tag('tag', `<span class="t2">${esc(tagName(t))}</span>`, 'own')).join('') + (note ? `<span class="m t2">${esc(note)}</span>` : '');
-const tagButton = (name, data, label = '') => button(label, { icon: 'tag', kind: 'gh', name: `${label ? `${label} em` : 'Etiquetas de'} ${esc(name)}`, data });
+const tagButton = (name, data, first) => button(first ? tr('tags.add') : '', { icon: 'tag', kind: 'gh', name: tr(first ? 'tags.add_to' : 'tags.tags_of', { name: esc(name) }), data });
 const pileButton = name => ITEM_TAGS.error ? '' : tagButton(name, `data-tag-pile="${esc(name)}"`);
 const pileTags = name => { const shown = ITEM_TAGS.error ? '' : markHtml(pileMark(name)); return shown && `<span class="tagr">${shown}</span>`; };
 function itemTags(item) {
   if (ITEM_TAGS.error) return '';
   const { mark, like } = itemFound(item);
-  if (like && !mark) return `<span>Parece com <b>${esc(like.name)}</b>, que tem ${like.tags.length ? esc(LIST.format(like.tags.map(tagName))) : 'uma nota'}. É o mesmo item?</span>${button('É o mesmo', { icon: 'check', data: `data-tag-take="${item.index}"` })}${button('Não é', { kind: 'gh', data: `data-tag-refuse="${item.index}"` })}`;
+  if (like && !mark) return `<span>${tr('tags.looks_like', { name: esc(like.name), tags: like.tags.length ? esc(LIST.format(like.tags.map(tagName))) : tr('tags.a_note') })}</span>${button(tr('tags.same'), { icon: 'check', data: `data-tag-take="${item.index}"` })}${button(tr('tags.not_same'), { kind: 'gh', data: `data-tag-refuse="${item.index}"` })}`;
   const shown = markHtml(itemMark(item));
-  return shown + tagButton(item.title, `data-tag-item="${item.index}"`, shown ? '' : 'Pôr etiqueta');
+  return shown + tagButton(item.title, `data-tag-item="${item.index}"`, !shown);
 }
 
 let tagging = null;
@@ -67,10 +67,10 @@ function paintTagList() {
 }
 function openTags(target) {
   tagging = target;
-  openSide('Etiquetas', `<div id="tag-editor"><section class="sec"><p class="b">${esc(target.name)}</p><div class="acts" id="tag-list" role="group" aria-label="Etiquetas"></div></section>
-    <section class="sec"><div class="field"><span class="m">Criar etiqueta</span><div class="tagn"><input class="inp" id="tag-new" maxlength="${TAG_LENGTH}" autocomplete="off" placeholder="Nome" aria-label="Nome da etiqueta">${button('Criar', { icon: 'plus', data: 'id="tag-add"' })}</div></div></section>
-    <section class="sec"><div class="field"><span class="m">Nota</span>${area('tag-note', { value: markOf(target).note, placeholder: 'Para quem é, por quanto vender', label: 'Nota' })}</div></section>
-    <section class="sec"><p class="m">${target.item ? 'O jogo não diz qual item é qual. Dois itens com a mesma base, nível, raridade e mods dividem as etiquetas e a nota.' : 'Vale para todas as pilhas deste item.'}</p></section></div>`);
+  openSide(tr('tags.tags'), `<div id="tag-editor"><section class="sec"><p class="b">${esc(target.name)}</p><div class="acts" id="tag-list" role="group" aria-label="${tr('tags.tags')}"></div></section>
+    <section class="sec"><div class="field"><span class="m">${tr('tags.new')}</span><div class="tagn"><input class="inp" id="tag-new" maxlength="${TAG_LENGTH}" autocomplete="off" placeholder="${tr('tags.name')}" aria-label="${tr('tags.new_name')}">${button(tr('tags.create'), { icon: 'plus', data: 'id="tag-add"' })}</div></div></section>
+    <section class="sec"><div class="field"><span class="m">${tr('tags.note')}</span>${area('tag-note', { value: markOf(target).note, placeholder: tr('tags.note_hint'), label: tr('tags.note') })}</div></section>
+    <section class="sec"><p class="m">${tr(target.item ? 'tags.item_note' : 'tags.pile_note')}</p></section></div>`);
   paintTagList(); $('#tag-list button').focus();
   $('#tag-list').onclick = e => { const name = e.target.closest('[data-tag]')?.dataset.tag; if (name) (markOf(target).tags.includes(name) ? dropTag : addTag)(target, name); };
   const create = async () => { const field = $('#tag-new'), name = tagFrom(field.value); if (name && await addTag(target, name)) field.value = ''; field.focus(); };
@@ -85,5 +85,5 @@ document.addEventListener('click', e => {
   if ('tagItem' in b.dataset) openTags(target);
   else if ('tagTake' in b.dataset) editMark(target, () => ({ tags: like.tags, note: like.note })).then(settle);
   // a etiqueta vazia fica guardada para o app não perguntar de novo
-  else editMark(target, () => NO_MARK).then(settle).then(done => done && say({ icon: glyph('tag'), text: `${item.title} ficou sem etiqueta`, value: 'Desfazer', run: () => editMark(target, () => null) }));
+  else editMark(target, () => NO_MARK).then(settle).then(done => done && say({ icon: glyph('tag'), text: tr('tags.untagged', { name: item.title }), value: tr('common.undo'), run: () => editMark(target, () => null) }));
 });

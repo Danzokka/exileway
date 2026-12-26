@@ -1,107 +1,110 @@
 # ExileWay
 
-Laboratório de builds de Path of Exile 2 para Windows. Lê o personagem salvo no [Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), roda o mesmo motor de cálculo e mostra o que mais melhora a sua build.
+[Português do Brasil](README.pt-BR.md)
+
+A build lab for Path of Exile 2 on Windows. It reads the character you saved in [Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), runs the same calculation engine and shows what improves your build the most.
 
 > This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-## Instalar
+## Install
 
-1. Baixe o `exileway-setup.exe` da [última release](https://github.com/Danzokka/exileway/releases/latest). O instalador não tem assinatura da Microsoft: no aviso do SmartScreen, clique em Mais informações e em Executar assim mesmo.
-2. No Path of Building para PoE2, importe o seu personagem e salve o build.
-3. Abra o ExileWay e escolha o build.
+1. Download `exileway-setup.exe` from the [latest release](https://github.com/Danzokka/exileway/releases/latest). The installer is not signed with a Microsoft certificate: when SmartScreen warns you, click More info, then Run anyway.
+2. In Path of Building for PoE2, import your character and save the build.
+3. Open ExileWay and choose the build.
 
-Instala em `%LOCALAPPDATA%\Programs\ExileWay`, sem administrador, e se atualiza sozinho.
+It installs to `%LOCALAPPDATA%\Programs\ExileWay`, without administrator rights, and updates itself.
 
-## O que faz
+## What it does
 
-- **Path of Leveling**: a trilha mede cada próximo passo em cima do anterior. Personagem, Equipamento, Gemas, Árvore e Atlas mostram o que você tem, com o tier de cada mod, e comparam com o guia que você segue, lido do arquivo do planner do jogo ou de um Path of Building. Builds guardados reúne as referências de outras pessoas e mostra o que mudou em cada versão nova, e simula a troca da sua árvore até a de um deles, etapa por etapa.
-- **Histórico**: guarda no computador cada save que muda o personagem, mostra DPS, vida efetiva e nível ao longo do tempo e compara duas datas.
-- **Sessão e Mapas**: mapas por hora, tempo por mapa, tempo no hideout, mortes e níveis de cada sessão, e os mapas que mais matam você. Usa o log do jogo, com a sua permissão.
-- **Entender a morte**: digite o dano que o Death Recap mostrou e veja quanto cada defesa segurou e a menor mudança que deixaria você vivo.
-- **Dano real**: escolha o alvo, a distância, o tempo batendo e o que você mantém ligado na luta, e veja a simulação ao longo do tempo com tudo o que ela supõe.
-- **E se**: muda mod, item, gema, suporte ou nível e vê o resultado na hora.
-- **Fila de upgrades e Comparar**: pesa cada mod possível de um espaço para o seu personagem, abre uma busca no trade com esses pesos e mede os itens que você copiar.
-- **Mercado**: preço, gráfico de 7 dias e volume de moedas, runas, essências, omens e gemas brutas, com dados do poe.ninja. Tem conversor, favoritos, altas e quedas, aviso de pouca negociação e um histórico guardado no computador.
-- **Avisos**: pedido de compra, troca aceita, preço alvo de um favorito e versão nova, na ilha com o app na frente ou pelo Windows com ele atrás do jogo. Cada tipo liga e desliga sozinho, com o seu volume.
-- **Stash**: soma as suas pilhas em divine. Entram à mão, uma por vez com Alt+X, ou uma aba inteira por imagem. A visão “Vender primeiro” ordena o que vale vender agora, com o motivo, e deixa de fora o que você guarda, quer ou usa no build seguido.
-- **Etiquetas**: marque itens e pilhas com Guardar, Vender, Outro personagem ou uma etiqueta sua, com nota, e filtre Comparar e Stash por elas. Ficam guardadas só no computador.
-- **Lista de desejos**: guarde o que quer comprar ou fazer, com motivo e preço. O ganho é medido de novo no personagem em uso, e o app avisa quando o stash paga. Fica guardada só no computador.
-- **Vendas**: anote o que pôs à venda, com preço, e marque quando vender ou retirar. O pagamento entra uma vez no Livro-caixa. O app não consulta anúncios nem sabe de vendas com o jogo fechado. Fica guardado só no computador.
-- **Livro-caixa**: leia as abas quando começar e quando parar de jogar, e a tela Sessão mostra o que entrou, o que saiu e o saldo por hora em divine, com a mudança de preço à parte. Você diz se foi farm, venda, compra ou craft, vê os totais e exporta em CSV. Fica guardado só no computador.
-- **Crafts**: a sequência de cada item que você craftou lendo com Alt+C antes e depois de cada moeda, com o que mudou, a diferença no personagem e o custo. Fica guardada só no computador.
-- **Crafts da liga**: 34 crafts tirados de vídeos e guias da comunidade, por tipo de item, com base, materiais no preço de hoje, passos, riscos e o crédito de cada autor, no minuto do vídeo. O que cada um diz ter ganho aparece como relato, sem conta de lucro do app. Dá para montar também o seu guia a partir da legenda de um vídeo, que você revisa antes de guardar.
-- **Áreas e notas**: as recompensas permanentes da campanha e as regras dos Trials, com as fontes, o que cada personagem já pegou e as suas notas e conjuntos de tablets, achados pelo nome. Um atalho, desligado até você escolher, mostra sobre o jogo o que importa na área atual, lida do log se você permitir.
-- **Sobre o jogo**: Alt+X mede o item sob o mouse e Alt+C sugere até três rotas de craft, com o preço das moedas, compara com comprar pronto e acompanha a rota que você fixar. O cartão mede também em até três outros personagens e leva o item ao assistente.
-- **Notas de patch**: cole o texto das notas e veja só o que cita o seu personagem, os builds guardados e os desejos, com o trecho original. A seu pedido, o assistente explica e propõe mudanças para você aprovar. O app não baixa as notas nem avisa sozinho de patch novo.
-- **Assistente**: responde sobre build, itens e mecânica fazendo as contas no Path of Building. Mudança que ele sugere só entra no E se quando você aprova.
-- **Personagens**: troque entre os builds salvos no Path of Building ou importe um por link ou código.
+- **Path of Leveling**: Leveling measures each next step on top of the one before. Character, Gear, Gems, Passive tree and Atlas show what you have, with the tier of each mod, and compare it with the guide you follow, read from a file of the in-game planner or from a Path of Building. Saved builds keeps other people's builds for reference, shows what changed in each new version, and simulates moving your tree to one of theirs, stage by stage.
+- **History**: keeps every save that changes your character on your computer, shows DPS, effective HP and level over time, and compares two dates.
+- **Session and Maps**: maps per hour, time per map, time in the hideout, deaths and levels for each session, and the maps that kill you most. It uses the game log, with your permission.
+- **Explain a death**: enter the damage that the Death Recap showed and see how much each defence stopped, and the smallest change that would have kept you alive.
+- **Real damage**: choose the target, the distance, how long you attack and what you keep active in the fight, and see the simulation over time with everything it assumes.
+- **What if**: change a mod, item, gem, support or level and see the result right away.
+- **Upgrade queue and Compare**: weighs every possible mod of a slot for your character, opens a trade search with those weights and measures the items you copy.
+- **Market**: price, 7-day chart and volume of currency, runes, essences, omens and uncut gems, with data from poe.ninja. It has a converter, favourites, biggest rises and falls, a warning when something is rarely traded and a price history kept on your computer.
+- **Notifications**: purchase request, accepted trade, target price of a favourite and new version. They appear inside the app when it is in front, or through Windows when it is behind the game. Each type turns on and off separately and has its own volume.
+- **Stash**: adds up your stacks in divine. Enter them by hand, one at a time with Alt+X, or a whole tab from a picture. The “Sell first” view sorts what is worth selling now, with the reason, and leaves out what you keep, want or use in the build you follow.
+- **Tags**: mark items and stacks as Keep, Sell, Other character or with a tag of your own, add a note, and filter Compare and Stash by them. They are kept only on your computer.
+- **Wishlist**: save what you want to buy or make, with a reason and a price. The gain is measured again on the character in use, and the app tells you when your stash covers the price. It is kept only on your computer.
+- **Sales**: write down what you put up for sale, with its price, and mark it when it sells or when you take it down. The payment goes into the Ledger once. The app does not check listings and does not know about sales made while the game is closed. It is kept only on your computer.
+- **Ledger**: read your tabs when you start and when you stop playing, and the Session screen shows what came in, what went out and the balance per hour in divine, with price changes shown separately. You say whether each entry was farming, a sale, a purchase or a craft, see the totals and export them as CSV. It is kept only on your computer.
+- **Crafts**: the sequence of each item you crafted while reading it with Alt+C before and after each currency, with what changed, the difference on your character and the cost. It is kept only on your computer.
+- **League crafts**: 34 crafts taken from community videos and guides, by item type, with the base, materials at today's price, steps, risks and credit to each author, at the minute of the video. What each author says they earned is shown as their claim; the app does not calculate a profit. The assistant can also make a guide from the captions of a video, which you review before saving.
+- **Areas and notes**: the permanent rewards of the campaign and the rules of the Trials, with sources, what each character already picked up, and your own notes and tablet sets, found by name. A shortcut, off until you choose one, shows over the game what matters in the current area, read from the log if you allow it.
+- **Over the game**: Alt+X measures the item under the mouse. Alt+C suggests up to three craft routes with currency prices, compares them with buying the finished item and tracks the route you pin. The card also measures the item on up to three other characters and can send it to the assistant. The game must be in English.
+- **Patch notes**: paste the text of the notes and see only what mentions your character, your saved builds and your wishes, with the original passage. When you ask, the assistant explains it and proposes changes for you to approve. The app does not download the notes or tell you about a new patch.
+- **Assistant**: answers questions about builds, items and mechanics by running the numbers in Path of Building. A change it suggests only goes into What if when you approve it.
+- **Language and reading**: Portuguese or English, high contrast, text up to 150% and an easier-to-read font, in the app and on the in-game card.
+- **Characters**: switch between the builds saved in Path of Building, or import one from a link or code.
 
-### Log do jogo
+### Game log
 
-Se você permitir, o app lê o `Client.txt` que o jogo grava para saber o nível do seu personagem e avisar quando o save do Path of Building ficou para trás. Ele guarda nível, morte, área (com o número que o jogo dá a cada mapa aberto), troca, a hora em que o jogo abriu e fechou e o sinal de que houve um pedido de compra, sem o texto nem o nome. É daí que vêm os avisos de compra e de troca. As conversas são descartadas e nada disso sai da sua máquina. Dá para desligar e apagar em Configurações. Por enquanto só reconhece o jogo em inglês.
+If you allow it, the app reads the `Client.txt` that the game writes, to know the level of your character and tell you when your Path of Building save is out of date. It keeps levels, deaths, areas (with the number the game gives to each map you open), trades, the time the game opened and closed, and the fact that a purchase request arrived, without its text or the name. This is where purchase and trade notifications come from. Conversations are discarded, and none of this leaves your computer. You can turn it off and delete the data in Settings. For now it only understands the game in English.
 
-### Junto com o jogo
+### Alongside the game
 
-No Windows, o app pode abrir com o sistema, ficar na bandeja e reagir quando o jogo abre. Vem desligado. Para saber se o jogo está aberto, ele procura só o nome na lista de programas, sem abrir o processo. Para sair da bandeja, clique com o botão direito no ícone e em Sair.
+On Windows, the app can start with the system, stay in the tray and react when the game opens. This is off by default. To know whether the game is open, it only looks for its name in the list of running programs, without opening the process. To quit from the tray, right-click the icon and choose Quit.
 
-### Assistente
+### Assistant
 
-Usa o [Claude Code](https://code.claude.com/docs) ou o [Codex](https://developers.openai.com/codex) que você já tem instalado e logado. O app não pede chave de API. A pergunta e os dados do personagem vão para o agente que você escolher, pela sua conta. Ele só recebe as ferramentas do laboratório e a pesquisa na web: sem terminal e sem acesso aos seus arquivos. Quando você pergunta, ele também pode ler o stash contado, os builds guardados, o histórico do personagem e os desejos que as notas de patch citam; a resposta diz o que usou, e cada um desliga em Configurações, o que vale também para o MCP.
+It uses the [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex) that you already have installed and signed in. The app does not ask for an API key. Your question and your character's data go to the agent you choose, through your own account. The agent only gets the lab's tools and web search: no terminal and no access to your files. When you ask something, it can also read the stash you counted, your saved builds, the history of your character and the wishes that the patch notes mention. The answer says what it used, and you can turn each one off in Settings, which also applies to MCP.
 
-### Trade e regras da GGG
+### Trade and GGG's rules
 
-O app **não chama a API do trade nem a da conta**: ele só monta links, e quem pesquisa e compra é você. A [documentação da GGG](https://www.pathofexile.com/developer/docs) não libera essas APIs para terceiros. Ele não lê a memória do jogo. Com o mouse sobre um item, o atalho (Alt+X, dá para trocar ou desligar) copia o item uma vez, lê a área de transferência uma vez e mostra o resultado sobre o jogo; só textos de item são usados. O atalho da aba do stash (Alt+S) vem desligado: ligado, ele tira uma imagem da janela do jogo a cada aperto, lê os itens na sua máquina e descarta a imagem depois que você confere.
+The app **does not call the trade API or the account API**: it only builds links, and you do the searching and buying. [GGG's documentation](https://www.pathofexile.com/developer/docs) does not open those APIs to third parties. The app does not read the game's memory. With the mouse over an item, the shortcut (Alt+X, which you can change or turn off) copies the item once, reads the clipboard once and shows the result over the game; only item text is used. The stash tab shortcut (Alt+S) is off by default: when on, it takes one picture of the game window per press, reads the items on your computer and discards the picture after you check the result.
 
 ## Terminal
 
-O `exway.exe` fica na pasta do app.
+`exway.exe` is in the app folder.
 
-    exway char                                  # personagem
+    exway char                                  # character
     exway calc --mod "30% increased Attack Speed"
     exway upgrades Boots --goal defence --max "5 chaos"
-    exway rate item1.txt item2.txt              # ou "-" para ler da entrada
+    exway rate item1.txt item2.txt              # or "-" to read from standard input
     exway lookup execute --kind support
-    exway ask "o que trava o meu dano?"
-    exway builds | use NOME | plans | collect
+    exway ask "what is holding my damage back?"
+    exway builds | use NAME | plans | collect
     exway --help
 
 ### MCP
 
-As mesmas ferramentas em qualquer agente:
+The same tools in any agent:
 
     claude mcp add exileway -- "%LOCALAPPDATA%\Programs\ExileWay\exway.exe" mcp
 
-## Desenvolver
+## Development
 
-Linux ou WSL, com Rust, gcc, make, `libwebkit2gtk-4.1-dev` e `libgtk-3-dev`.
+Linux or WSL, with Rust, gcc, make, `libwebkit2gtk-4.1-dev` and `libgtk-3-dev`. The changelog, the roadmap and the code comments are in Portuguese.
 
-    scripts/vendor.sh                             # Path of Building, LuaJIT e luautf8
+    scripts/vendor.sh                             # Path of Building, LuaJIT and luautf8
     cargo run --release -p exileway-app
-    cargo test --workspace                        # e --ignored para os que usam o motor
-    node --test tests/ui/*.test.js                # interface, sem dependências
+    cargo test --workspace                        # add -- --ignored for the ones that use the engine
+    node --test tests/ui/*.test.js                # interface, no dependencies
 
-| Pasta | O quê |
+| Folder | What it is |
 |---|---|
-| `engine/calc.lua` | conversa com o Path of Building sem interface |
-| `crates/exileway-pob` | motor em LuaJIT, personagem, cenários e texto de item |
-| `crates/exileway-trade` | buscas e links do trade, sem rede |
-| `crates/exileway-vision` | itens e quantidades numa imagem do stash |
-| `crates/exileway-core` | pastas, configurações, planner, coleta, conselhos e ferramentas |
-| `crates/exileway-assistant` | agente de IA e servidor MCP |
-| `crates/exileway-cli` | o `exway` |
-| `app/src-tauri` | a janela, o atalho, a janela sobre o jogo e o atualizador |
-| `ui` | as telas; `strings.js` traduz os códigos do Rust e `notes.json` guarda o que o Path of Building não calcula, com a condição, a fonte e a versão de cada nota |
+| `engine/calc.lua` | talks to Path of Building without its interface |
+| `crates/exileway-pob` | LuaJIT engine, character, scenarios and item text |
+| `crates/exileway-trade` | trade searches and links, with no network access |
+| `crates/exileway-vision` | items and quantities in a picture of the stash |
+| `crates/exileway-core` | folders, settings, planner, collection, advice and tools |
+| `crates/exileway-assistant` | AI agent and MCP server |
+| `crates/exileway-cli` | the `exway` command |
+| `app/src-tauri` | the window, the shortcut, the window over the game and the updater |
+| `ui` | the screens; `lang/` has the texts in Portuguese and English, `strings.js` names the codes that come from Rust, and `notes.json` holds what Path of Building does not calculate, with the condition, source and version of each note |
 
-Instalador: `scripts/package.sh`, com `cargo-xwin`, `mingw-w64`, `nsis` e `rsync`. Depois de um patch que mude a árvore: `python3 ui/tree_data.py && python3 ui/assets.py`.
+Installer: `scripts/package.sh`, with `cargo-xwin`, `mingw-w64`, `nsis` and `rsync`. After a patch that changes the tree: `python3 ui/tree_data.py && python3 ui/assets.py`.
 
-### Publicar
+### Publishing
 
-Suba a versão em `Cargo.toml`, descreva em `CHANGELOG.md` e envie o tag `vX.Y.Z`. O GitHub Actions gera, assina e publica; os apps instalados atualizam a partir daí.
+Raise the version in `Cargo.toml`, describe it in `CHANGELOG.md` and push the tag `vX.Y.Z`. GitHub Actions builds, signs and publishes; installed apps update from there.
 
-## Roteiro
+## Roadmap
 
-O que falta fazer, em ordem, está em [openspec/ROADMAP.md](openspec/ROADMAP.md).
+What is left to do, in order, is in [openspec/ROADMAP.md](openspec/ROADMAP.md) (in Portuguese).
 
-## Licença
+## License
 
-[MIT](LICENSE). Componentes de terceiros em [THIRD_PARTY.md](THIRD_PARTY.md).
+[MIT](LICENSE). Third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md).

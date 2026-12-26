@@ -3,11 +3,11 @@ const assert = require('node:assert/strict');
 const { readdirSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { load } = require('./load.js');
-const { TO_EXTRACT, literalsOf, portugueseWords, isPortuguese, flat, formsOf, marksOf, readTexts } = require('./languages.js');
+const { literalsOf, portugueseWords, isPortuguese, flat, formsOf, marksOf, readTexts } = require('./languages.js');
 
 const UI = join(__dirname, '../../ui'), TEXTS = readTexts();
 const read = file => readFileSync(join(UI, file), 'utf8'), same = (got, want) => assert.deepEqual(JSON.parse(JSON.stringify(got)), want);
-const FILES = readdirSync(UI, { recursive: true }).filter(f => /\.(?:js|html|css)$/.test(f) && !f.startsWith('lang/')).sort(), LEFT = Object.values(TO_EXTRACT).flat();
+const FILES = readdirSync(UI, { recursive: true }).filter(f => /\.(?:js|html|css)$/.test(f) && !f.startsWith('lang/')).sort();
 
 /* o que falta ou não combina entre os dois idiomas */
 function mismatches({ pt, en }) {
@@ -36,21 +36,18 @@ function portugueseIn(file, source, words) {
   const texts = file.endsWith('.css') ? source.split('\n').flatMap((text, i) => [...text.matchAll(/content:\s*(["'])(.*?)\1/g)].map(found => ({ text: found[2], line: i + 1 }))) : file.endsWith('.html') ? source.split('\n').map((text, i) => ({ text, line: i + 1 })) : literalsOf(source);
   return texts.filter(({ text }) => isPortuguese(text, words)).map(({ text, line }) => `ui/${file}:${line}: português fora de ui/lang: ${text.replaceAll('\0', '…').trim().slice(0, 60)}`);
 }
-const listProblems = (left, found) => left.filter(file => !found(file)).map(file => `ui/${file}: já está limpo, tire de TO_EXTRACT em tests/ui/languages.js`);
 
 test('the two languages have the same keys, parameters and markup', () => assert.deepEqual(mismatches(TEXTS), []));
 
 test('every key in the code has a text, and every text is used', () => {
   const found = FILES.map(file => keysIn(file, read(file), TEXTS.pt)), used = new Set(found.flatMap(f => [...f.used]));
   assert.deepEqual(found.flatMap(f => f.missing), []);
-  // as palavras comuns esperam pelas telas que ainda vão ser extraídas
-  assert.deepEqual([...flat(TEXTS.pt).keys()].filter(key => !used.has(key) && !(LEFT.length && key.startsWith('common.'))).map(key => `${key}: ninguém usa`), []);
+  assert.deepEqual([...flat(TEXTS.pt).keys()].filter(key => !used.has(key)).map(key => `${key}: ninguém usa`), []);
 });
 
-test('Portuguese stays in the language file, except in the listed files', () => {
+test('Portuguese stays in the language file', () => {
   const words = portugueseWords(TEXTS), found = file => portugueseIn(file, read(file), words);
-  assert.deepEqual(FILES.filter(file => !LEFT.includes(file)).flatMap(found), []);
-  assert.deepEqual(listProblems(LEFT, file => FILES.includes(file) && found(file).length), []);
+  assert.deepEqual(FILES.flatMap(found), []);
 });
 
 test('each mistake is refused with its key, or with its file and line', () => {
@@ -60,7 +57,6 @@ test('each mistake is refused with its key, or with its file and line', () => {
   const { used, missing } = keysIn('bad.js', "tr('a.x');\ntr(`a.n${x}`) + tr('a.gone');\ntr(ok ? 'a.x' : 'a.lost'); tr('b.x'); read('a.json')", texts.pt);
   same([...used], ['a.x', 'a.n']); assert.deepEqual(missing, ['ui/bad.js:2: chave sem texto: a.gone', 'ui/bad.js:3: chave sem texto: a.lost', 'ui/bad.js:3: chave sem texto: b.x']);
   assert.deepEqual(keysIn('bad.html', '<p>\n<b data-tr="aria-label=a.x data-tip=a.gone">', texts.pt).missing, ['ui/bad.html:2: chave sem texto: a.gone']);
-  assert.deepEqual(listProblems(['clean.js'], () => 0), ['ui/clean.js: já está limpo, tire de TO_EXTRACT em tests/ui/languages.js']);
 });
 
 test('Portuguese is found in what the person reads, and nowhere else', () => {

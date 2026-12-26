@@ -125,7 +125,7 @@ function treeView(canvas, { nodes, edges, bgs = [], labels = [], onClick, descri
     nodes.forEach(n => { n.hit = query && ((n.name || '').toLowerCase().includes(q) || n.stats.some(x => x.toLowerCase().includes(q))); });
     const hits = order.filter(n => n.hit); rows = hits.length ? hits : order;
     at = Math.max(0, hits.length ? hits.findIndex(n => (n.name || '').toLowerCase().includes(q)) : rows.indexOf(was));
-    draw(); $(`#${canvas.id}-n`).textContent = query ? `${plural(hits.length, 'passiva')}${hits.length ? ', Enter vai até lá' : ''}` : '';
+    draw(); $(`#${canvas.id}-n`).textContent = query ? hits.length ? tr('treeView.found', { n: hits.length }) : tr('treeView.found_none') : '';
   };
   field.onkeydown = e => { if (e.key === 'Enter' && query && rows !== order) list.focus(); };
   paintRow();
@@ -185,12 +185,11 @@ function buildPassive(filterAsc, planIds, sheets) {
   }
   return { nodes, edges };
 }
-const NODE_STATES = { both: 'alocado, como no guia', extra: 'alocado, fora do guia', plan: 'o guia pede', start: '', none: '' };
 const TIP_LINES = 8;
-const nodeTip = (name, note, stats) => `<b>${esc(name || 'Passiva')}</b>${note ? `<div class="d">${esc(note)}</div>` : ''}${stats.slice(0, TIP_LINES).map(l => `<div class="Mexplicit">${esc(l)}</div>`).join('')}`;
-const describePassive = n => nodeTip(n.name, NODE_STATES[n.st], n.stats);
+const nodeTip = (name, note, stats) => `<b>${esc(name || tr('treeView.passive'))}</b>${note ? `<div class="d">${esc(note)}</div>` : ''}${stats.slice(0, TIP_LINES).map(l => `<div class="Mexplicit">${esc(l)}</div>`).join('')}`;
+const describePassive = n => nodeTip(n.name, tr(`treeView.state_${n.st}`), n.stats);
 
-const treeSearch = id => `<input class="inp xs" id="${id}-q" style="width:220px;margin-left:8px" placeholder="Buscar passiva" aria-label="Buscar passiva ou efeito"><span class="m xs" id="${id}-n" role="status"></span>`;
-const treeBox = (id, label, { legend = '', act = '' } = {}) => `<section class="pan fill map"><ul class="tl" id="${id}-list" role="listbox" tabindex="0" aria-label="${label}, passivas" aria-describedby="${id}-keys"></ul><p class="tlk" id="${id}-keys">Setas andam pelas passivas, Page Up e Page Down pulam ${TREE_PAGE}${act ? `, Enter ${act}` : ""}</p><canvas id="${id}" aria-hidden="true"></canvas><div class="leg" id="${id}-leg">${legend}</div><div class="zoom">${button('', { icon: 'plus', name: 'Aproximar', data: 'data-z="in"' })}${button('', { icon: 'minus', name: 'Afastar', data: 'data-z="out"' })}${button('', { icon: 'fit', name: 'Ver tudo', data: 'data-z="fit"' })}</div></section>`;
+const treeSearch = id => `<input class="inp xs" id="${id}-q" style="width:220px;margin-left:8px" placeholder="${tr('treeView.search')}" aria-label="${tr('treeView.search_label')}"><span class="m xs" id="${id}-n" role="status"></span>`;
+const treeBox = (id, label, { legend = '', act } = {}) => `<section class="pan fill map"><ul class="tl" id="${id}-list" role="listbox" tabindex="0" aria-label="${tr('treeView.list_of', { tree: label })}" aria-describedby="${id}-keys"></ul><p class="tlk" id="${id}-keys">${tr(act ? 'treeView.keys_plan' : 'treeView.keys', { count: TREE_PAGE })}</p><canvas id="${id}" aria-hidden="true"></canvas><div class="leg" id="${id}-leg">${legend}</div><div class="zoom">${button('', { icon: 'plus', name: tr('treeView.zoom_in'), data: 'data-z="in"' })}${button('', { icon: 'minus', name: tr('treeView.zoom_out'), data: 'data-z="out"' })}${button('', { icon: 'fit', name: tr('treeView.fit'), data: 'data-z="fit"' })}</div></section>`;
 const onZoom = view => $$('[data-z]').forEach(b => { b.onclick = () => b.dataset.z === 'fit' ? view.fit() : view.zoom(b.dataset.z === 'in' ? 1.4 : 1 / 1.4); });
 const legendDot = (kind, text) => `<span><i class="tk-${kind}" style="background:var(${TREE_COLORS[kind]})"></i>${text}</span>`;

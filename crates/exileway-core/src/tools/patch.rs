@@ -62,7 +62,7 @@ fn shared(root: &Root) -> Result<Option<View>> {
 
 pub(super) fn notes(root: &Root) -> Result<Value> {
     let Some(mut view) = shared(root)? else {
-        return Ok(nothing("No patch notes yet. In the ExileWay app, open Notas de patch and paste the text of the official page."));
+        return Ok(nothing("No patch notes yet. In the ExileWay app, open Patch notes (Notas de patch in Portuguese) and paste the text of the official page."));
     };
     let left_out = view.points.len().saturating_sub(MOST_POINTS);
     view.points.truncate(MOST_POINTS);

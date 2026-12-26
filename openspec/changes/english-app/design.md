@@ -1,5 +1,5 @@
 ## Context
-Os erros do Rust já eram códigos traduzidos em `strings.js`; o resto do texto estava dentro das telas. A base desta mudança está pronta e provada na casca do app, em Configurações, nos avisos e no Livro-caixa. As outras telas seguem as regras daqui.
+Os erros do Rust já eram códigos traduzidos em `strings.js`; o resto do texto estava dentro das telas. Todas as telas seguem as regras daqui, e um texto novo também.
 
 ## Goals / Non-Goals
 **Goals:** abrir o app para a comunidade.
@@ -21,16 +21,15 @@ Os erros do Rust já eram códigos traduzidos em `strings.js`; o resto do texto 
 ### Trocar o idioma redesenha, não recarrega
 `look` leva a escolha às duas janelas, como o contraste. O app chama `repaint()` em `main.js`, e o cartão, em `overlay.js`. O que estava digitado, o rascunho do chat, a tela e o foco continuam. Um aviso já dado fica como foi dito.
 
-### Um arquivo por idioma, sem conflito entre grupos
-- `ui/lang/pt.js` e `ui/lang/en.js` têm as mesmas chaves, na mesma ordem. Cada arquivo a extrair já tem o seu bloco vazio, com o caminho no comentário. `ui/tree.js` usa `treeView`; os do assistente começam com `assistant`.
-- Escreva só no bloco do seu arquivo. Use o que já existe em `common`, mas não acrescente nada lá: se faltar, repita no seu bloco. Não mude a ordem nem os comentários entre os blocos.
-- Ao terminar um arquivo, tire-o do seu grupo em `TO_EXTRACT` (`tests/ui/languages.js`). Os quatro grupos podem juntar os arquivos sem conflito; foi testado com `git merge-file`.
+### Um arquivo por idioma
+- `ui/lang/pt.js` e `ui/lang/en.js` têm as mesmas chaves, na mesma ordem. Cada arquivo da interface tem o seu bloco, com o caminho no comentário. `ui/tree.js` usa `treeView`; os do assistente começam com `assistant`.
+- Um texto usado por mais de um arquivo fica em `common`; os outros, no bloco do seu arquivo.
 - Nos testes de Node, `load()` já traz os idiomas. O padrão é português; para inglês, passe `navigator: { language: 'en-US' }`.
 
 ### O que o CI recusa
-`node --test tests/ui/*.test.js` aponta a chave ou o arquivo e a linha: chave só num idioma, parâmetro ou marcação diferente, plural incompleto, chave usada sem texto, texto que ninguém usa, português fora de `ui/lang` e arquivo já limpo em `TO_EXTRACT`. Uma chave montada (`tr(`marks.${x}`)`) conta como uso de todas que combinam. A conferência acha português por acento e por palavras que só existem em `pt.js`: uma palavra curta igual nos dois idiomas pode passar, e a revisão em inglês pega.
+`node --test tests/ui/*.test.js` aponta a chave ou o arquivo e a linha: chave só num idioma, parâmetro ou marcação diferente, plural incompleto, chave usada sem texto, texto que ninguém usa, português fora de `ui/lang` e texto do conteúdo sem tradução. Uma chave montada (`tr(`marks.${x}`)`) conta como uso de todas que combinam. A conferência acha português por acento e por palavras que só existem em `pt.js`: uma palavra curta igual nos dois idiomas pode passar, e a revisão em inglês pega.
 
-`node tests/ui/screens/measure.js --lang=en` mede as telas em inglês e compara, tela por tela, trocar o idioma com o app aberto e abrir nele. Rode com as suas telas no fim do grupo; `--shots=pasta` guarda as imagens. Confira também que o português não mudou uma palavra.
+`node tests/ui/screens/measure.js --lang=en` mede as telas em inglês e compara, tela por tela, trocar o idioma com o app aberto e abrir nele. O CI roda nos dois idiomas; `--shots=pasta` guarda as imagens.
 
 ### Texto em inglês
 Frases curtas, só a primeira letra maiúscula, `’` e `“ ”`, sem “please”. Termos do jogo como o jogo escreve.
@@ -88,5 +87,4 @@ O app pede inglês. Um item copiado em outro idioma tem a mesma forma, com `nome
 
 ## Risks / Trade-offs
 - Textos em inglês mudam o tamanho → revisar em 900 e 1920 px.
-- Até os grupos terminarem, o inglês aparece misturado com português nas telas da lista → não lançar a versão antes de `TO_EXTRACT` ficar vazio.
 - A forma do item em outro idioma foi testada com textos inventados → conferir no jogo.

@@ -27,3 +27,10 @@ test('what blocks the change counts the attributes of the final tree', () => {
   assert.deepEqual(titles(), ['Inteligência: faltam 30', '&lt;Hat&gt; pede nível 70', 'Spirit: faltam 30', 'Pontos comuns: faltam 3 pontos']);
   assert.deepEqual(titles({ Str: 10, Dex: 10, Int: 50, Spirit: 60 }), ['&lt;Hat&gt; pede nível 70', 'Pontos comuns: faltam 3 pontos']);
 });
+
+test('a failure already on screen follows the language', () => {
+  const { RESPEC, respecSummary, useLanguage } = load(['util.js', 'pages/respec.js'], ['RESPEC', 'respecSummary', 'useLanguage'], { PAGES: {}, tag: (icon, text) => text });
+  Object.assign(RESPEC, { plan: { steps: [{}] }, failed: { loose: { at: 2, n: 1 } } });
+  assert.match(respecSummary(), /^A etapa 2 deixaria 1 ponto sem ligação/);
+  useLanguage('en'); assert.match(respecSummary(), /^Stage 2 would leave 1 point disconnected/);
+});

@@ -68,6 +68,19 @@ test('an open card changes with the language, and a card that was never shown st
   assert.match(o.card.innerHTML, /O jogo não copiou nada/); o.speak('en'); assert.match(o.card.innerHTML, /The game copied nothing/);
 });
 
+test('a number half typed on the card keeps its value when the language changes', () => {
+  const o = craftCard(NO_PIN); o.press('pad', 'price'); type(o, '2,'); o.speak('en'); type(o, '5'); o.press('done');
+  assert.match(o.card.innerHTML, /To buy: 2\.50 div/); assert.match(o.card.innerHTML, /After 5 attempts, buying is cheaper/);
+  o.speak('pt'); assert.match(o.card.innerHTML, /Pronto: 2,50 div.*Buscar pronto/s);
+});
+
+test('a step says the affix, the amount and the omen in each language', () => {
+  const o = overlay(), steps = [step('exalt', 'Exalted Orb', .1, { side: 'Prefix', times: 2, omen: '<i>' }), step('augment', 'Orb', .1, { side: 'Suffix' }), step('rune', 'Rune', .1)];
+  o.send('measurement', { status: 'crafted', item: { ...toCraft, routes: [{ ...chaos, steps }] }, icons: {}, text: 'one', pin: NO_PIN });
+  assert.match(o.card.innerHTML, /Soma até 2 prefixos, com &lt;i&gt; ativo\..*Põe o segundo mod, um sufixo\..*Entra no soquete livre\./s);
+  o.speak('en'); assert.match(o.card.innerHTML, /Adds up to 2 prefixes, with &lt;i&gt; active\..*Adds the second mod, a suffix\..*Goes in the free socket\./s);
+});
+
 test('an item that does not fit the active character still shows the others', () => {
   const o = overlay();
   o.send('measurement', { status: 'rated', item: { error: { code: 'does_not_fit' } }, icons: {}, text: 'one', others: ['Ana'] });

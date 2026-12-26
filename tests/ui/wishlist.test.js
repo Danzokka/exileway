@@ -25,7 +25,7 @@ function wishlist(stored = {}) {
     tool: ({ args }) => ({ items: args.items.map((t, index) => t.startsWith('ring') ? { index, title: t, base: 'Ring', rarity: 'RARE', ...fit('Ring 1', +t.split(' ')[1]), others: [fit('Ring 2', 1)] } : { index, error: { message: 'não cabe' } }) }),
     calc({ jobs: list }) { jobs.push(...list); return list.map(({ items = {}, skill = '' }) => ({ ...BASE, CombinedDPS: 1000 + Object.values(items).reduce((n, t) => n + +t.split(' ')[1], 0) + (skill.includes('Clarity') ? 70 : 0) })); }
   };
-  const names = ['WISHES', 'state', 'MARKET', 'needWishes', 'needWishGains', 'saveWish', 'editWish', 'dropWish', 'paidWishes', 'paidText', 'wishCost', 'suggestedWish', 'wishRow', 'setD: next => { D = next; }'];
+  const names = ['WISHES', 'state', 'MARKET', 'needWishes', 'needWishGains', 'saveWish', 'editWish', 'dropWish', 'paidWishes', 'paidText', 'wishCost', 'suggestedWish', 'wishRow', 'wishProblem', 'useLanguage', 'setD: next => { D = next; }'];
   const page = load(['util.js', 'strings.js', 'icons.js', 'item.js', 'app.js', 'pages/wishlist.js'], names, {
     window: { __TAURI__: { event: {}, core: { invoke: async (name, args) => plain(await commands[name](args) ?? null) } } },
     document: { addEventListener() {}, querySelector: () => ({ classList: { contains: () => true } }) }, localStorage: { getItem: () => JSON.stringify(stored), setItem() {} },
@@ -37,7 +37,7 @@ function wishlist(stored = {}) {
   character();
   /* os identificadores saem da hora, então cada desejo espera o relógio andar */
   const add = async draft => { await new Promise(done => setTimeout(done, 2)); await page.saveWish(draft); return page.WISHES.list.at(-1); };
-  const gains = async () => { await page.needWishes(); await page.needWishGains(); return Object.fromEntries(page.WISHES.list.map(w => { const live = page.WISHES.now.get(w.id); return [w.name, live && (live.error ?? Math.round(live.dps * 10) / 10)]; })); };
+  const gains = async () => { await page.needWishes(); await page.needWishGains(); return Object.fromEntries(page.WISHES.list.map(w => { const live = page.WISHES.now.get(w.id); return [w.name, live && (live.error ? page.wishProblem(live.error) : Math.round(live.dps * 10) / 10)]; })); };
   return { ...page, character, add, gains, jobs, told, visited, disk };
 }
 
@@ -69,6 +69,8 @@ test('another character or main skill is measured again, and what does not fit s
   assert.match(w.wishRow(saved, [], 1), /guardado com Ana.*Medido com Ana, Spark, em dia \d+: DPS 7/s);
   w.character({ groups: [{ gems: ['Spark', 'Clarity'].map(name => ({ name, level: 1, quality: 0 })) }] });
   assert.deepEqual(await w.gains(), { Clarity: 'Clarity já está na skill principal' });
+  // o motivo já medido muda com o idioma, sem medir de novo
+  w.useLanguage('en'); assert.match(w.wishRow(saved, [], 1), /Clarity is already in the main skill/);
 });
 
 test('only a known price gets the warning, which says how old the count is', async () => {

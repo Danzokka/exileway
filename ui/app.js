@@ -101,7 +101,7 @@ if (TAURI) document.addEventListener('click', e => {
 let CHOICES = null;
 async function needChoices() { if (TAURI) CHOICES = await api.choices(); }
 async function needTree() { T ??= await api.tree(); }
-async function needGuides() { R ??= await readJson('recommendations.json'); }
+async function needGuides() { R ??= await readContent('recommendations.json'); }
 async function needAtlas() { A ??= await readJson('atlas.json'); await needGuides(); await needTree(); }
 
 /* a scenario made of the changes the actions carry, plus what the person typed */

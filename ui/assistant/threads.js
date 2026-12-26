@@ -4,7 +4,7 @@ state.talks = state.talks || [];
 state.effort = state.effort || 'standard';
 if (state.chat) {
   const msgs = (state.chat.msgs || []).map(m => m.role === 'user' ? m : { role: 'agent', parts: [{ kind: 'text', text: (m.parts || []).filter(Boolean).join('\n\n') }] });
-  if (msgs.length) state.talks.push({ id: String(Date.now()), agent: state.chat.agent, session: state.chat.session, title: msgs[0].text?.slice(0, TITLE_LENGTH) || 'Conversa', at: Date.now(), msgs });
+  if (msgs.length) state.talks.push({ id: String(Date.now()), agent: state.chat.agent, session: state.chat.session, title: msgs[0].text?.slice(0, TITLE_LENGTH) || '', at: Date.now(), msgs });
   state.agent ||= state.chat.agent; delete state.chat;
 }
 

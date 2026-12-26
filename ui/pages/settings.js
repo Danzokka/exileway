@@ -59,7 +59,7 @@ PAGES.settings = {
       ${section_('book', tr('settings.guide'), tr('settings.guide_note'), `${select('set-plan', planOptions(), PICKED.plan ?? (c.settings.plan || ''), { label: tr('settings.guide'), full: true })}<div class="acts">${button(tr('settings.guide_send'), { icon: 'import', data: 'data-guide' })}${button(tr('nav.library'), { icon: 'book', kind: 'gh', data: 'data-go="library"' })}${button(tr('settings.guide_how'), { icon: 'down', kind: 'gh', data: 'id="guide-how" aria-expanded="false" ' })}</div><div id="guide-steps" hidden>${guideSteps()}</div><div class="acts" id="save-row"><button type="button" class="btn pri" id="set-save"></button><span class="m" id="save-note"></span></div>`)}
       ${section_('keys', tr('settings.keys'), tr('settings.keys_note'), `<div id="keys">${Object.keys(KEYS).map(keyRow).join('')}</div>`)}
       ${section_('compare', tr('settings.others'), tr('settings.others_note'), othersBox())}
-      ${section_('computer', tr('settings.log'), LOG_READS, '<div class="stack" style="gap:8px" id="game-box"></div>')}
+      ${section_('computer', tr('settings.log'), LOG_READS(), '<div class="stack" style="gap:8px" id="game-box"></div>')}
       ${lookSection()}
       ${noticeSection()}
       ${presenceSection()}

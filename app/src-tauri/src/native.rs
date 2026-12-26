@@ -1,6 +1,6 @@
-//! O que o app pede direto ao Windows: uma cópia só, abrir com o sistema, avisar e saber se o jogo está aberto.
+//! O que o app pede direto ao Windows: uma cópia só, abrir com o sistema, avisar, o idioma e saber se o jogo está aberto.
 
-pub(crate) use system::{first_copy, game_running, show_notice, start_with_system, Calls};
+pub(crate) use system::{first_copy, game_running, show_notice, speaks_portuguese, start_with_system, Calls};
 
 /// O nome é igual no Path of Exile 1 e no 2, na Steam e no cliente próprio.
 // shortcut: abrir o Path of Exile 1 também conta; separar pela janela se isso incomodar alguém.
@@ -22,6 +22,7 @@ mod system {
     use windows_sys::Win32::Foundation::{
         CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
     };
+    use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
     };
@@ -92,6 +93,15 @@ mod system {
         }
     }
 
+    /// Se o Windows desta pessoa está em português, de qualquer país.
+    pub(crate) fn speaks_portuguese() -> bool {
+        // Os 10 bits de baixo são o idioma, e o resto é o país.
+        const PRIMARY: u16 = 0x3ff;
+        const PORTUGUESE: u16 = 0x16;
+        // SAFETY: a chamada não recebe nada e não falha.
+        unsafe { GetUserDefaultUILanguage() & PRIMARY == PORTUGUESE }
+    }
+
     /// Liga ou desliga a abertura junto com o Windows, só para esta pessoa.
     pub(crate) fn start_with_system(command: Option<&str>) -> Result<()> {
         if let Some(command) = command {
@@ -157,6 +167,10 @@ mod system {
 
     pub(crate) fn game_running() -> Option<bool> {
         None
+    }
+
+    pub(crate) fn speaks_portuguese() -> bool {
+        std::env::var("LANG").is_ok_and(|lang| lang.starts_with("pt"))
     }
 
     pub(crate) fn start_with_system(_: Option<&str>) -> Result<()> {

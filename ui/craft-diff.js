@@ -1,7 +1,7 @@
 /* cartão de craft: o que mudou desde a leitura anterior, com a moeda e o gasto até aqui */
 const MOST_LINES = 5, MOST_COINS = 4;
 const divText = (divine, prices) => prices?.exalted ? priceText(divine, prices) : `${fmt(divine, 3)} div`;
-const sinceText = at => { const n = minutes(at / 1000); return n < 1 ? 'agora' : n < 60 ? `há ${n} min` : n < 1440 ? `há ${Math.round(n / 60)} h` : `há ${Math.round(n / 1440)} d`; };
+const sinceText = at => { const n = minutes(at / 1000); return n < 1 ? tr('craftDiff.now') : n < 60 ? tr('craftDiff.minutes_ago', { count: n }) : n < 1440 ? tr('craftDiff.hours_ago', { count: Math.round(n / 60) }) : tr('craftDiff.days_ago', { count: Math.round(n / 1440) }); };
 const isTwin = (a, b) => ['name', 'base', 'level', 'rarity'].every(k => a[k] === b[k]) && String(a.mods) === String(b.mods);
 /* o item da rota fixada, quando a pergunta dela já é a mesma que a daqui */
 const routeTwin = ({ pin, track }) => pin?.match === 'maybe' ? track?.ask?.find(c => isTwin(c.item, pin.pinned.item)) : null;
@@ -11,26 +11,27 @@ const hasStep = ({ track }) => !!track?.track?.steps.length;
 const foldBar = (label, what = 'fold') => `<div class="acts fold">${doButton(what, label)}</div>`;
 function lastStep({ track: { track } }, prices) {
   const step = track.steps.at(-1), lines = stepLines(track.diffs.at(-1)), rest = lines.length - MOST_LINES, { effect } = step, spent = spentOn(track.steps), missing = missingText(spent);
-  const names = step.options.slice(0, MOST_COINS), used = step.used.map(c => `<b>${esc(c.name)}</b>${c.count > 1 ? ` × ${fmt(c.count)}` : ''}, ${c.divine == null ? 'sem preço' : divText(c.divine * c.count, prices)}`).join('; ');
-  const coins = used ? `<p>${used}${step.guessed ? '. Pela mudança, só ela explica. Se foi outra, corrija em Crafts, no app.' : ''}</p>`
-    : names.length ? `<p>Qual moeda você usou?${step.options.length > names.length ? ' Há outras em Crafts, no app.' : ''}</p>` : '<p>Nenhuma moeda sozinha explica a mudança. Diga quais usou em Crafts, no app.</p>';
-  return `<section class="pin dif"><p><b>Desde a leitura anterior.</b> ${effect ? gains(effect) || 'Não muda o personagem' : 'O motor não mediu a diferença'}${effect && effect.level[0] !== effect.level[1] ? `. Nível exigido: ${effect.level.join(' → ')}` : ''}.</p>
-    <ul>${lines.slice(0, MOST_LINES).map(([icon, word, text]) => `<li class="${word}">${glyph(icon)}<b>${word}</b><span>${text}</span></li>`).join('')}${rest > 0 ? `<li><span></span><span></span><span class="d">e mais ${fmt(rest)}</span></li>` : ''}</ul>${coins}
+  const names = step.options.slice(0, MOST_COINS), used = step.used.map(c => `<b>${esc(c.name)}</b>${c.count > 1 ? ` × ${fmt(c.count)}` : ''}, ${c.divine == null ? tr('common.no_price') : divText(c.divine * c.count, prices)}`).join('; ');
+  const coins = used ? `<p>${step.guessed ? tr('craftDiff.guessed', { coins: used }) : used}</p>`
+    : names.length ? `<p>${tr(step.options.length > names.length ? 'craftDiff.which_more' : 'craftDiff.which')}</p>` : `<p>${tr('craftDiff.none_explains')}</p>`;
+  const total = spent.priced ? divText(spent.total, prices) : '—', n = track.steps.length;
+  return `<section class="pin dif"><p><b>${tr('craftDiff.since')}</b> ${effect ? gains(effect) || tr('craftDiff.no_change') : tr('craftDiff.not_measured')}.${effect && effect.level[0] !== effect.level[1] ? ` ${tr('craftDiff.level', { levels: effect.level.join(' → ') })}` : ''}</p>
+    <ul>${lines.slice(0, MOST_LINES).map(([icon, word, text]) => `<li class="${icon}">${glyph(icon)}<b>${word}</b><span>${text}</span></li>`).join('')}${rest > 0 ? `<li><span></span><span></span><span class="d">${tr('craftDiff.more', { count: rest })}</span></li>` : ''}</ul>${coins}
     ${used || !names.length ? '' : `<div class="acts">${names.map(c => doButton('coin', esc(c.name), { value: c.name })).join('')}</div>`}
-    <div class="acts end"><span>Gasto em ${track.steps.length === 1 ? '1 passo' : `${fmt(track.steps.length)} passos`}: <b>${spent.priced ? divText(spent.total, prices) : '—'}</b>${missing && `. Falta: ${esc(missing)}`}</span>${doButton('split', 'É outro item')}</div></section>`;
+    <div class="acts end"><span>${missing ? tr('craftDiff.spent_missing', { n, total, missing: esc(missing) }) : tr('craftDiff.spent', { n, total })}</span>${doButton('split', tr('craftDiff.other_item'))}</div></section>`;
 }
 function trackBar(view) {
   const { track, trackUndo, trackFailed } = view, problem = track?.error || trackFailed;
   if (!track) return '';
   const failure = problem ? `<section class="pin"><p>${esc(errorText(problem))}</p></section>` : '';
-  const back = trackUndo ? `<section class="pin"><p>Este item agora tem a própria sequência.</p><div class="acts">${doButton('rejoin', 'Desfazer')}</div></section>` : '';
+  const back = trackUndo ? `<section class="pin"><p>${tr('craftDiff.own_track')}</p><div class="acts">${doButton('rejoin', tr('common.undo'))}</div></section>` : '';
   // quem já disse que não é o da rota não precisa dizer de novo
   const left = track.ask?.filter(c => view.pin?.match !== 'other' || !isTwin(c.item, view.pin.pinned.item)), ask = left?.length ? left : track.ask;
   if (ask?.length && !routeTwin(view)) {
-    const [first] = ask, one = ask.length === 1, choices = ask.map(c => doButton('link', one ? 'É o mesmo' : `${esc(c.item.name)}, ${sinceText(c.at)}`, { value: c.id }));
-    return `${failure}<section class="pin"><p>${one ? `Parece um item que você já leu: <b>${esc(first.item.name)}</b>, ${sinceText(first.at)}. É o mesmo?` : 'Parece um destes, que você já leu. Qual é?'}</p><div class="acts">${choices.join('')}${doButton('fresh', one ? 'Não é' : 'Nenhum deles')}</div></section>`;
+    const [first] = ask, one = ask.length === 1, choices = ask.map(c => doButton('link', one ? tr('craftDiff.same') : `${esc(c.item.name)}, ${sinceText(c.at)}`, { value: c.id }));
+    return `${failure}<section class="pin"><p>${one ? tr('craftDiff.looks_like', { name: esc(first.item.name), when: sinceText(first.at) }) : tr('craftDiff.looks_like_many')}</p><div class="acts">${choices.join('')}${doButton('fresh', one ? tr('craftDiff.not_same') : tr('craftDiff.none_of_them'))}</div></section>`;
   }
-  return failure + back + (!hasStep(view) ? '' : view.costs ? foldBar('O que mudou no item') : lastStep(view, view.item.prices));
+  return failure + back + (!hasStep(view) ? '' : view.costs ? foldBar(tr('craftDiff.what_changed')) : lastStep(view, view.item.prices));
 }
 
 async function changeTrack(change, undo = null) {

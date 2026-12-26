@@ -15,7 +15,7 @@ module.exports = ({ empty, look }) => {
   const itemText = (name, kind) => `Item Class: ${kind}\nRarity: Rare\n${name}\n${kind} de teste\n--------\nItem Level: 80\n--------\n${MODS.join('\n')}`;
   const piece = (slot, i) => ({ rarity: i % 4 ? 'Rare' : 'Unique', name: `Peça ${slot}`, base: `Base ${slot}`, ilvl: '75', req: '60', quality: '20', implicits: [], mods: MODS, defence: {}, text: itemText(`Peça ${slot}`, slot), drop: { CombinedDPS: -400 * i, Life: 0, EnergyShield: 0, TotalEHP: -150 * i }, detail, trade: '' });
   const SLOTS = ['Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Amulet', 'Ring 1', 'Ring 2', 'Belt', 'Flask 1', 'Flask 2', 'Charm 1'];
-  const text = (title, why) => ({ pt: { title, why, effects: [['DPS', '+12%']] }, source: 'https://example.com/fonte', patch: '1.0', unchecked: false });
+  const text = (title, why) => ({ title: title && 'Test note', why: 'Only in some cases.', effects: [{ label: 'DPS', text: '+12%' }], pt: { title, why, effects: [['DPS', '+12%']] }, source: 'https://example.com/fonte', patch: '1.0', unchecked: false });
   const step = (more, action) => ({ ...stats, ColdResist: 75, LightningResist: 75, TotalEHP: 10900, ...more, action });
   const attribute = (Str, Dex, Int) => ({ Str, Dex, Int });
   const stages = [['Etapa inicial', 60, 9000], ['Etapa do meio', 90, 12000], ['Etapa final', 120, 21000]].map(([name, points, dps]) => ({ name, dps, life: 2700, es: 0, points, runes: [],

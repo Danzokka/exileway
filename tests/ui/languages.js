@@ -1,69 +1,5 @@
-/* o que a conferência dos idiomas usa para ler a interface: os textos do código, as chaves e o que ainda está em português */
+/* o que a conferência dos idiomas usa para ler a interface: os textos do código, as chaves e o que está em português */
 const { load } = require('./load.js');
-
-/* Telas que ainda têm o português dentro do código. Cada grupo esvazia a própria lista: o arquivo sai daqui quando fica limpo,
-   e a conferência falha se um arquivo já limpo continuar na lista. */
-const TO_EXTRACT = {
-  // Grupo 1: personagem, builds guardados e notas de patch
-  character: [
-    'pages/character.js',
-    'pages/gear.js',
-    'pages/gems.js',
-    'pages/tree.js',
-    'tree.js',
-    'pages/atlas.js',
-    'guides.js',
-    'pages/leveling.js',
-    'pages/library.js',
-    'pages/history.js',
-    'pages/respec.js',
-    'pages/patch.js'
-  ],
-
-  // Grupo 2: luta, testes, sessões e áreas
-  testing: [
-    'pages/lab.js',
-    'pages/fight.js',
-    'pages/fight-sim.js',
-    'pages/death.js',
-    'pages/compare.js',
-    'pages/session.js',
-    'game.js',
-    'pages/areas.js',
-    'area-guide.js'
-  ],
-
-  // Grupo 3: compras, stash, vendas e crafts
-  economy: [
-    'pages/upgrades.js',
-    'pages/wishlist.js',
-    'pages/market.js',
-    'pages/stash.js',
-    'sell-first.js',
-    'pages/tab.js',
-    'pages/sales.js',
-    'tags.js',
-    'item.js',
-    'pages/crafting.js',
-    'pages/recipes.js',
-    'craft-steps.js'
-  ],
-
-  // Grupo 4: assistente, cartão do jogo e guias de vídeo
-  assistant: [
-    'assistant/cards.js',
-    'assistant/composer.js',
-    'assistant/panel.js',
-    'assistant/run.js',
-    'assistant/threads.js',
-    'assistant/shared-data.js',
-    'overlay.js',
-    'craft-diff.js',
-    'craft-route.js',
-    'recipe-card.js',
-    'my-guides.js'
-  ]
-};
 
 /* todo texto entre aspas ou crases, sem comentários nem expressões regulares; o que é calculado vira \0 */
 function literalsOf(source) {
@@ -122,4 +58,4 @@ const marksOf = text => [...new Set(formsOf(text).flatMap(form => form.match(/\{
 
 const readTexts = () => { const { TEXTS } = load([], ['TEXTS']); return JSON.parse(JSON.stringify(TEXTS)); };
 
-module.exports = { TO_EXTRACT, literalsOf, portugueseWords, isPortuguese, flat, formsOf, marksOf, readTexts };
+module.exports = { literalsOf, portugueseWords, isPortuguese, flat, formsOf, marksOf, readTexts };

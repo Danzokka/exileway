@@ -6,13 +6,18 @@ const { load } = require('./load.js');
 
 const read = name => JSON.parse(readFileSync(join(__dirname, '../../ui', name), 'utf8'));
 const atlas = read('atlas.json'), data = read('recommendations.json');
-const { variantRoute, variantProblems, GUIDE_GOALS } = load(['util.js', 'guides.js'], ['variantRoute', 'variantProblems', 'GUIDE_GOALS'], { document: { addEventListener() {} }, button: () => '' });
+const { variantRoute, variantProblems, goalName } = load(['util.js', 'guides.js'], ['variantRoute', 'variantProblems', 'goalName'], { document: { addEventListener() {} }, button: () => '' });
 const problems = (variant, tree = atlas) => [...variantProblems(variant, data, tree)];
 const changed = change => { const copy = structuredClone(data.variants[0]); change(copy); return problems(copy); };
 
 test('every recommendation that ships is complete', () => {
   assert.equal(new Set(data.variants.map(v => v.id)).size, data.variants.length);
-  data.variants.forEach(v => { assert.deepEqual(problems(v), [], v.id); assert.ok(GUIDE_GOALS[v.goal], v.id); });
+  data.variants.forEach(v => { assert.deepEqual(problems(v), [], v.id); assert.ok(goalName(v.goal), v.id); });
+});
+
+test('a date without a time stays on its day, written the way of the language', () => {
+  const day = language => load(['util.js', 'guides.js'], ['dayText'], { document: { addEventListener() {} }, button: () => '', navigator: { language } }).dayText('2026-01-05');
+  assert.deepEqual([day('pt-BR'), day('en-US')], ['05/01/2026', '01/05/2026']);
 });
 
 test('a recommendation with a broken route, source or version is refused', () => {
@@ -30,5 +35,5 @@ test('a point that left the game is dropped and reported', () => {
 });
 
 test('references point to known sources over https', () => {
-  data.references.forEach(r => { assert.ok(GUIDE_GOALS[r.goal]); r.sources.forEach(id => assert.match(data.sources[id].url, /^https:/, id)); });
+  data.references.forEach(r => { assert.ok(goalName(r.goal)); r.sources.forEach(id => assert.match(data.sources[id].url, /^https:/, id)); });
 });
