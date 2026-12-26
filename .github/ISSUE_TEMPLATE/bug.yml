@@ -1,0 +1,55 @@
+name: Bug
+description: Something is wrong in the app / Algo está errado no app
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Do not send your account name, conversations or a full `Client.txt`. Write in English or Portuguese.
+        Esta página é pública. Não envie o nome da sua conta, conversas nem o `Client.txt` inteiro. Escreva em português ou inglês.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect? / O que aconteceu, e o que você esperava?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again / Passos para ver de novo
+      placeholder: |
+        1. 
+        2. 
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version / Versão do app
+      description: Settings, Update / Configurações, Atualização
+    validations:
+      required: true
+  - type: dropdown
+    id: place
+    attributes:
+      label: Where / Onde
+      options:
+        - A screen of the app / Uma tela do app
+        - The in-game card or a shortcut / O cartão do jogo ou um atalho
+        - Notifications or tray / Avisos ou bandeja
+        - Assistant / Assistente
+        - Install or update / Instalação ou atualização
+        - Terminal (exway) or MCP / Terminal (exway) ou MCP
+    validations:
+      required: true
+  - type: textarea
+    id: item
+    attributes:
+      label: Item text, if the problem is with an item / Texto do item, se o problema for com um item
+      description: Copy it in the game with Ctrl+C / Copie no jogo com Ctrl+C
+      render: text
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your setup / O seu computador
+      description: Windows version, monitors and scale, game in full screen or window, game language / Versão do Windows, monitores e escala, jogo em tela cheia ou janela, idioma do jogo

@@ -1,0 +1,25 @@
+schema: spec-driven
+
+context: |
+  Language: pt-BR
+  All artifacts must be written in pt-BR.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  ExileWay: app de Path of Exile 2 para Windows (Tauri, Rust) e CLI, sobre o motor do Path of Building.
+  Código em inglês, interface em português, telas em HTML e JS sem etapa de build.
+  Ordem, dependências e limites em openspec/ROADMAP.md.
+  Limites que nenhuma change pode quebrar:
+  - sem API do trade, memória, tráfego ou automação do jogo; uma ação e uma leitura por tecla apertada
+  - nada de preço de item raro, chance de craft ou DPS sem medição ou fonte declarada
+  - mudança sugerida por IA só com aprovação da pessoa
+  - o repositório é público: nenhum dado pessoal, token ou personagem real
+
+rules:
+  proposal:
+    - Citar a issue, quando houver, e atualizar openspec/ROADMAP.md
+  specs:
+    - Descrever o que a pessoa vê, sem nome de função ou de biblioteca
+    - Cobrir ao menos um caso de falha ou de dado ausente
+  tasks:
+    - Começar por um grupo Protótipo quando houver dúvida técnica em aberto
+    - Terminar com o que precisa ser conferido no Windows

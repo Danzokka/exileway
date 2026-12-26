@@ -1,0 +1,237 @@
+{
+  "caveats": [
+    {
+      "when": {
+        "support": "Hit and Run"
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/Data/Skills/sup_dex.lua#L2573-L2607",
+      "patch": "1.0",
+      "why": "only after moving some distance; Path of Building always counts it",
+      "pt": {
+        "why": "só depois de andar uma distância; o PoB conta sempre"
+      }
+    },
+    {
+      "when": {
+        "support": "Garukhan's Resolve"
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/Data/Skills/sup_dex.lua#L2429-L2466",
+      "patch": "1.0",
+      "why": "needs Combo; Path of Building always counts it",
+      "pt": {
+        "why": "precisa de Combo; o PoB conta sempre"
+      }
+    },
+    {
+      "when": {
+        "support": "Inexorable Critical"
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/Modules/ConfigOptions.lua#L457",
+      "patch": "1.0",
+      "why": "Path of Building assumes 10 s without a critical hit",
+      "pt": {
+        "why": "o PoB assume 10 s sem crítico"
+      }
+    },
+    {
+      "when": {
+        "support": "Avowed Inexorable Critical"
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/Modules/ConfigOptions.lua#L457",
+      "patch": "1.0",
+      "why": "Path of Building assumes 10 s without a critical hit",
+      "pt": {
+        "why": "o PoB assume 10 s sem crítico"
+      }
+    },
+    {
+      "when": {
+        "support": "Minion Pact I"
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/Data/Skills/sup_int.lua#L7213-L7247",
+      "patch": "1.0",
+      "why": "only works with a minion that has enough life left to drain; Path of Building only checks that there is a minion",
+      "pt": {
+        "why": "só funciona com um minion com vida sobrando para drenar; o PoB só olha se há um minion"
+      }
+    },
+    {
+      "when": {
+        "support": "Minion Pact II"
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/Data/Skills/sup_int.lua#L7250-L7284",
+      "patch": "1.0",
+      "why": "only works with a minion that has enough life left to drain; Path of Building only checks that there is a minion",
+      "pt": {
+        "why": "só funciona com um minion com vida sobrando para drenar; o PoB só olha se há um minion"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "when": {
+        "skill": "Whirling Blades",
+        "gem": "Eclipse"
+      },
+      "unless": {
+        "gem": "Blade of Night"
+      },
+      "source": null,
+      "patch": null,
+      "id": "blade_of_night",
+      "title": "Socket Blade of Night and open packs with it",
+      "why": "It applies Engulfed in Darkness: each Impale from Whirling Blades on those targets generates Darkness, which charges Eclipse. It is also what extracts the Impales, since the skill that applies Impale does not extract it. Path of Building does not calculate this.",
+      "cost": {
+        "kind": "gems",
+        "amount": 1
+      },
+      "effects": [
+        {
+          "label": "Eclipse",
+          "text": "charged by Impale"
+        },
+        {
+          "label": "Impale",
+          "text": "starts being extracted"
+        }
+      ],
+      "go": "#gems",
+      "pt": {
+        "title": "Engastar o Blade of Night e abrir os packs com ele",
+        "why": "Ele aplica Engulfed in Darkness: cada Impale do Whirling Blades nesses alvos gera Darkness, que carrega o Eclipse. E é ele que extrai os Impales (quem aplica Impale não extrai). O PoB não calcula isso.",
+        "effects": [
+          [
+            "Eclipse",
+            "carrega pelo Impale"
+          ],
+          [
+            "Impale",
+            "passa a ser extraído"
+          ]
+        ]
+      }
+    },
+    {
+      "when": {
+        "gem": "Eclipse"
+      },
+      "unless": {
+        "mod": "of Glory on use"
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/Data/ModItem.lua#L1936",
+      "patch": "1.0",
+      "id": "glory_maces",
+      "title": "Two Glory maces in weapon set II",
+      "why": "Only for Eclipse: together they add up to more than 100% chance to retain 40% of the Glory.",
+      "cost": {
+        "kind": "trade"
+      },
+      "effects": [
+        {
+          "label": "Glory",
+          "text": "40% always retained"
+        }
+      ],
+      "search": {
+        "stats": [
+          {
+            "type": "count",
+            "value": {
+              "min": 1
+            },
+            "filters": [
+              {
+                "id": "explicit.stat_2749595652"
+              },
+              {
+                "id": "crafted.stat_2749595652"
+              },
+              {
+                "id": "desecrated.stat_2749595652"
+              }
+            ]
+          }
+        ],
+        "type": "Construct Hammer"
+      },
+      "pt": {
+        "title": "Duas maces de Glory no set II",
+        "why": "Só para o Eclipse: as duas somam mais de 100% de chance de reter 40% do Glory.",
+        "effects": [
+          [
+            "Glory",
+            "40% retido sempre"
+          ]
+        ]
+      }
+    },
+    {
+      "when": {
+        "beside": 28963
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/TreeData/1_0/tree.lua",
+      "patch": "1.0",
+      "id": "chakra_of_rhythm",
+      "node": 28963,
+      "title": "Take the notable Chakra of Rhythm",
+      "why": "1 point away from your path: 6% attack speed.",
+      "cost": {
+        "kind": "points",
+        "amount": 1
+      },
+      "go": "#tree",
+      "pt": {
+        "title": "Pegar o notável Chakra of Rhythm",
+        "why": "A 1 ponto do seu caminho: 6% de velocidade de ataque."
+      }
+    }
+  ],
+  "keep": [
+    {
+      "when": {
+        "gem": "Grim Bargain"
+      },
+      "unless": {
+        "gem": "Blade of Night"
+      },
+      "source": null,
+      "patch": null,
+      "after": "Blade of Night",
+      "why": "Without Blade of Night, it is your only source of Darkness. Turn it off only after socketing Blade of Night.",
+      "pt": {
+        "why": "Sem o Blade of Night, ele é a sua única fonte de Darkness. Desligue só depois de engastar o Blade of Night."
+      }
+    }
+  ],
+  "swap": [
+    {
+      "when": {
+        "support": "Dominus' Grasp"
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/Data/Skills/sup_dex.lua#L1978-L2012",
+      "patch": "1.0",
+      "why": "Dominus' Grasp only doubles the chains, so it adds nothing on a single target but helps to clear packs.",
+      "pt": {
+        "why": "O Dominus' Grasp só dobra os chains: não soma em alvo único, mas ajuda a limpar pack."
+      }
+    },
+    {
+      "when": {
+        "support": "Close Combat II"
+      },
+      "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/3d6df1a6600976d50131baa5698e606f31e51db5/src/Data/Skills/sup_dex.lua#L1335-L1368",
+      "patch": "1.0",
+      "why": "Close Combat is at its best up to 1 m from the target and fades until 3.5 m.",
+      "pt": {
+        "why": "O Close Combat rende o máximo a até 1 m do alvo e some a partir de 3,5 m."
+      }
+    }
+  ],
+  "utility": [
+    "Chain III",
+    "Retreat III"
+  ],
+  "unique_bases": {
+    "The Honoured Dead": "Closed Helm"
+  }
+}

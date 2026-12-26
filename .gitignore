@@ -4,15 +4,18 @@
 __pycache__/
 .playwright-mcp/
 
-# dados de quem usa
+# player data
 /builds/
+/guides/
+/history/
 /cache/
 /settings.json
-/design/data.json
-/design/img/gems/
-/design/img/items/
+/settings.json.bad
+/ui/data.json
+/ui/img/gems/
+/ui/img/items/
 
-# laboratório local
+# local lab
 /.agents/
 /.claude/
 /.mcp.json
@@ -24,3 +27,15 @@ __pycache__/
 /engine/*.py
 !/engine/variant.py
 node_modules/
+.wrangler/
+/game-log.json
+/price-history.json
+/ledger.json
+/item-tags.json
+/pinned-route.json
+/craft-history.json
+/stash.json
+/wishlist.json
+/patch-notes.json
+/craft-guides.json
+/area-guide.json

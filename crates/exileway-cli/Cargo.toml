@@ -1,0 +1,24 @@
+[package]
+name = "exileway-cli"
+description = "Command line for ExileWay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "exway"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap = { version = "4", features = ["derive"] }
+exileway-assistant.workspace = true
+exileway-core.workspace = true
+exileway-pob.workspace = true
+exileway-trade.workspace = true
+serde_json.workspace = true

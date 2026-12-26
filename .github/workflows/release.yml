@@ -1,15 +1,25 @@
 name: release
 
-# Um tag vX.Y.Z igual à versão do Cargo.toml gera o instalador, assina e publica a release.
+# A vX.Y.Z tag equal to the version in Cargo.toml builds the installer, signs it and publishes the release.
+# A etiqueta "installer" num PR gera só o instalador de teste, sem assinatura e sem publicar nada.
 on:
   push:
     tags: ['v*']
+  pull_request:
+    types: [labeled]
 
 permissions:
   contents: read
 
 jobs:
+  check:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/check.yml
+
   build:
+    needs: check
+    # no PR a conferência já roda sozinha, e aqui ela é pulada
+    if: ${{ !cancelled() && (needs.check.result == 'success' || github.event.label.name == 'installer') }}
     runs-on: ubuntu-24.04
     env:
       XWIN_ACCEPT_LICENSE: '1'
@@ -17,10 +27,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: O tag confere com a versão
+      - name: The tag matches the version
+        if: github.ref_type == 'tag'
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, versão $v"; exit 1; }
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, version $v"; exit 1; }
       - run: sudo apt-get update && sudo apt-get install -y mingw-w64 nsis clang lld llvm rsync
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
@@ -34,12 +45,40 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: setup
-          path: target/windows/poe2-lab-setup.exe
+          path: target/windows/exileway-setup.exe
           if-no-files-found: error
 
-  # A chave só existe aqui, longe de todo o código de terceiros que a compilação executa.
-  publish:
+  # Num Windows de verdade: instala numa pasta com acento e com letras de fora do idioma do sistema, mede um build e desinstala.
+  install:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: setup
+          path: setup
+      - shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $folder = "$env:RUNNER_TEMP\João Жук\ExileWay"
+          Start-Process -Wait setup\exileway-setup.exe -ArgumentList '/S', "/D=$folder"
+          New-Item -ItemType Directory -Force "$folder\builds" | Out-Null
+          Copy-Item crates\exileway-core\tests\monk.xml "$folder\builds\Invocação Жук.xml"
+          $told = & "$folder\exway.exe" --build "Invocação Жук" --json char | Out-String
+          $told
+          if ($LASTEXITCODE -or ($told | ConvertFrom-Json).Life -ne 809) { throw 'the installed engine did not measure the build' }
+          Start-Process -Wait "$folder\uninstall.exe" -ArgumentList '/S', "_?=$folder"
+          if (Test-Path "$folder\exway.exe") { throw 'the app is still there' }
+          if (-not (Test-Path "$folder\builds\Invocação Жук.xml")) { throw 'the build of the player is gone' }
+
+  # The key exists only here, away from all the third-party code that the build runs.
+  publish:
+    needs: install
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.install.result == 'success' }}
     runs-on: ubuntu-24.04
     environment: release
     permissions:
@@ -57,6 +96,45 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file target/windows/notes.md target/windows/poe2-lab-setup.exe target/windows/latest.json
+      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file target/windows/notes.md target/windows/exileway-setup.exe target/windows/latest.json
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: vars.R2_BUCKET != ''
+        with:
+          name: signed
+          path: |
+            target/windows/exileway-setup.exe
+            target/windows/exileway-setup.exe.sig
+            target/windows/notes.md
+            target/windows/latest.json
+          if-no-files-found: error
+
+  # Job à parte: uma falha no R2 não atrapalha a release do GitHub e pode ser repetida sozinha.
+  publish-r2:
+    needs: publish
+    if: vars.R2_ACCOUNT_ID != '' && vars.R2_BUCKET != '' && vars.R2_PUBLIC_URL != ''
+    runs-on: ubuntu-24.04
+    env:
+      # `if` não lê segredos: aqui fica só se eles existem, nunca o valor
+      R2_READY: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
+    steps:
+      - if: env.R2_READY != 'true'
+        run: echo "::warning::Faltam os segredos do R2; nada foi publicado lá."
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: env.R2_READY == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: env.R2_READY == 'true'
+        with:
+          name: signed
+          path: target/windows
+      - run: python3 scripts/publish_r2.py
+        if: env.R2_READY == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}

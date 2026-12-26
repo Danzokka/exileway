@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+	<Build level="80" targetVersion="0_1" characterLevelAutoMode="false" className="Witch" ascendClassName="Infernalist" mainSocketGroup="1" viewMode="TREE"/>
+	<Skills activeSkillSet="1">
+		<SkillSet id="1">
+			<Skill enabled="true" mainActiveSkill="1" set1="true" set2="true">
+				<Gem nameSpec="Skeletal Arsonist" level="16" quality="0" enabled="true" count="1"/>
+				<Gem nameSpec="Magnified Area I" level="1" quality="0" enabled="true" count="1"/>
+				<Gem nameSpec="Heft" level="1" quality="0" enabled="true" count="1"/>
+			</Skill>
+			<Skill enabled="true" mainActiveSkill="1" set1="true" set2="true">
+				<Gem nameSpec="Raging Spirits" level="16" quality="0" enabled="true" count="1"/>
+			</Skill>
+			<Skill enabled="true" mainActiveSkill="1" set1="true" set2="true">
+				<Gem nameSpec="Herald of Ice" level="16" quality="0" enabled="true" count="1"/>
+			</Skill>
+		</SkillSet>
+	</Skills>
+	<Tree activeSpec="1">
+		<Spec title="Default" treeVersion="1_0" classId="1" ascendClassId="1" nodes="4739,44871,18845,22419,30346,56216,1755,55807,18407,29695,34006,9485,41965,6686,47555,43736,15408,60685,51184,39886,53697,2254,1826,42736,3242,22314,29502,56935,3041,4748,13769,14666,47307,39037,4203,59636,22821,45522,51968,36302,34058,57710,60230,858,19240"/>
+	</Tree>
+	<Items activeItemSet="1">
+		<Item id="1">
+Rarity: RARE
+Test Weapon 1
+Rattling Sceptre
+Item Level: 80
+Implicits: 0
++3 to Level of all Minion Skills
+		</Item>
+		<Item id="2">
+Rarity: RARE
+Test Helmet
+Rusted Greathelm
+Item Level: 80
+Implicits: 0
++90 to maximum Life
++30% to Fire Resistance
+		</Item>
+		<Item id="3">
+Rarity: RARE
+Test Body Armour
+Rusted Cuirass
+Item Level: 80
+Implicits: 0
++120 to maximum Life
++30% to Cold Resistance
+		</Item>
+		<Item id="4">
+Rarity: RARE
+Test Gloves
+Stocky Mitts
+Item Level: 80
+Implicits: 0
++80 to maximum Life
++25% to Lightning Resistance
+		</Item>
+		<Item id="5">
+Rarity: RARE
+Test Boots
+Wrapped Sandals
+Item Level: 80
+Implicits: 0
+25% increased Movement Speed
++80 to maximum Life
++28% to Cold Resistance
+		</Item>
+		<Item id="6">
+Rarity: RARE
+Test Belt
+Mail Belt
+Item Level: 80
+Implicits: 0
++100 to maximum Life
++30% to Fire Resistance
+		</Item>
+		<Item id="7">
+Rarity: RARE
+Test Amulet
+Gold Amulet
+Item Level: 80
+Implicits: 0
++60 to maximum Life
++80 to Strength
++80 to Dexterity
++80 to Intelligence
++30 to Spirit
+		</Item>
+		<Item id="8">
+Rarity: RARE
+Test Ring 1
+Ruby Ring
+Item Level: 80
+Implicits: 0
++60 to maximum Life
++30% to Lightning Resistance
+		</Item>
+		<Item id="9">
+Rarity: RARE
+Test Ring 2
+Topaz Ring
+Item Level: 80
+Implicits: 0
++60 to maximum Life
++25% to Cold Resistance
+		</Item>
+		<ItemSet id="1">
+			<Slot name="Weapon 1" itemId="1"/>
+			<Slot name="Helmet" itemId="2"/>
+			<Slot name="Body Armour" itemId="3"/>
+			<Slot name="Gloves" itemId="4"/>
+			<Slot name="Boots" itemId="5"/>
+			<Slot name="Belt" itemId="6"/>
+			<Slot name="Amulet" itemId="7"/>
+			<Slot name="Ring 1" itemId="8"/>
+			<Slot name="Ring 2" itemId="9"/>
+		</ItemSet>
+	</Items>
+</PathOfBuilding2>

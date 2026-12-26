@@ -1,0 +1,25 @@
+name: Idea / Ideia
+description: Something the app could do / Algo que o app poderia fazer
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The app never plays for you, reads the game's memory or calls the trade site, so ideas that need this cannot be done.
+        O app nunca joga por você, não lê a memória do jogo e não acessa o site de trade; ideias que dependem disso não podem ser feitas.
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do in the game? / O que você quer fazer no jogo?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today? / Como você faz isso hoje?
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / A sua ideia
+    validations:
+      required: true

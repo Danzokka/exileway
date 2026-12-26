@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+	<Build level="80" targetVersion="0_1" characterLevelAutoMode="false" className="Huntress" ascendClassName="Amazon" mainSocketGroup="1" viewMode="TREE"/>
+	<Skills activeSkillSet="1">
+		<SkillSet id="1">
+			<Skill enabled="true" mainActiveSkill="1" set1="true" set2="true">
+				<Gem nameSpec="Lightning Spear" level="16" quality="0" enabled="true" count="1"/>
+				<Gem nameSpec="Elemental Armament I" level="1" quality="0" enabled="true" count="1"/>
+				<Gem nameSpec="Rapid Attacks I" level="1" quality="0" enabled="true" count="1"/>
+			</Skill>
+			<Skill enabled="true" mainActiveSkill="1" set1="true" set2="true">
+				<Gem nameSpec="Rake" level="16" quality="0" enabled="true" count="1"/>
+			</Skill>
+			<Skill enabled="true" mainActiveSkill="1" set1="true" set2="true">
+				<Gem nameSpec="Combat Frenzy" level="16" quality="0" enabled="true" count="1"/>
+			</Skill>
+		</SkillSet>
+	</Skills>
+	<Tree activeSpec="1">
+		<Spec title="Default" treeVersion="1_0" classId="8" ascendClassId="1" nodes="13828,56651,1140,49691,35234,38143,15507,31409,61106,6789,35660,43746,48401,50437,59653,4313,18548,16460,10909,35987,61312,28992,6772,24825,16489,33053,19470,29582,29843,55397,21280,56841,13783,22795,43923,50328,60505,29479,60738,28556,48568,49799,4844,17726,10053"/>
+	</Tree>
+	<Items activeItemSet="1">
+		<Item id="1">
+Rarity: RARE
+Test Weapon 1
+Forked Spear
+Item Level: 80
+Implicits: 0
+Adds 50 to 90 Physical Damage
+		</Item>
+		<Item id="2">
+Rarity: RARE
+Test Helmet
+Rusted Greathelm
+Item Level: 80
+Implicits: 0
++90 to maximum Life
++30% to Fire Resistance
+		</Item>
+		<Item id="3">
+Rarity: RARE
+Test Body Armour
+Rusted Cuirass
+Item Level: 80
+Implicits: 0
++120 to maximum Life
++30% to Cold Resistance
+		</Item>
+		<Item id="4">
+Rarity: RARE
+Test Gloves
+Stocky Mitts
+Item Level: 80
+Implicits: 0
++80 to maximum Life
++25% to Lightning Resistance
+		</Item>
+		<Item id="5">
+Rarity: RARE
+Test Boots
+Wrapped Sandals
+Item Level: 80
+Implicits: 0
+25% increased Movement Speed
++80 to maximum Life
++28% to Cold Resistance
+		</Item>
+		<Item id="6">
+Rarity: RARE
+Test Belt
+Mail Belt
+Item Level: 80
+Implicits: 0
++100 to maximum Life
++30% to Fire Resistance
+		</Item>
+		<Item id="7">
+Rarity: RARE
+Test Amulet
+Gold Amulet
+Item Level: 80
+Implicits: 0
++60 to maximum Life
++80 to Strength
++80 to Dexterity
++80 to Intelligence
++30 to Spirit
+		</Item>
+		<Item id="8">
+Rarity: RARE
+Test Ring 1
+Ruby Ring
+Item Level: 80
+Implicits: 0
++60 to maximum Life
++30% to Lightning Resistance
+		</Item>
+		<Item id="9">
+Rarity: RARE
+Test Ring 2
+Topaz Ring
+Item Level: 80
+Implicits: 0
++60 to maximum Life
++25% to Cold Resistance
+		</Item>
+		<ItemSet id="1">
+			<Slot name="Weapon 1" itemId="1"/>
+			<Slot name="Helmet" itemId="2"/>
+			<Slot name="Body Armour" itemId="3"/>
+			<Slot name="Gloves" itemId="4"/>
+			<Slot name="Boots" itemId="5"/>
+			<Slot name="Belt" itemId="6"/>
+			<Slot name="Amulet" itemId="7"/>
+			<Slot name="Ring 1" itemId="8"/>
+			<Slot name="Ring 2" itemId="9"/>
+		</ItemSet>
+	</Items>
+</PathOfBuilding2>
