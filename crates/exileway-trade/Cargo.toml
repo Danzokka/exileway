@@ -1,6 +1,6 @@
 [package]
 name = "exileway-trade"
-description = "Search links for the Path of Exile 2 trade site, built without calling it"
+description = "Search links and answers of the Path of Exile 2 trade site, without calling it"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

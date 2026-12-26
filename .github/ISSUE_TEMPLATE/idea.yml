@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         The app never plays for you, reads the game's memory or calls the trade site, so ideas that need this cannot be done.
-        O app nunca joga por você, não lê a memória do jogo e não acessa o site de trade; ideias que dependem disso não podem ser feitas.
+        O app nunca joga por você, não lê a memória do jogo e não compra nem fala com vendedores; ideias que dependem disso não podem ser feitas.
   - type: textarea
     id: need
     attributes:

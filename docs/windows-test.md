@@ -51,6 +51,7 @@ O GitHub já instala o app num Windows, numa pasta com acento, mede um build e d
 - [ ] Some três pilhas à mão e compare com o total do app.
 - [ ] Leia a mesma aba no começo e no fim da sessão: Sessão mostra o que entrou e o que saiu.
 - [ ] Livro-caixa → Exportar CSV: abre no Excel com colunas, acentos e números certos.
+- [ ] Vendas: confirme a sua conta e ligue. Compare os anúncios lidos com a sua loja. Tire um item, espere uma leitura (ele vira vendido), ponha de volta e espere outra (a venda é descartada).
 - [ ] Venda um item, se der, e tire um print do histórico de vendas do jogo.
 
 ## 6. Avisos, bandeja e início com o Windows (15 min)

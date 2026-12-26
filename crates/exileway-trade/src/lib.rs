@@ -1,7 +1,9 @@
-//! Search links for the trade site of Path of Exile 2.
+//! Links de busca do site do trade do Path of Exile 2 e, em [`shop`], a leitura dos anúncios da própria pessoa.
 //!
-//! Nothing here touches the network: GGG does not document the trade API for third parties, and using it may cost
-//! the player's account. The ids of the mods come from the data that Path of Building ships.
+//! Nada aqui usa a rede: a GGG não documenta a API do trade para terceiros. O único pedido que o app faz a ela é o de
+//! `exileway_core::shop`, desligado até a pessoa ligar. Os identificadores dos mods vêm dos dados do Path of Building.
+
+pub mod shop;
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;

@@ -15,6 +15,7 @@ mod notice;
 mod overlay;
 mod presence;
 mod screen;
+mod shop;
 mod state;
 mod update;
 
@@ -64,6 +65,7 @@ fn main() -> anyhow::Result<()> {
             }
             presence::start(app.handle(), &settings, calls);
             notice::watch(app.handle());
+            shop::watch(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -134,6 +136,8 @@ fn main() -> anyhow::Result<()> {
             commands::open_link,
             look::look,
             notice::system_notice,
+            shop::shop_read,
+            shop::shop_account,
             overlay::fit_overlay,
             overlay::hide_overlay,
             overlay::ask_about_item,

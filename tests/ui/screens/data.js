@@ -55,10 +55,14 @@ module.exports = ({ empty, look }) => {
   const stash = { at: NOW - HOUR, piles, tabs: [], log: empty ? [] : range(6).map(i => ({ day: new Date(NOW - (6 - i) * DAY).toLocaleDateString('sv'), worth: 20 + i * 4 })) };
   const count = (at, items) => ({ at, tab: 1, league: LEAGUE, priced: 1, items, unread: [] });
   const sale = (id, name, end = null) => ({ id, name, base: 'Base Ring 1', rarity: 'Rare', at: NOW - 2 * DAY, league: LEAGUE, price: { count: 5, currency: 'Divine Orb' }, text: '', note: '', end });
+  const ACCOUNT = 'Exemplo#0000', listed = (id, name, end, more) => ({ ...sale(id, name, end), shop: { account: ACCOUNT.toLowerCase(), mark: id, seen: NOW - HOUR / 4, missed: null, back: null, ...more } });
+  const guessed = more => ({ sold: { at: NOW - HOUR, since: NOW - 1.25 * HOUR, price: { count: 5, currency: 'Divine Orb' }, divine: 1, entry: null, confirmed: false, ...more } });
   const ledger = empty ? { counts: [], prices: {}, entries: [], sales: [], sales_at: null } : {
     counts: [count(NOW - 4 * HOUR, { 'Moeda 1': 4, 'Moeda 2': 20, 'Divine Orb': 1 }), count(NOW - HOUR / 2, { 'Moeda 1': 16, 'Moeda 2': 12, 'Divine Orb': 5 })], prices: { [LEAGUE]: { 1: { 'Moeda 1': 3, 'Moeda 2': 1.5, 'Divine Orb': 1 } } },
     entries: range(8).map(i => ({ id: `e${i}`, at: NOW - (i + 2) * DAY, league: LEAGUE, item: `Moeda ${i + 1}`, count: i % 3 ? 5 : -2, divine: 3 / (i + 1), category: ['farm', 'purchase', 'craft'][i % 3] })).reverse(),
-    sales: [sale('1', 'Anel anunciado'), sale('2', 'Cinto anunciado'), sale('3', 'Anel vendido', { sold: { at: NOW - DAY, price: { count: 4, currency: 'Divine Orb' }, divine: 1 } }), sale('4', 'Luva retirada', { withdrawn: { at: NOW - DAY } })], sales_at: NOW - DAY
+    sales: [sale('1', 'Anel anunciado'), sale('2', 'Cinto anunciado'), sale('3', 'Anel vendido', { sold: { at: NOW - DAY, price: { count: 4, currency: 'Divine Orb' }, divine: 1 } }), sale('4', 'Luva retirada', { withdrawn: { at: NOW - DAY } }),
+      listed('5', 'Amuleto da loja'), listed('6', 'Bota que voltou', null, { back: { since: NOW - 5 * HOUR, until: NOW - 4.75 * HOUR, at: NOW - 3 * HOUR } }), listed('7', 'Elmo que saiu', guessed()), listed('8', 'Luva que saiu', guessed({ entry: '?', since: NOW - 30 * HOUR }))], sales_at: NOW - DAY,
+    shop: { account: ACCOUNT.toLowerCase(), league: LEAGUE, tried: NOW - HOUR / 4, read: NOW - HOUR / 4, state: 'complete', total: 3, seen: 3, unpriced: 1, until: null }
   };
   const coin = (name, divine, n = 1) => ({ name, count: n, divine, priced: Math.floor(NOW / 1000) }), noDiff = { gone: [], came: [], changed: [], fractured: [], rarity: null, sockets: null };
   const crafted = (name, rarity) => ({ item: { name, base: 'Botas de teste', level: '80', rarity, mods: [], tags: [], note: '' } });
@@ -95,7 +99,7 @@ module.exports = ({ empty, look }) => {
     find_upgrades: ({ slot }) => ({ slot, link: 'https://example.com/trade', best_mods: MODS.map((line, i) => ({ id: `m${i}`, text: line.replace(/\d+/g, '#'), typical_value: 20 + i, gain_percent: 9 - i })) }),
     explain_hit: () => ({ alive: false, margin: -700, changes: [{ id: 'life', amount: 420, limit: 700 }, { id: 'resistance', kind: 'Lightning', amount: 0, limit: 45, missing: 210 }], lost: { life: 2900, energyShield: 600, overkill: 700 }, chances: { evade: 48, block: 0, deflect: 0, deflected: 0 }, types: [{ type: 'Lightning', raw: 5300, taken: 4200, resist: 21, steps: { resistance: 1100, armour: 0, reduction: 0, taken: 0 }, becomes: {} }], effects: [] })
   };
-  const settings = { build: null, plan: empty ? null : plan.id, onGame: 'off', startWithSystem: false, otherBuilds: empty ? [] : ['Outro build'], mainSkills: {}, hiddenFromAssistant: [], ...look };
+  const settings = { build: null, plan: empty ? null : plan.id, onGame: 'off', startWithSystem: false, otherBuilds: empty ? [] : ['Outro build'], mainSkills: {}, hiddenFromAssistant: [], shopAccount: empty ? null : ACCOUNT, shopWatch: !empty, ...look };
   // como o Rust, uma escolha nova volta para a página como evento
   const heard = {};
   const needs = { attributes: Object.fromEntries(['Str', 'Dex', 'Int'].map(k => [k, { need: 150, what: 'Skill Dois' }])), levels: [], spirit: 100 };
@@ -109,6 +113,7 @@ module.exports = ({ empty, look }) => {
       return { [newest.at]: { measured: { build: BUILD, level: 85, modified: NOW - DAY, found: weak, monster: 343.6 } } };
     }, measure_death: () => null,
     game_check: () => ({ state: empty ? 'off' : 'fresh', name: 'Teste', level: 88, saved: 88 }), game_events: () => empty ? { state: 'off', playing: false, names: [], areas: {}, events, last: null } : { state: 'on', playing: false, names: ['Teste'], areas, events, last: null },
+    shop_read: () => true, shop_account: () => ACCOUNT,
     stash: () => stash, ledger: () => structuredClone(ledger), wishlist, item_tags: ({ items }) => ({ items: items.map(() => ({ mark: null, like: null })), piles: empty ? {} : { 'Moeda 2': { tags: ['keep'], note: '' } }, used: [] }),
     history_list: () => versions, history_version: ({ at }) => ({ version: versions.find(v => v.at === at), now: base, class: 'Ranger', ascendancy: 'Deadeye', passives: 110, main: 'Skill Principal', gear: [worn('Anel antigo')], groups: [] }), history_compare: ({ from, to }) => ({ from: versions.find(v => v.at === from), to: versions.find(v => v.at === to), changes }),
     reference_changes: () => ({ title: plan.title, from: NOW - 20 * DAY, stages: stages.map((s, i) => ({ ...changes, name: s.name, points: s.points, state: i === 2 ? 'new' : 'kept', items: both([], [stages[0].slots[2]]) })) }),

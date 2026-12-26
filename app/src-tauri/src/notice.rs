@@ -23,6 +23,7 @@ pub(crate) enum Kind {
     Version,
     Patch,
     Death,
+    Sold,
 }
 
 /// Lê o log mesmo com a janela escondida, quando a página fica quase parada. Sem permissão, nada é lido.

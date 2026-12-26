@@ -24,7 +24,7 @@ const POB_PROGRAM: &str = "rusty-path-of-building";
 
 type Shared<'a> = State<'a, Arc<Lab>>;
 
-async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+pub(crate) async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     spawn_blocking(work).await.map_err(|e| CommandError::new("internal", e))?
 }
 

@@ -19,6 +19,7 @@ pub mod public_build;
 pub mod respec;
 pub mod sales;
 pub mod share;
+pub mod shop;
 pub mod stash;
 pub mod stash_tab;
 pub mod tools;

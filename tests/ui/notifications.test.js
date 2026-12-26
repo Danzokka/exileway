@@ -56,9 +56,9 @@ test('Desfazer is not joined, and what was not seen does not leave the list', ()
   assert.equal(p.ISLAND.log.at(-1).text, '2 pedidos de compra');
 });
 
-test('deaths, purchase requests, new versions and new patches start on, and silence keeps the list', () => {
+test('deaths, purchase requests, new versions, new patches and sold items start on, and silence keeps the list', () => {
   const p = page({ quietUntil: NOON + 1000 });
-  assert.deepEqual(Object.keys(p.state.notices).filter(kind => p.state.notices[kind].on), ['death', 'offer', 'version', 'patch']);
+  assert.deepEqual(Object.keys(p.state.notices).filter(kind => p.state.notices[kind].on), ['death', 'offer', 'version', 'patch', 'sold']);
   p.notify('trade'); assert.equal(p.ISLAND.log.length, 0);
   p.notify('offer'); assert.deepEqual([p.sounds.length, p.ISLAND.log.length], [0, 1]);
   const kept = page({ notices: { offer: { on: false, volume: 10 } } });

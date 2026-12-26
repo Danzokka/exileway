@@ -13,7 +13,7 @@ O que foi lido em 26/12/2026:
 
 > Hello,
 >
-> I make ExileWay, a free, open-source desktop app for Path of Exile 2 players: https://github.com/Danzokka/exileway. It reads the character the player saved in Path of Building and shows which changes improve the build. It does not read the game's memory, does not send trade requests, and does not use any undocumented endpoint. The app and the site show that the product isn't affiliated with or endorsed by Grinding Gear Games.
+> I make ExileWay, a free, open-source desktop app for Path of Exile 2 players: https://github.com/Danzokka/exileway. It reads the character the player saved in Path of Building and shows which changes improve the build. It does not read the game's memory, does not act on the game, and never contacts sellers or buys anything. It does read two of your websites' undocumented endpoints, without login; I describe both in questions 8 and 9. The app and the site show that the product isn't affiliated with or endorsed by Grinding Gear Games.
 >
 > I read your developer documentation and want to be sure I follow it. Could you tell me:
 >
@@ -24,8 +24,10 @@ O que foi lido em 26/12/2026:
 > 5. **Ads on a website.** I plan a website where players share builds. May it show ads to pay for hosting, if the desktop app never shows any? Would the answer change if the site used no game art?
 > 6. **Donations.** May I accept voluntary donations that unlock nothing?
 > 7. **Accounts.** When you accept applications again, may a free desktop app (public client) request `account:characters`, and is there a plan to offer stash access for Path of Exile 2? Is there a way to be told when registration reopens?
+> 8. **Patch notes.** Once a day the app reads the public patch notes list of pathofexile2.com, to show the player which changes touch their character. The player can turn it off. May it continue, or is there a feed you prefer us to use?
+> 9. **The player's own listings.** If the player turns it on, the app searches the trade site for that player's own account name, on opening and about every 15 minutes, to notice what was sold. It keeps to half of your rate limits, stops when refused, and discards any answer about another account. Is there an allowed way to do this?
 >
-> If any answer is no, I will remove or not build that feature. Until I hear from you, I treat ads, donations and account access as not allowed.
+> If any answer is no, I will remove or not build that feature. I know your documentation does not open the endpoints of questions 8 and 9 to third parties, so tell me if you want them removed now. Until I hear from you, I treat ads, donations and account access as not allowed.
 >
 > Thank you,
 > \<name\>

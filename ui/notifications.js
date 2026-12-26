@@ -8,7 +8,8 @@ const NOTICE_KINDS = {
   trade: { log: true, on: false, icon: glyph('swap'), tones: [523, 784], text: n => tr('notifications.text_trade', { n }), open: () => () => go('ledger') },
   price: { on: false, icon: glyph('star'), tones: [659, 988, 1319], text: (n, details) => n === 1 ? details[0].text : tr('notifications.text_price', { count: n }), open: details => priceNotice(details.map(d => d.name)) },
   version: { on: true, icon: glyph('down'), tones: [587, 880], text: (_, details) => tr('notifications.text_version', { version: details.at(-1) }), open: () => () => go('settings') },
-  patch: { on: true, icon: navIcon('patch').replace('class="nv"', 'class="g"'), tones: [440, 659], text: (n, details) => n === 1 ? details[0].text : tr('notifications.text_patch', { count: n }), open: details => () => openPatch(details.at(-1)?.id) }
+  patch: { on: true, icon: navIcon('patch').replace('class="nv"', 'class="g"'), tones: [440, 659], text: (n, details) => n === 1 ? details[0].text : tr('notifications.text_patch', { count: n }), open: details => () => openPatch(details.at(-1)?.id) },
+  sold: { on: true, icon: navIcon('sales').replace('class="nv"', 'class="g"'), tones: [784, 988, 1568], text: (n, details) => n === 1 ? details[0] : tr('notifications.text_sold', { count: n }), open: () => () => go('sales') }
 };
 const FIRST_VOLUME = 60, QUIET_MS = 3600e3;
 state.notices = Object.fromEntries(Object.entries(NOTICE_KINDS).map(([kind, { on, volume = FIRST_VOLUME }]) => [kind, { on, volume, ...state.notices?.[kind] }]));
